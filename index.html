@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#070a16" />
+    <meta name="description" content="MCQix – HSC Prep App — Learn &amp; Practice. HSC ICT প্রস্তুতি অ্যাপ: ১,৫৪২টি যাচাই করা বোর্ড ও কলেজ MCQ, মক টেস্ট, HTML/C রানার, লজিক গেট সিমুলেটর আর দাগানো বই। অফলাইনেও প্র্যাকটিস করা যায়।" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="MCQix" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="canonical" href="https://mcqix.pages.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MCQix – HSC Prep App" />
+    <meta property="og:title" content="MCQix – HSC Prep App | Learn &amp; Practice" />
+    <meta property="og:description" content="HSC ICT প্রস্তুতি অ্যাপ: ১,৫৪২টি যাচাই করা বোর্ড ও কলেজ MCQ, মক টেস্ট, দাগানো বই। অফলাইনেও প্র্যাকটিস করা যায়।" />
+    <meta property="og:url" content="https://mcqix.pages.dev/" />
+    <meta property="og:image" content="https://mcqix.pages.dev/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="MCQix – HSC Prep App | Learn &amp; Practice" />
+    <meta name="twitter:description" content="HSC ICT প্রস্তুতি: ১,৫৪২টি MCQ, মক টেস্ট, দাগানো বই — অফলাইনেও চলবে।" />
+    <meta name="twitter:image" content="https://mcqix.pages.dev/og-image.png" />
+    <title>MCQix – HSC Prep App | Learn &amp; Practice</title>
+    <!-- Font loads async (preload + rel swap): a render-blocking @import in
+         the bundled CSS left the page blank on slow mobile data until the
+         font host answered. System Bengali fonts cover the wait. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap"
+      onload="this.onload=null;this.rel='stylesheet'"
+    />
+    <!-- Bengali digits only, from Noto Sans Bengali: Hind Siliguri's ১ glyph
+         is a broken-looking hook users couldn't read (2026-12-20). The
+         text= subset contains just ০-৯, so every other character still
+         falls back to Hind Siliguri; only digits render in Noto. -->
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@300;400;500;600;700&text=%E0%A7%A6%E0%A7%A7%E0%A7%A8%E0%A7%A9%E0%A7%AA%E0%A7%AB%E0%A7%AC%E0%A7%AD%E0%A7%AE%E0%A7%AF&display=swap"
+      onload="this.onload=null;this.rel='stylesheet'"
+    />
+    <noscript>
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap" />
+    </noscript>
+    <!-- Instant splash: the published page is one large inlined bundle, so
+         on slow connections the root div would otherwise sit blank (dark,
+         no feedback) for tens of seconds. React replaces this on mount. -->
+    <style>
+      .ict-splash {
+        position: fixed; inset: 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 14px;
+        background: radial-gradient(520px 360px at 15% -5%, rgba(124,92,255,.16), transparent 62%), radial-gradient(460px 320px at 95% 0%, rgba(56,189,248,.10), transparent 60%), #070a16; color: #f2f4ff; text-align: center; padding: 24px;
+        font-family: "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      .ict-splash-mark { filter: drop-shadow(0 10px 26px rgba(124,92,255,.35)); }
+      .ict-splash-name { font-family: "Hind Siliguri", system-ui, sans-serif; font-size: 26px; font-weight: 600; margin: 0; }
+      .ict-splash-tagline { font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #a78bfa; margin: -6px 0 0; }
+      .ict-splash-spin {
+        width: 34px; height: 34px; border-radius: 50%;
+        border: 3px solid #26305c; border-top-color: #7c5cff;
+        animation: ict-splash-rotate 0.9s linear infinite;
+      }
+      .ict-splash-note { font-size: 15px; color: #9aa6cf; margin: 0; max-width: 300px; line-height: 1.6; }
+      @keyframes ict-splash-rotate { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .ict-splash-spin { animation: none; } }
+    </style>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <script src="/src/main.tsx" type="module"></script>
+  </head>
+  <body>
+    <div id="root">
+      <div class="ict-splash" role="status" aria-label="MCQix – HSC Prep App লোড হচ্ছে">
+        <img class="ict-splash-mark" src="/icons/icon-192.png" width="84" height="84" alt="" style="border-radius:22%" />
+        <p class="ict-splash-name">MCQix – HSC Prep App</p>
+        <p class="ict-splash-tagline">Learn &amp; Practice</p>
+        <div class="ict-splash-spin" aria-hidden="true"></div>
+        <p class="ict-splash-note">লোড হচ্ছে…</p>
+      </div>
+    </div>
+    <noscript>
+      <p style="padding:24px;text-align:center;font-family:system-ui,sans-serif">
+        MCQix – HSC Prep App চালাতে JavaScript চালু করা লাগবে।
+      </p>
+    </noscript>
+  </body>
+</html>

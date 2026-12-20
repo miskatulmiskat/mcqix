@@ -1,0 +1,298 @@
+/* Fonts load async from index.html (preload + rel swap). Never re-add a
+   CSS @import for fonts here: it blocks first paint until the font host
+   answers, which left the app blank on slow mobile data. */
+@import "tailwindcss" source(none);
+@import "tailwindcss-safe-area";
+
+/* Book page images are binary; Tailwind's automatic content scan must not
+   read them as class candidates (bogus candidates from image bytes broke
+   the CSS build after the pages were recompressed). Scan only the code. */
+@source "./App.tsx";
+@source "./main.tsx";
+
+@theme {
+  --text-xs: 12px; --text-xs--line-height: 16px;
+  --text-sm: 14px; --text-sm--line-height: 20px;
+  --text-base: 16px; --text-base--line-height: 24px;
+  --text-lg: 18px; --text-lg--line-height: 28px;
+  --text-xl: 20px; --text-xl--line-height: 28px;
+  --text-2xl: 24px; --text-2xl--line-height: 32px;
+  --text-3xl: 30px; --text-3xl--line-height: 36px;
+  --text-4xl: 36px; --text-4xl--line-height: 40px;
+  --text-5xl: 48px; --text-5xl--line-height: 52px;
+}
+
+/* ---------- MCQix design system ----------
+   Deep-navy ambient canvas, glass surfaces, violet→cyan brand gradient.
+   Type: Hind Siliguri only — clean, light weights (user, 2026-12-20:
+   no thick/heavy look; semibold only for headings). */
+:root {
+  color-scheme: dark;
+  --bg: #070a16;
+  --surface: #121830;
+  --surface2: #1a2145;
+  --text: #e8ebfa;
+  --dim: #9aa6cf;
+  --border: #26305c;
+  --accent: #7c5cff;
+  --accent2: #38bdf8;
+  --on-accent: #ffffff;
+  --mint: #2ee6a8;
+  --coral: #ff5c7a;
+  --amber: #ffb020;
+  --radius: 20px;
+  --card-border: rgba(148, 163, 255, 0.14);
+  --card-shadow: 0 8px 24px rgba(2, 4, 18, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --glass-bg: rgba(13, 17, 38, 0.72);
+  --ambient:
+    radial-gradient(560px 380px at 12% -6%, rgba(124, 92, 255, 0.12), transparent 62%),
+    radial-gradient(520px 360px at 96% 2%, rgba(56, 189, 248, 0.08), transparent 60%),
+    radial-gradient(640px 460px at 50% 112%, rgba(46, 230, 168, 0.045), transparent 62%);
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface2);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eef1fc;
+  --surface: #ffffff;
+  --surface2: #e6eaf9;
+  --text: #131936;
+  --dim: #57618a;
+  --border: #d3daf2;
+  --accent: #6d4aff;
+  --accent2: #0284c7;
+  --on-accent: #ffffff;
+  --card-border: rgba(80, 95, 180, 0.14);
+  --card-shadow: 0 10px 28px rgba(60, 72, 160, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --ambient:
+    radial-gradient(560px 380px at 12% -6%, rgba(124, 92, 255, 0.10), transparent 62%),
+    radial-gradient(520px 360px at 96% 2%, rgba(56, 189, 248, 0.10), transparent 60%),
+    radial-gradient(640px 460px at 50% 112%, rgba(46, 230, 168, 0.08), transparent 62%);
+}
+
+html { background: var(--bg); }
+
+body {
+  font-family: "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Ambient aurora wash behind everything (fixed, non-interactive). */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--ambient);
+}
+[data-generated-space-root] { position: relative; z-index: 1; }
+
+h1, h2, .font-display {
+  font-family: "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.display-num {
+  /* Hind Siliguri first: its Bengali digits (esp. ৮) read clearly as
+     Bengali, unlike the Noto subset glyph that looks like Latin 8. */
+  font-family: "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* Clean thin type: soften Tailwind's heavy weights app-wide. */
+.font-extrabold { font-weight: 600; }
+.font-bold { font-weight: 500; }
+.font-semibold { font-weight: 500; }
+body { font-weight: 400; }
+
+::selection { background: rgba(124, 92, 255, 0.30); }
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2.25rem;
+  }
+  button {
+    transition: transform 0.16s ease, opacity 0.16s ease, background-color 0.2s ease,
+      border-color 0.2s ease, box-shadow 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:active { transform: scale(0.975); }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+    outline: 2px solid var(--accent2);
+    outline-offset: 2px;
+  }
+  input, select, textarea { font-family: inherit; }
+}
+
+/* ---------- Surfaces ---------- */
+.card {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--surface) 88%, white 4%), var(--surface) 55%);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  box-shadow: var(--card-shadow);
+}
+.card-press { cursor: pointer; }
+.card-press:active { transform: scale(0.985); }
+@media (hover: hover) {
+  .card-press:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+}
+
+.glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+/* Gradient hero / feature cards: hairline light border + deep glow. */
+.hero-card {
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 14px 34px rgba(4, 6, 26, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  position: relative;
+  overflow: hidden;
+}
+.hero-card::after {
+  content: "";
+  position: absolute;
+  width: 220px; height: 220px;
+  right: -70px; top: -110px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(124, 92, 255, 0.20), transparent 68%);
+  pointer-events: none;
+}
+
+/* Primary call-to-action glow. */
+.btn-glow { box-shadow: 0 8px 22px rgba(124, 92, 255, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.btn-glow-teal { box-shadow: 0 8px 22px rgba(14, 165, 164, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+
+/* Text fields */
+.field {
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.field:focus-within, input.field:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.12), var(--card-shadow);
+  outline: none;
+}
+
+/* Icon tile used in section headings / feature rows */
+.icon-tile {
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: linear-gradient(150deg, var(--surface2), var(--surface));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* ---------- Motion ---------- */
+@keyframes view-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.view-enter { animation: view-in 0.38s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.stagger > * { animation: rise-in 0.5s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+.stagger > *:nth-child(1) { animation-delay: 0.02s; }
+.stagger > *:nth-child(2) { animation-delay: 0.07s; }
+.stagger > *:nth-child(3) { animation-delay: 0.12s; }
+.stagger > *:nth-child(4) { animation-delay: 0.17s; }
+.stagger > *:nth-child(5) { animation-delay: 0.22s; }
+.stagger > *:nth-child(6) { animation-delay: 0.27s; }
+.stagger > *:nth-child(7) { animation-delay: 0.32s; }
+.stagger > *:nth-child(8) { animation-delay: 0.37s; }
+.stagger > *:nth-child(n + 9) { animation-delay: 0.42s; }
+
+@keyframes pop-in {
+  0% { opacity: 0; transform: scale(0.94); }
+  60% { transform: scale(1.02); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.pop-in { animation: pop-in 0.45s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+
+/* Exam Dial first-time hint: gentle pulse around the drag thumb */
+@keyframes dial-hint {
+  0% { opacity: 0.9; transform: scale(0.75); }
+  70% { opacity: 0; transform: scale(1.7); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+.dial-hint {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dial-hint 1.6s ease-out infinite;
+  pointer-events: none;
+}
+
+/* Skeleton loading blocks */
+@keyframes shimmer {
+  from { background-position: 180% 0; }
+  to { background-position: -80% 0; }
+}
+.skeleton {
+  border-radius: 14px;
+  background: linear-gradient(100deg, var(--surface) 40%, var(--surface2) 52%, var(--surface) 64%);
+  background-size: 220% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  border: 1px solid var(--card-border);
+}
+
+
+/* About Developer showcase: slow photo zoom, rising text, one soft sheen
+   sweep, and a calm animated gradient border. */
+@keyframes dev-photo-zoom {
+  from { transform: scale(1.02); }
+  to { transform: scale(1.09); }
+}
+.dev-photo { animation: dev-photo-zoom 16s ease-in-out infinite alternate; will-change: transform; }
+@keyframes dev-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.dev-rise { animation: dev-rise 0.7s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+@keyframes dev-sheen {
+  from { transform: translateX(-130%) skewX(-18deg); }
+  to { transform: translateX(260%) skewX(-18deg); }
+}
+.dev-sheen { animation: dev-sheen 2.2s ease 0.6s both; }
+@keyframes dev-border {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.dev-border {
+  background: linear-gradient(120deg, #7c5cff, #38bdf8, #2ee6a8, #7c5cff);
+  background-size: 300% 300%;
+  animation: dev-border 9s ease infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-enter, .stagger > *, .pop-in, .skeleton, .dial-hint,
+  .dev-photo, .dev-rise, .dev-sheen, .dev-border { animation: none; }
+  button { transition: none; }
+  button:active, .card-press:active { transform: none; }
+}
+
+.font-body { font-family: "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+/* Large mock count/time number fields: calm focus ring on the whole card */
+.num-field { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+.num-field:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.16), var(--card-shadow);
+}
+.num-field input::placeholder { color: var(--dim); opacity: 0.6; }
