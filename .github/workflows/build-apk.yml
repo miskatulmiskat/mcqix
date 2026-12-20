@@ -37,7 +37,8 @@ jobs:
       - name: Generate Android TWA project
         run: |
           mkdir -p twa/app/src/main/java twa/app/src/main/res/values twa/app/src/main/res/drawable twa/app/src/main/res/xml
-          cat > twa/settings.gradle <<'EOF'
+          printf 'android.useAndroidX=true
+' > twa/gradle.properties && cat > twa/settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
           rootProject.name = 'mcqix-twa'
