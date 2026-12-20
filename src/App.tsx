@@ -39,6 +39,18 @@ type View =
   | { name: "developer" }
   | { name: "signin" };
 
+/* Android/browser BACK handling: full-screen overlays (exam dialogs,
+   book grid/jump) register an interceptor; if it returns true the back
+   press is consumed by closing the overlay instead of leaving the page. */
+const backInterceptors: Array<() => boolean> = [];
+function registerBackInterceptor(fn: () => boolean): () => void {
+  backInterceptors.push(fn);
+  return () => {
+    const i = backInterceptors.indexOf(fn);
+    if (i >= 0) backInterceptors.splice(i, 1);
+  };
+}
+
 // Subject layer: today only ICT is live. Adding a subject later = add an
 // entry here + its question bank rows tagged with that subject id; screens
 // read name/chapters from this config instead of hard-coding ICT.
@@ -401,12 +413,85 @@ export function App() {
   // Tabs mounted once stay mounted (hidden) for instant switching.
   const [visited, setVisited] = useState<ReadonlySet<Tab>>(() => new Set<Tab>(["home"]));
 
-  const go = useCallback((t: Tab) => {
-    setVisited((v) => (v.has(t) ? v : new Set(v).add(t)));
-    setTab(t); setView({ name: "tab" }); window.scrollTo(0, 0);
+  /* ---- Navigation history stack (Android/browser BACK) ----
+     Every tab switch and sub-page pushes a real history entry, so BACK
+     walks back page by page (book/exam/set/profile sub-pages first,
+     then the previous tab) and only exits the app from the Home root.
+     Entries live in memory (views can carry retry question objects);
+     the browser history state only carries the stack index. */
+  type NavEntry = { tab: Tab; view: View; examMode: "mock" | "quick"; scroll: number };
+  const navStack = useRef<NavEntry[]>([{ tab: "home", view: { name: "tab" }, examMode: "mock", scroll: 0 }]);
+  const navIndex = useRef(0);
+  const [navTick, setNavTick] = useState(0);
+  const [navDir, setNavDir] = useState<"fwd" | "back">("fwd");
+
+  const applyEntry = useCallback((e: NavEntry, restoreScroll: boolean) => {
+    setVisited((v) => (v.has(e.tab) ? v : new Set(v).add(e.tab)));
+    setTab(e.tab); setView(e.view); setExamMode(e.examMode);
+    setNavTick((n) => n + 1);
+    const y = restoreScroll ? e.scroll : 0;
+    requestAnimationFrame(() => window.scrollTo(0, y));
+    if (y > 0) window.setTimeout(() => window.scrollTo(0, y), 80);
   }, []);
-  const goExam = useCallback((mode: "mock" | "quick") => { setExamMode(mode); go("exam"); }, [go]);
-  const open = useCallback((v: View) => { setView(v); window.scrollTo(0, 0); }, []);
+
+  const navigate = useCallback((entry: Omit<NavEntry, "scroll">, replace = false) => {
+    const cur = navStack.current[navIndex.current] as NavEntry;
+    const same = cur.tab === entry.tab && cur.examMode === entry.examMode
+      && JSON.stringify(cur.view) === JSON.stringify(entry.view);
+    if (same && !replace) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    cur.scroll = window.scrollY;
+    if (replace) {
+      navStack.current[navIndex.current] = { ...entry, scroll: 0 };
+    } else {
+      navStack.current = navStack.current.slice(0, navIndex.current + 1);
+      navStack.current.push({ ...entry, scroll: 0 });
+      navIndex.current += 1;
+      try { window.history.pushState({ mcqix: navIndex.current }, ""); } catch { /* history unavailable */ }
+    }
+    setNavDir("fwd");
+    applyEntry(navStack.current[navIndex.current] as NavEntry, false);
+  }, [applyEntry]);
+
+  const go = useCallback((t: Tab) => {
+    const cur = navStack.current[navIndex.current] as NavEntry;
+    navigate({ tab: t, view: { name: "tab" }, examMode: cur.examMode });
+  }, [navigate]);
+  const goExam = useCallback((mode: "mock" | "quick") => {
+    navigate({ tab: "exam", view: { name: "tab" }, examMode: mode });
+  }, [navigate]);
+  const open = useCallback((v: View) => {
+    const cur = navStack.current[navIndex.current] as NavEntry;
+    // Retry-wrong replaces the finished exam entry, so BACK from the
+    // retry goes to the page before the exam, not a restarted exam.
+    const replace = cur.view.name === "exam" && v.name === "exam" && !!v.retryQuestions;
+    navigate({ tab: cur.tab, view: v, examMode: cur.examMode }, replace);
+  }, [navigate]);
+  const goBack = useCallback(() => {
+    if (navIndex.current > 0) window.history.back();
+    else navigate({ tab: "home", view: { name: "tab" }, examMode: "mock" });
+  }, [navigate]);
+
+  useEffect(() => {
+    try { window.history.replaceState({ mcqix: 0 }, ""); } catch { /* ignore */ }
+    const onPop = (e: PopStateEvent) => {
+      // Overlay first: exam leave/submit dialog, book grid/jump sheet.
+      for (let i = backInterceptors.length - 1; i >= 0; i--) {
+        if ((backInterceptors[i] as () => boolean)()) {
+          try { window.history.pushState({ mcqix: navIndex.current }, ""); } catch { /* ignore */ }
+          return;
+        }
+      }
+      const raw = (e.state as { mcqix?: unknown } | null)?.mcqix;
+      const idx = typeof raw === "number"
+        ? Math.min(Math.max(raw, 0), navStack.current.length - 1)
+        : Math.max(0, navIndex.current - 1);
+      setNavDir(idx < navIndex.current ? "back" : "fwd");
+      navIndex.current = idx;
+      applyEntry(navStack.current[idx] as NavEntry, true);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [applyEntry]);
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     setSettings((s) => {
       const next = { ...s, ...patch };
@@ -529,7 +614,7 @@ export function App() {
     <div className="min-h-screen text-[var(--text)]">
       {/* Book reader is a true full-screen overlay: rendered outside the
           animated view wrapper so its fixed positioning fills the screen. */}
-      {view.name === "book" && <BookView back={() => setView({ name: "tab" })} />}
+      {view.name === "book" && <BookView back={goBack} />}
       {/* First entry: login-or-guest gate. Existing profiles (name, photo
           or email already set) count as choice made and skip it. */}
       {!settings.authChoice && !settings.email && !settings.name && !settings.photo && (
@@ -593,40 +678,40 @@ export function App() {
             switching is instant; the light fade/slide runs on show. */}
         {(["home", "exam", "playground", "profile"] as Tab[]).map((t) => visited.has(t) && (
           <div key={t} hidden={view.name !== "tab" || tab !== t}
-            className={view.name === "tab" && tab === t ? "view-enter" : undefined}>
+            className={view.name === "tab" && tab === t ? (navDir === "back" ? "view-enter-back" : "view-enter") : undefined}>
             {t === "home" ? <HomeViewM go={go} goExam={goExam} open={open} settings={settings} updateSettings={updateSettings} />
               : t === "exam" ? <ExamViewM mode={examMode} setMode={setExamMode} open={open} />
               : t === "playground" ? <PlaygroundViewM open={open} />
               : <ProfileViewM open={open} settings={settings} updateSettings={updateSettings} />}
           </div>
         ))}
-        <div key={view.name} className={view.name === "tab" ? undefined : "view-enter"}>
+        <div key={navTick} className={view.name === "tab" ? undefined : (navDir === "back" ? "page-enter-back" : "page-enter")}>
         {view.name === "set" ? (
-          <SetView view={view} back={() => setView({ name: "tab" })} openExam={open} />
+          <SetView view={view} back={goBack} openExam={open} />
         ) : view.name === "exam" ? (
-          <ExamRunner key={view.title + view.scopeLabel + String(view.retryQuestions?.length ?? 0)} view={view} back={() => setView({ name: "tab" })} open={open} />
+          <ExamRunner key={view.title + view.scopeLabel + String(view.retryQuestions?.length ?? 0)} view={view} back={goBack} open={open} />
         ) : view.name === "bank" ? (
           <div className="space-y-4">
-            <button type="button" onClick={() => setView({ name: "tab" })} className="card card-press flex items-center gap-1 rounded-full py-2 pl-2 pr-4 font-bold">
-              <ChevronLeft aria-hidden /> Home
+            <button type="button" onClick={goBack} className="card card-press flex items-center gap-1 rounded-full py-2 pl-2 pr-4 font-bold">
+              <ChevronLeft aria-hidden /> ফিরে যাও
             </button>
             <BankView open={open} initialMode={view.mode ?? "year"} />
           </div>
         ) : view.name === "tool" ? (
-          <ToolView tool={view.tool} back={() => setView({ name: "tab" })} />
+          <ToolView tool={view.tool} back={goBack} />
         ) : view.name === "book" ? null
         : view.name === "revision" ? (
-          <RevisionView back={() => setView({ name: "tab" })} />
+          <RevisionView back={goBack} />
         ) : view.name === "notifications" ? (
-          <NotificationsView back={() => setView({ name: "tab" })} reminderDue={reminderDue} open={open} />
+          <NotificationsView back={goBack} reminderDue={reminderDue} open={open} />
         ) : view.name === "streak" ? (
-          <StreakView back={() => setView({ name: "tab" })} />
+          <StreakView back={goBack} />
         ) : view.name === "signin" ? (
-          <SignInView back={() => setView({ name: "tab" })} settings={settings} updateSettings={updateSettings} />
+          <SignInView back={goBack} settings={settings} updateSettings={updateSettings} />
         ) : view.name === "settings" ? (
-          <SettingsView back={() => { setTab("profile"); setView({ name: "tab" }); }} settings={settings} updateSettings={updateSettings} />
+          <SettingsView back={goBack} settings={settings} updateSettings={updateSettings} />
         ) : view.name === "developer" ? (
-          <DeveloperView back={() => { setTab("profile"); setView({ name: "tab" }); }} />
+          <DeveloperView back={goBack} />
         ) : null}
         </div>
       </main>
@@ -1577,6 +1662,17 @@ function ExamRunner({ view, back, open }: {
   const clockStarted = useRef(false);
   const savedRef = useRef(false);
   const [leaving, setLeaving] = useState(false);
+  // BACK inside an exam: close dialog first, then ask before leaving a
+  // started exam; on the result screen BACK goes to the previous page.
+  const examBackRef = useRef({ submitted, confirming, leaving, answered: Object.keys(answers).length });
+  examBackRef.current = { submitted, confirming, leaving, answered: Object.keys(answers).length };
+  useEffect(() => registerBackInterceptor(() => {
+    const st = examBackRef.current;
+    if (st.confirming) { setConfirming(false); return true; }
+    if (st.leaving) { setLeaving(false); return true; }
+    if (!st.submitted && st.answered > 0) { setLeaving(true); return true; }
+    return false;
+  }), []);
   useEffect(() => {
     if (questions.length > 0 && !clockStarted.current) {
       clockStarted.current = true;
@@ -2577,6 +2673,17 @@ function BookView({ back }: { back: () => void }) {
     } catch { return []; }
   });
   const rootRef = useRef<HTMLDivElement | null>(null);
+  // BACK in the reader: close grid/jump/highlight first, then exit book.
+  const bookBackRef = useRef({ showGrid, jumpOpen, highlight, zoom });
+  bookBackRef.current = { showGrid, jumpOpen, highlight, zoom };
+  useEffect(() => registerBackInterceptor(() => {
+    const st = bookBackRef.current;
+    if (st.showGrid) { setShowGrid(false); return true; }
+    if (st.jumpOpen) { setJumpOpen(false); return true; }
+    if (st.highlight) { setHighlight(false); return true; }
+    if (st.zoom > 1) { setZoom(1); zoomRef.current = 1; return true; }
+    return false;
+  }), []);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
   const zoomRef = useRef(1);

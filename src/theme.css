@@ -121,11 +121,11 @@ body { font-weight: 400; }
     min-height: 2.25rem;
   }
   button {
-    transition: transform 0.16s ease, opacity 0.16s ease, background-color 0.2s ease,
-      border-color 0.2s ease, box-shadow 0.2s ease;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease,
+      background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     -webkit-tap-highlight-color: transparent;
   }
-  button:active { transform: scale(0.975); }
+  button:active { transform: scale(0.96); }
   button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
     outline: 2px solid var(--accent2);
     outline-offset: 2px;
@@ -140,8 +140,11 @@ body { font-weight: 400; }
   border-radius: var(--radius);
   box-shadow: var(--card-shadow);
 }
-.card-press { cursor: pointer; }
-.card-press:active { transform: scale(0.985); }
+.card-press {
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.card-press:active { transform: scale(0.978); }
 @media (hover: hover) {
   .card-press:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 }
@@ -199,31 +202,51 @@ body { font-weight: 400; }
 }
 
 /* ---------- Motion ---------- */
+/* Smooth, app-like motion (owner: instant jumps felt rushed, no fun).
+   ~0.4s ease-out transitions: long enough to feel, short enough to
+   never block the next tap. */
 @keyframes view-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
-/* Light, fast section transition: masks mount cost without feeling slow. */
-.view-enter { animation: view-in 0.22s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+.view-enter { animation: view-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes view-in-back {
+  from { opacity: 0; transform: translateY(-8px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.view-enter-back { animation: view-in-back 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Sub-pages slide in from the right (forward) / left (BACK), like a
+   native app navigation stack. */
+@keyframes page-in {
+  from { opacity: 0; transform: translateX(22px) scale(0.99); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+.page-enter { animation: page-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes page-in-back {
+  from { opacity: 0; transform: translateX(-22px) scale(0.99); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+.page-enter-back { animation: page-in-back 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 @keyframes rise-in {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
-/* Was 0.5s + up to 0.42s delay = sections felt slow every visit. */
-.stagger > * { animation: rise-in 0.3s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+/* Gentle card stagger: content settles in instead of snapping. */
+.stagger > * { animation: rise-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .stagger > *:nth-child(1) { animation-delay: 0s; }
-.stagger > *:nth-child(2) { animation-delay: 0.03s; }
-.stagger > *:nth-child(3) { animation-delay: 0.06s; }
-.stagger > *:nth-child(4) { animation-delay: 0.09s; }
-.stagger > *:nth-child(n + 5) { animation-delay: 0.12s; }
+.stagger > *:nth-child(2) { animation-delay: 0.05s; }
+.stagger > *:nth-child(3) { animation-delay: 0.1s; }
+.stagger > *:nth-child(4) { animation-delay: 0.15s; }
+.stagger > *:nth-child(n + 5) { animation-delay: 0.2s; }
 
 @keyframes pop-in {
   0% { opacity: 0; transform: scale(0.94); }
   60% { transform: scale(1.02); }
   100% { opacity: 1; transform: scale(1); }
 }
-.pop-in { animation: pop-in 0.45s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+.pop-in { animation: pop-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 /* Exam Dial first-time hint: gentle pulse around the drag thumb */
 @keyframes dial-hint {
@@ -281,9 +304,10 @@ body { font-weight: 400; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .view-enter, .stagger > *, .pop-in, .skeleton, .dial-hint,
+  .view-enter, .view-enter-back, .page-enter, .page-enter-back,
+  .stagger > *, .pop-in, .skeleton, .dial-hint,
   .dev-photo, .dev-rise, .dev-sheen, .dev-border { animation: none; }
-  button { transition: none; }
+  button, .card-press { transition: none; }
   button:active, .card-press:active { transform: none; }
 }
 
