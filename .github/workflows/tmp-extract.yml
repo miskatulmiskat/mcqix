@@ -1,0 +1,58 @@
+name: tmp-extract
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/tmp-extract.yml"
+permissions:
+  contents: write
+concurrency:
+  group: tmp-extract
+  cancel-in-progress: false
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Extract uploaded zip onto main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fL -o /tmp/mcqix-dl-fix.zip "https://github.com/miskatulmiskat/mcqix/releases/download/tmp-mcqix-dl-fix-20261220-1821/mcqix-dl-fix.zip"
+          python3 - <<'PY'
+          import os, zipfile
+          z = zipfile.ZipFile('/tmp/mcqix-dl-fix.zip')
+          names = [n for n in z.namelist() if n and not n.endswith('/')]
+          print('\n'.join(names))
+          tops = {n.split('/')[0] for n in names}
+          strip = None
+          if len(tops) == 1:
+              top = next(iter(tops))
+              if all(n.startswith(top + '/') for n in names):
+                  if not os.path.exists(top) or top not in ('src', 'public', 'docs', '.github'):
+                      strip = top + '/'
+          for n in names:
+              dest = n[len(strip):] if strip and n.startswith(strip) else n
+              if not dest or dest.startswith('/') or '..' in dest.split('/'):
+                  raise SystemExit(f'unsafe path: {n}')
+              os.makedirs(os.path.dirname(dest) or '.', exist_ok=True)
+              with z.open(n) as src, open(dest, 'wb') as out:
+                  out.write(src.read())
+              print('wrote', dest)
+          PY
+          grep -q "v1.0.0/mcqix.apk" public/download/index.html
+          grep -n "APK_URL" public/download/index.html || true
+          if [ -f package.json ] && grep -q '"test"' package.json; then npm test; fi
+          rm -f .github/workflows/tmp-extract.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Update MCQix from mcqix-dl-fix.zip"
+          git push origin HEAD:main
+          gh release delete "tmp-mcqix-dl-fix-20261220-1821" --cleanup-tag -y || true
