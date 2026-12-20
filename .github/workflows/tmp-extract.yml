@@ -1,0 +1,54 @@
+name: tmp-extract
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/tmp-extract.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Download and extract
+        run: |
+          set -eux
+          curl -fL "https://github.com/miskatulmiskat/mcqix/releases/download/tmp-mcqix-fix-20261220/mcqix-fix.zip" -o /tmp/mcqix-fix.zip
+          python3 - <<'PY'
+          import zipfile, pathlib
+          z=zipfile.ZipFile('/tmp/mcqix-fix.zip')
+          names=[n for n in z.namelist() if n and not n.endswith('/')]
+          print(names)
+          roots={n.split('/')[0] for n in names}
+          prefix=''
+          if len(roots)==1:
+              root=next(iter(roots))
+              if any(n==root+'/package.json' for n in names):
+                  prefix=root+'/'
+          for n in names:
+              dest=n[len(prefix):] if prefix and n.startswith(prefix) else n
+              if dest.startswith('/') or '..' in pathlib.PurePosixPath(dest).parts:
+                  raise SystemExit('unsafe path '+n)
+              p=pathlib.Path(dest)
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_bytes(z.read(n))
+              print('wrote',dest)
+          PY
+          for f in src/App.tsx src/theme.css src/main.tsx src/offline.ts src/supabase.ts src/cRunner.ts src/cExamples.ts index.html vite.config.ts package.json; do test -f "$f"; done
+      - name: Commit and push
+        run: |
+          set -eux
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f .github/workflows/tmp-extract.yml
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo "No changes to commit"; else git commit -m "Update MCQix from mcqix-fix.zip"; git push origin HEAD:main; fi
+      - name: Delete temp release and tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete tmp-mcqix-fix-20261220 --yes --cleanup-tag --repo miskatulmiskat/mcqix
