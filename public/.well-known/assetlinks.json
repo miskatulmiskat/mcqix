@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.pages.mcqix.twa",
+      "sha256_cert_fingerprints": ["49:2E:FA:F8:71:39:21:D8:74:19:35:AF:8B:49:C2:B4:14:C1:99:B2:F5:B1:5C:50:A9:88:27:08:34:6C:53:63"]
+    }
+  }
+]
