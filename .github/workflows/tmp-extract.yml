@@ -1,0 +1,53 @@
+name: tmp-extract
+on:
+  push:
+    paths: ['.github/workflows/tmp-extract.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download and extract update zip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -L -o /tmp/mcqix-fix2.zip "https://github.com/${GITHUB_REPOSITORY}/releases/download/tmp-mcqix-fix2-20261220/mcqix-fix2.zip"
+          python3 - <<'PY'
+          import os, zipfile, shutil
+          names=[n for n in zipfile.ZipFile('/tmp/mcqix-fix2.zip').namelist() if not n.endswith('/')]
+          print('ZIP FILES:', names)
+          prefix=''
+          # If all files share one top folder and none are at root, strip it
+          tops={n.split('/')[0] for n in names}
+          if len(tops)==1 and all('/' in n for n in names):
+              prefix=list(tops)[0]+'/'
+          with zipfile.ZipFile('/tmp/mcqix-fix2.zip') as z:
+              for n in names:
+                  rel=n[len(prefix):] if prefix and n.startswith(prefix) else n
+                  if not rel or rel.startswith('__MACOSX/') or rel.endswith('.DS_Store'): continue
+                  dest=os.path.join('.', rel)
+                  os.makedirs(os.path.dirname(dest) or '.', exist_ok=True)
+                  with z.open(n) as src, open(dest,'wb') as out:
+                      shutil.copyfileobj(src,out)
+                  print('WROTE', rel)
+          PY
+          test -f src/App.tsx
+          test -f src/theme.css
+          test -f package.json
+          test -f vite.config.ts
+          rm -f .github/workflows/tmp-extract.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo 'No changes'; exit 0; fi
+          git commit -m 'Update MCQix from mcqix-fix2.zip'
+          git push origin HEAD:main
+          gh release delete tmp-mcqix-fix2-20261220 --cleanup-tag -y || true
+
