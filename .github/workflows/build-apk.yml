@@ -77,7 +77,7 @@ jobs:
           }
           dependencies {
               implementation 'androidx.browser:browser:1.8.0'
-              implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+              implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
           }
           EOF
           cat > twa/app/src/main/AndroidManifest.xml <<'EOF'
