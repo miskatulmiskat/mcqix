@@ -12,6 +12,13 @@ export default defineConfig({
       // Manifest is hand-maintained in public/manifest.webmanifest.
       manifest: false,
       workbox: {
+        // Cache generation bump (2026-12-20 perf/keyboard update):
+        // new cacheId + skipWaiting/clientsClaim so installed users
+        // pick up this build immediately instead of a stale shell.
+        cacheId: "mcqix-v2",
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         // Precache the app shell + question-bank chunk only. Book pages
         // (.webp under /book/) are deliberately excluded and runtime-
         // cached on demand so the install stays light.
@@ -48,5 +55,15 @@ export default defineConfig({
       },
     }),
   ],
-  build: { chunkSizeWarningLimit: 1500 },
+  build: {
+    chunkSizeWarningLimit: 1500,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ["react", "react-dom", "react-dom/client"],
+          query: ["@tanstack/react-query"],
+        },
+      },
+    },
+  },
 });

@@ -19,9 +19,13 @@ export function supabaseConfigured(): boolean {
   return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 }
 
-async function client() {
-  const { createClient } = await import("@supabase/supabase-js");
-  return createClient(SUPABASE_URL as string, SUPABASE_ANON_KEY as string);
+let clientPromise: Promise<ReturnType<typeof import("@supabase/supabase-js").createClient>> | null = null;
+function client() {
+  if (!clientPromise) {
+    clientPromise = import("@supabase/supabase-js").then(({ createClient }) =>
+      createClient(SUPABASE_URL as string, SUPABASE_ANON_KEY as string));
+  }
+  return clientPromise;
 }
 
 export async function signInWithGoogle(): Promise<{ ok: boolean; message: string }> {
@@ -47,6 +51,13 @@ export async function signInWithGoogle(): Promise<{ ok: boolean; message: string
 /** Email of the current Supabase session, or null (guest/local mode). */
 export async function currentSupabaseEmail(): Promise<string | null> {
   if (!supabaseConfigured()) return null;
+  // Guests must not download/parse the Supabase chunk on every start:
+  // only load it when returning from Google OAuth or a session exists.
+  try {
+    const hasToken = window.location.hash.includes("access_token");
+    const hasSession = Object.keys(localStorage).some((k) => k.startsWith("sb-") && k.endsWith("-auth-token"));
+    if (!hasToken && !hasSession) return null;
+  } catch { return null; }
   try {
     const supabase = await client();
     const { data } = await supabase.auth.getSession();

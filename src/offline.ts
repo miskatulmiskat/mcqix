@@ -127,6 +127,7 @@ export async function flushOutbox(): Promise<number> {
 /* ---------- question bank cache ---------- */
 const BANK_KEY = "bank-v1";
 const BANK_AT_KEY = "bank-v1-at";
+const BANK_LEN_KEY = "bank-v1-len";
 let bankCache: Question[] | null = null;
 let bankDownload: Promise<Question[] | null> | null = null;
 let bankDownloadActive = false;
@@ -140,6 +141,11 @@ export async function loadCachedBank(): Promise<Question[] | null> {
 
 export async function bankCachedAt(): Promise<number | null> {
   return idbGet<number>(BANK_AT_KEY);
+}
+
+/** Cached bank size without deserialising all 1,542 questions. */
+export async function bankCachedLength(): Promise<number | null> {
+  return idbGet<number>(BANK_LEN_KEY);
 }
 
 /* ---------- offline download state (for the download card) ---------- */
@@ -173,8 +179,8 @@ export function downloadBank(force = false, onProgress?: (doneChapters: number, 
   bankDownloadActive = true;
   bankDownload = (async () => {
     try {
-      const existing = await loadCachedBank();
-      if (existing && !force) return existing;
+      // Already cached: don't deserialise the whole bank just to check.
+      if (!force && (await bankCachedAt()) !== null) return bankCache;
       const byId = new Map<number, Question>();
       for (let chapter = 1; chapter <= 6; chapter++) {
         const r = await api.getQuestions({ kind: "chapter", chapter, limit: 400, offset: 0 });
@@ -189,6 +195,7 @@ export function downloadBank(force = false, onProgress?: (doneChapters: number, 
       bankCache = all;
       await idbSet(BANK_KEY, all);
       await idbSet(BANK_AT_KEY, Date.now());
+      await idbSet(BANK_LEN_KEY, all.length);
       return bankCache;
     } catch {
       // Forced (user-pressed) download reports failure honestly instead

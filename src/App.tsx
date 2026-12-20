@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -12,11 +12,11 @@ X, Zap
 } from "lucide-react";
 import { api } from "./api";
 import {
-bankCachedAt, downloadBank, flushOutbox, idbGet, idbSet, loadCachedBank,
+bankCachedAt, bankCachedLength, downloadBank, flushOutbox, idbGet, idbSet, loadCachedBank,
 localBankIndex, localExam, localSet, markOfflineReady, queueOutbox, readOfflineReady, readOutbox,
 type BankIndex, type HomeData, type Question,
 } from "./offline";
-import { C_EXAMPLES, runC } from "./cRunner";
+import { C_EXAMPLES } from "./cExamples";
 import developerPhoto from "./assets/developer.jpg";
 import mcqixLogo from "./assets/mcqix-logo.png";
 import { signInWithGoogle, supabaseConfigured, currentSupabaseEmail } from "./supabase";
@@ -89,7 +89,7 @@ function sourceCode(src: { source: string; year: number }): string {
   return `${code}-${bn(String(src.year).slice(2))}`;
 }
 
-function SourceChips({ q }: { q: Question }) {
+const SourceChips = memo(function SourceChips({ q }: { q: Question }) {
   const [expanded, setExpanded] = useState(false);
   if (!q.sources || q.sources.length === 0) {
     return (
@@ -125,7 +125,7 @@ function SourceChips({ q }: { q: Question }) {
       )}
     </>
   );
-}
+});
 const bn = (v: number | string) => String(v).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)] ?? d);
 
 // Branded skeleton loading state (shimmer blocks + label) so a slow load
@@ -267,7 +267,7 @@ async function fetchHome(): Promise<HomeData> {
   }
 }
 function useHome() {
-  return useQuery({ queryKey: ["home"], queryFn: fetchHome });
+  return useQuery({ queryKey: ["home"], queryFn: fetchHome, staleTime: 60_000 });
 }
 
 async function fetchBankIndex(): Promise<BankIndex> {
@@ -361,6 +361,32 @@ function useOnline() {
   return online;
 }
 
+/* Tab views are memoised + kept alive once visited: switching sections
+   is then a show/hide, not a full unmount/remount + refetch. */
+const HomeViewM = memo(HomeView);
+const ExamViewM = memo(ExamView);
+const PlaygroundViewM = memo(PlaygroundView);
+const ProfileViewM = memo(ProfileView);
+
+/* True while the on-screen keyboard is open. With
+   interactive-widget=resizes-visual the layout viewport does not shrink,
+   so compare visualViewport height against the tallest seen height. */
+function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    let maxH = vv.height;
+    const onResize = () => {
+      maxH = Math.max(maxH, vv.height);
+      setOpen(maxH - vv.height > 120);
+    };
+    vv.addEventListener("resize", onResize);
+    return () => vv.removeEventListener("resize", onResize);
+  }, []);
+  return open;
+}
+
 /* ---------------- App shell ---------------- */
 export function App() {
   const [tab, setTab] = useState<Tab>("home");
@@ -369,19 +395,53 @@ export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [reminderDue, setReminderDue] = useState(false);
   const online = useOnline();
+  const keyboardOpen = useKeyboardOpen();
   const queryClient = useQueryClient();
   const home = useHome();
+  // Tabs mounted once stay mounted (hidden) for instant switching.
+  const [visited, setVisited] = useState<ReadonlySet<Tab>>(() => new Set<Tab>(["home"]));
 
-  const go = (t: Tab) => { setTab(t); setView({ name: "tab" }); window.scrollTo(0, 0); };
-  const goExam = (mode: "mock" | "quick") => { setExamMode(mode); go("exam"); };
-  const open = (v: View) => { setView(v); window.scrollTo(0, 0); };
-  const updateSettings = (patch: Partial<Settings>) => {
+  const go = useCallback((t: Tab) => {
+    setVisited((v) => (v.has(t) ? v : new Set(v).add(t)));
+    setTab(t); setView({ name: "tab" }); window.scrollTo(0, 0);
+  }, []);
+  const goExam = useCallback((mode: "mock" | "quick") => { setExamMode(mode); go("exam"); }, [go]);
+  const open = useCallback((v: View) => { setView(v); window.scrollTo(0, 0); }, []);
+  const updateSettings = useCallback((patch: Partial<Settings>) => {
     setSettings((s) => {
       const next = { ...s, ...patch };
       saveSettings(next);
       return next;
     });
-  };
+  }, []);
+
+  // Idle-prefetch the other tabs after first paint so the first tap on
+  // Exam/Playground/Profile is already instant.
+  useEffect(() => {
+    const showAll = () => setVisited(new Set<Tab>(["home", "exam", "playground", "profile"]));
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(showAll, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(showAll, 2500);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  // Keep the focused field visible above the keyboard without the whole
+  // layout jumping: scroll only the field into the visual viewport.
+  useEffect(() => {
+    const onFocus = (e: FocusEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+      const type = (el as HTMLInputElement).type;
+      if (["file", "checkbox", "radio", "date", "time"].includes(type)) return;
+      window.setTimeout(() => {
+        el.scrollIntoView({ block: "center", behavior: "smooth" });
+      }, 280);
+    };
+    document.addEventListener("focusin", onFocus);
+    return () => document.removeEventListener("focusin", onFocus);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
@@ -404,10 +464,12 @@ export function App() {
   // First load: cache the whole question bank for offline practice and
   // flush anything queued while offline.
   useEffect(() => {
-    void downloadBank();
     void flushOutbox().then((sent) => {
       if (sent > 0) void queryClient.invalidateQueries({ queryKey: ["home"] });
     });
+    // Bank caching is background work: never compete with first paint.
+    const t = window.setTimeout(() => { void downloadBank(); }, 3000);
+    return () => window.clearTimeout(t);
   }, [queryClient]);
 
   useEffect(() => {
@@ -415,7 +477,6 @@ export function App() {
     void flushOutbox().then((sent) => {
       if (sent > 0) void queryClient.invalidateQueries({ queryKey: ["home"] });
     });
-    void downloadBank();
   }, [online, queryClient]);
 
   // If the question bank changed on the server, refresh the offline
@@ -424,8 +485,8 @@ export function App() {
   useEffect(() => {
     if (!online || !homeTotal) return;
     void (async () => {
-      const cached = await loadCachedBank();
-      if (cached && cached.length !== homeTotal) void downloadBank(true);
+      const cachedLen = await bankCachedLength();
+      if (cachedLen !== null && cachedLen !== homeTotal) void downloadBank(true);
     })();
   }, [online, homeTotal]);
 
@@ -528,7 +589,18 @@ export function App() {
           </section>
         )}
 
-        <div key={view.name === "tab" ? tab : view.name} className="view-enter">
+        {/* Keep-alive tabs: visited sections stay mounted (hidden), so
+            switching is instant; the light fade/slide runs on show. */}
+        {(["home", "exam", "playground", "profile"] as Tab[]).map((t) => visited.has(t) && (
+          <div key={t} hidden={view.name !== "tab" || tab !== t}
+            className={view.name === "tab" && tab === t ? "view-enter" : undefined}>
+            {t === "home" ? <HomeViewM go={go} goExam={goExam} open={open} settings={settings} updateSettings={updateSettings} />
+              : t === "exam" ? <ExamViewM mode={examMode} setMode={setExamMode} open={open} />
+              : t === "playground" ? <PlaygroundViewM open={open} />
+              : <ProfileViewM open={open} settings={settings} updateSettings={updateSettings} />}
+          </div>
+        ))}
+        <div key={view.name} className={view.name === "tab" ? undefined : "view-enter"}>
         {view.name === "set" ? (
           <SetView view={view} back={() => setView({ name: "tab" })} openExam={open} />
         ) : view.name === "exam" ? (
@@ -555,22 +627,15 @@ export function App() {
           <SettingsView back={() => { setTab("profile"); setView({ name: "tab" }); }} settings={settings} updateSettings={updateSettings} />
         ) : view.name === "developer" ? (
           <DeveloperView back={() => { setTab("profile"); setView({ name: "tab" }); }} />
-        ) : tab === "home" ? (
-          <HomeView go={go} goExam={goExam} open={open} settings={settings} updateSettings={updateSettings} />
-        ) : tab === "exam" ? (
-          <ExamView mode={examMode} setMode={setExamMode} open={open} />
-        ) : tab === "playground" ? (
-          <PlaygroundView open={open} />
-        ) : (
-          <ProfileView open={open} settings={settings} updateSettings={updateSettings} />
-        )}
+        ) : null}
         </div>
       </main>
 
       {/* Hidden in the full-screen book reader and during an exam, where
           it overlapped the reader controls / invited accidental exits. */}
       {view.name !== "book" && view.name !== "exam" && (
-      <nav aria-label="প্রধান মেনু" className="fixed inset-x-0 bottom-0 z-20 px-3 pb-safe">
+      <nav aria-label="প্রধান মেনু" aria-hidden={keyboardOpen}
+        className={`fixed inset-x-0 bottom-0 z-20 px-3 pb-safe transition-[transform,opacity] duration-200 ${keyboardOpen ? "pointer-events-none translate-y-[130%] opacity-0" : ""}`}>
         <div className="glass mx-auto mb-3 grid max-w-3xl grid-cols-4 gap-1 rounded-[26px] border border-[var(--card-border)] p-1.5 shadow-[0_12px_32px_rgba(2,4,18,0.38)]">
           {navItems.map(([t, label, Icon]) => {
             const active = tab === t && view.name === "tab";
@@ -1057,7 +1122,7 @@ function ExamView({ mode, setMode, open }: { mode: "mock" | "quick"; setMode: (m
 function BankView({ open, initialMode = "year" }: { open: (v: View) => void; initialMode?: "year" | "college" | "chapter" }) {
   const [mode, setMode] = useState<"year" | "college" | "chapter">(initialMode);
   const [query, setQuery] = useState("");
-  const idx = useQuery({ queryKey: ["bank-index"], queryFn: fetchBankIndex });
+  const idx = useQuery({ queryKey: ["bank-index"], queryFn: fetchBankIndex, staleTime: Infinity });
   const d = idx.data;
   return (
     <div className="space-y-4">
@@ -1146,7 +1211,7 @@ function BankView({ open, initialMode = "year" }: { open: (v: View) => void; ini
 function SetView({ view, back, openExam }: {
   view: Extract<View, { name: "set" }>; back: () => void; openExam: (v: View) => void;
 }) {
-  const [limit, setLimit] = useState(50);
+  const [limit, setLimit] = useState(30);
   const [revealAll, setRevealAll] = useState(false);
   const [impChapters, setImpChapters] = useState<number[]>([1, 2, 3, 4, 5, 6]);
   const isSpecial = view.kind === "bookmarks" || view.kind === "wrong" || view.kind === "important";
@@ -1154,6 +1219,7 @@ function SetView({ view, back, openExam }: {
   const q = useQuery({
     queryKey: ["set", view.kind, view.source, view.year, view.chapter, view.query, limit, view.kind === "important" ? impChapters.join(",") : ""],
     queryFn: () => fetchSet(view, limit, view.kind === "important" && impChapters.length < 6 ? impChapters : undefined),
+    staleTime: 30_000,
   });
   const questions = q.data?.questions ?? [];
   const total = q.data?.total ?? 0;
@@ -1249,7 +1315,7 @@ function SetView({ view, back, openExam }: {
       </div>
 
       {!isSpecial && total > questions.length && (
-        <button type="button" onClick={() => setLimit((l) => l + 50)}
+        <button type="button" onClick={() => setLimit((l) => l + 30)}
           className="card card-press w-full py-3.5 font-bold">
           আরো প্রশ্ন দেখাও ({bn(questions.length)}/{bn(total)})
         </button>
@@ -1258,7 +1324,7 @@ function SetView({ view, back, openExam }: {
   );
 }
 
-function PracticeCard({ q, index, bookmarked = false, showAnswer = false }: { q: Question; index: number; bookmarked?: boolean; showAnswer?: boolean }) {
+const PracticeCard = memo(function PracticeCard({ q, index, bookmarked = false, showAnswer = false }: { q: Question; index: number; bookmarked?: boolean; showAnswer?: boolean }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [showExplain, setShowExplain] = useState(false);
   const [aiText, setAiText] = useState<string | null>(null);
@@ -1309,7 +1375,7 @@ function PracticeCard({ q, index, bookmarked = false, showAnswer = false }: { q:
   };
 
   return (
-    <article className="card p-4">
+    <article className="card practice-card p-4">
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <span className="rounded-full px-2 py-0.5 font-bold text-[#0b0e1a]" style={{ background: chapterColor(q.chapter) }}>
           অধ্যায় {bn(q.chapter)}
@@ -1383,6 +1449,103 @@ function PracticeCard({ q, index, bookmarked = false, showAnswer = false }: { q:
         </div>
       )}
     </article>
+  );
+});
+
+
+/* ---------------- Exam result hero (Mock + Quick) ----------------
+   Pass mark 33% of total (100-তে 33 = pass, same % any total).
+   Congratulations animation + score-based Bengali review. */
+function resultBand(pct: number): { pass: boolean; title: string; review: string; color: string } {
+  if (pct < 33) return { pass: false, title: "আফসোস! পাস হয়নি 😔", color: "#ff5c7a",
+    review: "পাস করতে ৩৩% লাগবে। ভুলগুলো মন দিয়ে দেখে আবার চেষ্টা করো — তুমি অবশ্যই পারবে!" };
+  if (pct < 50) return { pass: true, title: "অভিনন্দন! পাস করেছো 🎉", color: "#ffb020",
+    review: "পাস হয়ে গেছে! আরেকটু নিয়মিত প্র্যাকটিস করলেই স্কোর অনেক বেড়ে যাবে।" };
+  if (pct < 70) return { pass: true, title: "অভিনন্দন! ভালো ফলাফল 🎉", color: "#2ee6a8",
+    review: "ভালো হচ্ছে! ভুলগুলো ঝালিয়ে নিলে পরের বার আরো ভালো হবে।" };
+  if (pct < 80) return { pass: true, title: "অভিনন্দন! খুব ভালো 🎊", color: "#2ee6a8",
+    review: "খুব ভালো প্রস্তুতি! এভাবে চালিয়ে যাও, বোর্ড পরীক্ষায়ও এমনই হবে।" };
+  if (pct < 90) return { pass: true, title: "অসাধারণ! চমৎকার ফলাফল 🏆", color: "#2ee6a8",
+    review: "দারুণ! তুমি প্রায় পুরোপুরি প্রস্তুত। অল্প কিছু ভুল ঠিক করলেই পারফেক্ট।" };
+  return { pass: true, title: "অবিশ্বাস্য! প্রায় পারফেক্ট 👑", color: "#ffd166",
+    review: "অসাধারণ স্কোর! এই ধারাবাহিকতা ধরে রাখো — তুমি সেরাদের একজন।" };
+}
+
+const CONFETTI_COLORS = ["#2ee6a8", "#38bdf8", "#a78bfa", "#ffb020", "#ff5c7a", "#ffd166"];
+function ResultHero({ correct, total, scopeLabel, accuracy, timeTaken, wrongCount }: {
+  correct: number; total: number; scopeLabel: string;
+  accuracy: number; timeTaken: number; wrongCount: number;
+}) {
+  const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+  const band = resultBand(pct);
+  const passNeed = Math.ceil(total * 0.33);
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setShown(pct); return; }
+    const t0 = performance.now();
+    let raf = 0;
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / 900);
+      setShown(Math.round(pct * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [pct]);
+  const R = 52; const CIRC = 2 * Math.PI * R;
+  return (
+    <section className="hero-card relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-6 text-center text-white">
+      {band.pass && (
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          {Array.from({ length: 30 }, (_, i) => (
+            <span key={i} className="confetti-piece" style={{
+              left: `${(i * 37) % 100}%`,
+              background: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+              animationDelay: `${(i % 10) * 0.12}s`,
+              animationDuration: `${1.6 + (i % 5) * 0.25}s`,
+              transform: `rotate(${(i * 53) % 360}deg)`,
+            }} />
+          ))}
+        </div>
+      )}
+      <div className="pop-in relative">
+        <p className="text-[26px] font-extrabold leading-tight">{band.title}</p>
+        <span className={`mt-2 inline-block rounded-full px-4 py-1 text-sm font-extrabold ${band.pass ? "bg-[#2ee6a8] text-[#06281c]" : "bg-[#ff5c7a] text-white"}`}>
+          {band.pass ? "✓ পাস" : "✗ ফেল"} · পাস মার্ক ৩৩% ({bn(passNeed)}টি সঠিক লাগবে)
+        </span>
+      </div>
+      <div className="relative mx-auto mt-4 h-32 w-32">
+        <svg viewBox="0 0 128 128" className="h-32 w-32 -rotate-90" role="img" aria-label={`স্কোর ${bn(correct)} এর মধ্যে ${bn(total)}, ${bn(pct)} শতাংশ, ${band.pass ? "পাস" : "ফেল"}`}>
+          <circle cx="64" cy="64" r={R} fill="none" stroke="#ffffff22" strokeWidth="11" />
+          <circle cx="64" cy="64" r={R} fill="none" stroke={band.color} strokeWidth="11"
+            strokeLinecap="round" strokeDasharray={CIRC}
+            strokeDashoffset={CIRC * (1 - shown / 100)}
+            style={{ transition: "stroke-dashoffset 0.1s linear" }} />
+        </svg>
+        <div className="pointer-events-none absolute inset-0 grid place-items-center">
+          <div>
+            <p className="display-num text-4xl font-extrabold">{bn(correct)}/{bn(total)}</p>
+            <p className="text-sm text-[#9aa3c7]">{bn(shown)}% সঠিক</p>
+          </div>
+        </div>
+      </div>
+      <p className="relative mt-2 font-semibold">{scopeLabel}</p>
+      <p className="relative mx-auto mt-2 max-w-md leading-relaxed text-[#dfe4ff]">{band.review}</p>
+      <div className="relative mx-auto mt-4 grid max-w-md grid-cols-3 gap-2 text-center">
+        <div className="rounded-2xl bg-white/5 px-1 py-2.5">
+          <p className="font-bold text-[#2ee6a8]">{bn(accuracy)}%</p>
+          <p className="text-[12px] text-[#9aa3c7]">অ্যাকুরেসি</p>
+        </div>
+        <div className="rounded-2xl bg-white/5 px-1 py-2.5">
+          <p className="font-bold">{bn(Math.floor(timeTaken / 60))}:{bn(String(timeTaken % 60).padStart(2, "0"))}</p>
+          <p className="text-[12px] text-[#9aa3c7]">সময় লেগেছে</p>
+        </div>
+        <div className="rounded-2xl bg-white/5 px-1 py-2.5">
+          <p className="font-bold text-[#ff8fa5]">{bn(wrongCount)}</p>
+          <p className="text-[12px] text-[#9aa3c7]">ভুল হয়েছে</p>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -1501,7 +1664,6 @@ function ExamRunner({ view, back, open }: {
   });
 
   if (submitted) {
-    const pct = Math.round((correct / questions.length) * 100);
     const accuracy = answered > 0 ? Math.round((correct / answered) * 100) : 0;
     const chapterBreak = [1, 2, 3, 4, 5, 6].map((c) => {
       const qs = questions.filter((x) => x.chapter === c);
@@ -1510,7 +1672,6 @@ function ExamRunner({ view, back, open }: {
     const weakest = [...chapterBreak].sort((a, b) => a.correct / a.total - b.correct / b.total)[0];
     const wrongQs = questions.filter((x) => answers[x.id] !== x.answer);
     const prevMocks = (home.data?.mocks ?? []).slice(0, 6);
-    const R = 52; const CIRC = 2 * Math.PI * R;
     const reviewList = questions.map((question, i) => ({ question, i })).filter(({ question }) => {
       const a = answers[question.id];
       if (reviewFilter === "wrong") return a !== question.answer;
@@ -1520,39 +1681,10 @@ function ExamRunner({ view, back, open }: {
     });
     return (
       <div className="space-y-4">
-        <section className="hero-card rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-6 text-center text-white">
-          <div className="relative mx-auto h-32 w-32">
-            <svg viewBox="0 0 128 128" className="h-32 w-32 -rotate-90" role="img" aria-label={`স্কোর ${bn(pct)} শতাংশ`}>
-              <circle cx="64" cy="64" r={R} fill="none" stroke="#ffffff22" strokeWidth="11" />
-              <circle cx="64" cy="64" r={R} fill="none" stroke={pct >= 60 ? "#2ee6a8" : "#ffb020"} strokeWidth="11"
-                strokeLinecap="round" strokeDasharray={CIRC} strokeDashoffset={CIRC * (1 - pct / 100)} />
-            </svg>
-            <div className="pointer-events-none absolute inset-0 grid place-items-center">
-              <div>
-                <p className="display-num text-4xl font-extrabold">{bn(correct)}/{bn(questions.length)}</p>
-                <p className="text-sm text-[#9aa3c7]">{bn(pct)}% সঠিক</p>
-              </div>
-            </div>
-          </div>
-          <p className="mt-2 font-semibold">{view.scopeLabel}</p>
-          <div className="mx-auto mt-3 grid max-w-md grid-cols-3 gap-2 text-center">
-            <div className="rounded-2xl bg-white/5 px-1 py-2.5">
-              <p className="font-bold text-[#2ee6a8]">{bn(accuracy)}%</p>
-              <p className="text-[12px] text-[#9aa3c7]">অ্যাকুরেসি</p>
-            </div>
-            <div className="rounded-2xl bg-white/5 px-1 py-2.5">
-              <p className="font-bold">{bn(Math.floor(timeTaken / 60))}:{bn(String(timeTaken % 60).padStart(2, "0"))}</p>
-              <p className="text-[12px] text-[#9aa3c7]">সময় লেগেছে</p>
-            </div>
-            <div className="rounded-2xl bg-white/5 px-1 py-2.5">
-              <p className="font-bold text-[#ff8fa5]">{bn(wrongCount)}</p>
-              <p className="text-[12px] text-[#9aa3c7]">ভুল হয়েছে</p>
-            </div>
-          </div>
-          <p className="mt-3 text-sm text-[#c9cdf5]">
-            {pct >= 80 ? "অসাধারণ! 🏆" : pct >= 60 ? "ভালো হচ্ছে!" : "ভুলগুলো দেখে নাও।"}
-          </p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
+        <ResultHero correct={correct} total={questions.length} scopeLabel={view.scopeLabel}
+          accuracy={accuracy} timeTaken={timeTaken} wrongCount={wrongCount} />
+        <section className="hero-card rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-4 text-center text-white">
+          <div className="flex flex-wrap justify-center gap-2">
             {wrongQs.length > 0 && (
               <button type="button"
                 onClick={() => open({
@@ -1620,7 +1752,7 @@ function ExamRunner({ view, back, open }: {
             const a = answers[question.id];
             const ok = a === question.answer;
             return (
-              <article key={question.id} className="card p-4">
+              <article key={question.id} className="card practice-card p-4">
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
                   <span className={`rounded-full px-2 py-0.5 font-bold ${ok ? "bg-[#2ee6a8]/15 text-[#2ee6a8]" : "bg-[#ff5c7a]/15 text-[#ff8fa5]"}`}>
                     {a === undefined ? "উত্তর দাওনি" : ok ? "ঠিক" : "ভুল"}
@@ -1765,7 +1897,7 @@ function ExamRunner({ view, back, open }: {
           )}
         </article>
 
-        <div className="sticky bottom-24 z-10 mt-auto flex gap-2">
+        <div className="sticky bottom-4 z-10 mt-auto flex gap-2 pb-safe">
           <button type="button" disabled={current === 0} onClick={() => setCurrent((c) => c - 1)}
             className="card card-press flex-1 py-3 font-bold disabled:opacity-40">আগের প্রশ্ন</button>
           {current < questions.length - 1 ? (
@@ -1817,7 +1949,7 @@ function ExamRunner({ view, back, open }: {
       {questions.map((question, i) => {
         const picked = answers[question.id];
         return (
-          <article key={question.id} className="card p-3.5">
+          <article key={question.id} className="card practice-card p-3.5">
             <div className="flex items-center gap-1.5 text-xs">
               {picked !== undefined && <span className="rounded-full bg-[#2ee6a8]/15 px-2 py-0.5 font-bold text-[#2ee6a8]">উত্তর দেওয়া</span>}
               {flagBtn(question)}
@@ -2292,7 +2424,9 @@ function CRunner() {
   const [error, setError] = useState<string | null>(null);
   const [activeExample, setActiveExample] = useState(C_EXAMPLES[0]?.name ?? "");
 
-  const run = () => {
+  const run = async () => {
+    // Interpreter is a lazy chunk: only C-tool users download/parse it.
+    const { runC } = await import("./cRunner");
     const r = runC(code, input);
     setOutput(r.output);
     setError(r.error);
@@ -2327,7 +2461,7 @@ function CRunner() {
           placeholder="যেমন: 15 7 — একাধিক মান স্পেস দিয়ে আলাদা করো"
           className="w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-mono outline-none focus:border-[#fbbf24]" />
       </label>
-      <button type="button" onClick={run}
+      <button type="button" onClick={() => void run()}
         className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#d97706] py-3.5 text-lg font-bold text-white shadow-lg shadow-[#d97706]/25">
         <Play aria-hidden /> রান করো
       </button>
@@ -2402,7 +2536,7 @@ function BookPageImg({ src, alt, filter }: { src: string; alt: string; filter?: 
           io.disconnect();
         }
       },
-      { rootMargin: "150% 0px" },
+      { rootMargin: "60% 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -2410,7 +2544,7 @@ function BookPageImg({ src, alt, filter }: { src: string; alt: string; filter?: 
   return (
     <div ref={ref} className="absolute inset-0 bg-white">
       {show && (
-        <img src={src} alt={alt} draggable={false} style={{ filter }}
+        <img src={src} alt={alt} draggable={false} loading="lazy" decoding="async" style={{ filter }}
           className="block h-full w-full select-none" />
       )}
     </div>
@@ -2900,7 +3034,7 @@ function BookView({ back }: { back: () => void }) {
                     aria-label={`পৃষ্ঠা ${bn(p)}${marks.includes(p) ? " (বুকমার্ক করা)" : ""}`}
                     aria-current={p === page ? "page" : undefined}
                     className={`relative overflow-hidden rounded-lg bg-white ${p === page ? "ring-2 ring-[#ffb020]" : ""}`}>
-                    <img src={src} alt="" loading="lazy" draggable={false}
+                    <img src={src} alt="" loading="lazy" decoding="async" draggable={false}
                       className="block aspect-[820/1159] w-full object-contain" />
                     <span className="absolute bottom-1 left-1 rounded bg-black/65 px-1.5 py-0.5 text-[12px] font-bold text-white">
                       {bn(p)}
@@ -3473,7 +3607,7 @@ function ProfileView({ open, settings, updateSettings }: {
           {/* Display only — photo/name change lives inside Edit */}
           <span className="dev-border shrink-0 rounded-full p-[2.5px] shadow-[0_10px_28px_rgba(56,189,248,0.18)]">
             {settings.photo ? (
-              <img src={settings.photo} alt="তোমার প্রোফাইলের ছবি" className="h-24 w-24 rounded-full object-cover ring-2 ring-[#1a2145]" />
+              <img src={settings.photo} alt="তোমার প্রোফাইলের ছবি" decoding="async" className="h-24 w-24 rounded-full object-cover ring-2 ring-[#1a2145]" />
             ) : (
               <span aria-hidden className="grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-[#7c5cff] to-[#38bdf8] text-white ring-2 ring-[#1a2145]">
                 <GraduationCap size={44} />
@@ -3706,7 +3840,7 @@ function ProfileView({ open, settings, updateSettings }: {
           aria-label="About Developer — Miskatul Miskat সম্পর্কে জানো"
           className="card card-press flex w-full items-center gap-3.5 p-4 text-left">
           <span className="dev-border shrink-0 rounded-full p-[2px]">
-            <img src={developerPhoto} alt="" aria-hidden
+            <img src={developerPhoto} alt="" aria-hidden loading="lazy" decoding="async"
               className="h-12 w-12 rounded-full object-cover object-[50%_18%]" />
           </span>
           <span className="min-w-0 flex-1">
@@ -3722,7 +3856,7 @@ function ProfileView({ open, settings, updateSettings }: {
         <ProfileSectionHeading>Install our other apps</ProfileSectionHeading>
         <div className="hero-card relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0a3527] via-[#14213d] to-[#1a2145] p-5 text-white">
           <div className="flex items-center gap-3.5">
-            <img src={studyCrackerLogo} alt="Study Cracker লোগো"
+            <img src={studyCrackerLogo} alt="Study Cracker লোগো" loading="lazy" decoding="async"
               className="h-12 w-12 shrink-0 rounded-2xl bg-white object-cover ring-1 ring-white/25" />
             <div className="min-w-0 flex-1">
               <h3 className="text-lg font-extrabold leading-tight">Study Cracker</h3>
@@ -3763,7 +3897,7 @@ function DeveloperView({ back }: { back: () => void }) {
       <div className="dev-border rounded-[29px] p-[1.5px] shadow-[0_18px_44px_rgba(4,6,26,0.45)]">
         <div className="hero-card relative overflow-hidden rounded-[28px] bg-gradient-to-b from-[#141a38] to-[#0b1026] text-white">
           <div className="relative aspect-[4/5] overflow-hidden sm:aspect-[16/10]">
-            <img src={developerPhoto} alt="Miskatul Miskat-এর ছবি"
+            <img src={developerPhoto} alt="Miskatul Miskat-এর ছবি" decoding="async"
               className="dev-photo absolute inset-0 h-full w-full object-cover object-[50%_18%]" />
             <div aria-hidden className="absolute inset-0"
               style={{ backgroundImage: "linear-gradient(to top, rgba(9,12,30,0.94) 0%, rgba(9,12,30,0.45) 34%, transparent 58%)" }} />
@@ -3874,7 +4008,6 @@ const DEVELOPER_SOCIALS = [
 function AuthGate({ updateSettings }: {
   updateSettings: (patch: Partial<Settings>) => void;
 }) {
-  const [email, setEmail] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   // Guest step: name (required) + profile picture (optional) before unlock.
   const [step, setStep] = useState<"login" | "guest">("login");
@@ -3916,14 +4049,6 @@ function AuthGate({ updateSettings }: {
       ...(guestPhoto ? { photo: guestPhoto } : {}),
     });
   };
-  const saveEmail = () => {
-    const value = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-      setNotice("ঠিকঠাক ইমেইল লেখো — যেমন: name@gmail.com");
-      return;
-    }
-    updateSettings({ email: value, authChoice: "email" });
-  };
   return (
     <div role="dialog" aria-modal="true" aria-label="লগইন অথবা গেস্ট মোড বাছো"
       className="fixed inset-0 z-50 overflow-y-auto bg-[var(--bg)]">
@@ -3952,37 +4077,20 @@ function AuthGate({ updateSettings }: {
               Google দিয়ে লগইন
             </button>
 
-            <div className="flex items-center gap-3 text-sm font-semibold text-[var(--dim)]" aria-hidden>
-              <span className="h-px flex-1 bg-[var(--border)]" /> অথবা ইমেইল দিয়ে <span className="h-px flex-1 bg-[var(--border)]" />
-            </div>
-
-            <form onSubmit={(e) => { e.preventDefault(); saveEmail(); }} className="space-y-2.5">
-              <label className="sr-only" htmlFor="gate-email">ইমেইল ঠিকানা</label>
-              <div className="relative">
-                <Mail size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--dim)]" aria-hidden />
-                <input id="gate-email" type="email" inputMode="email" autoComplete="email"
-                  value={email} onChange={(e) => setEmail(e.target.value)}
-                  placeholder="তোমার ইমেইল"
-                  className="field w-full rounded-2xl py-3.5 pl-11 pr-3 outline-none" />
-              </div>
-              <button type="submit" className="btn-glow w-full rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] py-3.5 text-[17px] font-bold text-white">
-                ইমেইল দিয়ে লগইন
-              </button>
-            </form>
 
             {notice && (
               <p role="status" className="card pop-in p-4 text-sm leading-relaxed text-[var(--dim)]">{notice}</p>
             )}
 
             <p className="px-1 pt-1 text-center text-[13.5px] leading-relaxed text-[var(--dim)]">
-              OTP বা লগইনে সমস্যা হলে, অথবা লগইন করতে না চাইলে নিচের
-              <span className="font-bold text-[var(--text)]"> গেস্ট মোডে চালান </span>
-              অপশনে ক্লিক করুন। গেস্ট মোডেও সব ফিচার চলবে — কোনো ফিচার বন্ধ থাকবে না।
+              Gmail দিয়ে লগইন করতে না চাইলে
+              <span className="font-bold text-[var(--text)]"> গেস্ট হিসেবে চালু করুন</span> —
+              গেস্ট মোডেও সব ফিচার চলবে, কোনো ফিচার বন্ধ থাকবে না।
             </p>
             <button type="button"
               onClick={() => { setNotice(null); setStep("guest"); }}
               className="card card-press w-full py-3.5 text-[17px] font-bold">
-              গেস্ট মোডে চালাবো
+              গেস্ট হিসেবে চালু করুন
             </button>
           </div>
         </div>
@@ -4045,18 +4153,8 @@ function AuthGate({ updateSettings }: {
 function SignInView({ back, settings, updateSettings }: {
   back: () => void; settings: Settings; updateSettings: (patch: Partial<Settings>) => void;
 }) {
-  const [email, setEmail] = useState(settings.email);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const saveEmail = () => {
-    const value = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-      setNotice("ঠিকঠাক ইমেইল লেখো — যেমন: name@gmail.com");
-      return;
-    }
-    updateSettings({ email: value, authChoice: "email" });
-    setNotice("ইমেইল শুধু এই ফোনে সেভ হয়েছে ✓");
-  };
 
   return (
     <div className="stagger space-y-5">
@@ -4089,40 +4187,19 @@ function SignInView({ back, settings, updateSettings }: {
           Google দিয়ে সাইন ইন
         </button>
 
-        <div className="flex items-center gap-3 text-sm font-semibold text-[var(--dim)]" aria-hidden>
-          <span className="h-px flex-1 bg-[var(--border)]" /> অথবা ইমেইল দিয়ে <span className="h-px flex-1 bg-[var(--border)]" />
-        </div>
-
-        <form onSubmit={(e) => { e.preventDefault(); saveEmail(); }} className="space-y-2.5">
-          <label className="sr-only" htmlFor="signin-email">ইমেইল ঠিকানা</label>
-          <div className="relative">
-            <Mail size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--dim)]" aria-hidden />
-            <input id="signin-email" type="email" inputMode="email" autoComplete="email"
-              value={email} onChange={(e) => setEmail(e.target.value)}
-              placeholder="তোমার ইমেইল"
-              className="field w-full rounded-2xl py-3.5 pl-11 pr-3 outline-none" />
-          </div>
-          <button type="submit" className="btn-glow w-full rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] py-3.5 text-[17px] font-bold text-white">
-            ইমেইল সেভ করো
-          </button>
-        </form>
 
         {notice && (
           <p role="status" className="card pop-in p-4 text-sm leading-relaxed text-[var(--dim)]">{notice}</p>
         )}
 
+        <p className="px-1 text-center text-[13.5px] leading-relaxed text-[var(--dim)]">
+          Gmail দিয়ে লগইন করতে না চাইলে গেস্ট হিসেবে চালু করুন — সব ফিচারই চলবে।
+        </p>
         <button type="button"
-          onClick={() => { if (!settings.authChoice) updateSettings({ authChoice: "guest" }); back(); }}
+          onClick={() => { updateSettings({ email: "", authChoice: "guest" }); back(); }}
           className="card card-press w-full py-3.5 text-[17px] font-bold">
-          গেস্ট মোডে চালাবো
+          গেস্ট হিসেবে চালু করুন
         </button>
-        {settings.email && (
-          <button type="button"
-            onClick={() => { updateSettings({ email: "", authChoice: "guest" }); setEmail(""); setNotice("ইমেইল সরানো হয়েছে।"); }}
-            className="w-full py-2 text-sm font-semibold text-[#ff8fa5]">
-            ইমেইল সরিয়ে গেস্ট মোডে ফিরো
-          </button>
-        )}
       </div>
     </div>
   );
