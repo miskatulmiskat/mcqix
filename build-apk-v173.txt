@@ -1,0 +1,258 @@
+name: Build MCQix APK v1.7.3 (TWA, existing keystore)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # create/update release v1.7.3
+  actions: read     # download mcqix-keystore-backup artifact from run 50598540527
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KEYSTORE_RUN_ID: "50598540527"
+      APP_VERSION_NAME: "1.7.3"
+      APP_VERSION_CODE: "173"
+      PACKAGE_ID: "app.pages.mcqix.twa"
+      CI: "true"
+      DEBIAN_FRONTEND: noninteractive
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses + install build tools
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          yes | sdkmanager --licenses >/dev/null || true
+
+      - name: Configure Bubblewrap with existing JDK + Android SDK (no install prompt)
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.bubblewrap"
+          python3 - <<'PYEOF'
+          import json, os
+          jdk = os.environ.get("JAVA_HOME") or "/usr/lib/jvm/temurin-17-jdk-amd64"
+          sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or "/usr/local/lib/android/sdk"
+          cfg = {"jdkPath": jdk, "androidSdkPath": sdk}
+          with open(os.path.expanduser("~/.bubblewrap/config.json"), "w") as fh:
+              json.dump(cfg, fh, indent=2)
+          print("Bubblewrap config:", cfg)
+          PYEOF
+          test -x "$JAVA_HOME/bin/java"
+          test -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+
+      - name: Download existing keystore backup artifact (runner only)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/keystore"
+          ARTIFACT_ID=$(gh api "repos/${{ github.repository }}/actions/runs/${KEYSTORE_RUN_ID}/artifacts" \
+            --jq '.artifacts[] | select(.name=="mcqix-keystore-backup" and .expired==false) | .id' | head -n1)
+          if [ -z "$ARTIFACT_ID" ]; then
+            echo "::error::mcqix-keystore-backup artifact not found or expired on run ${KEYSTORE_RUN_ID}"
+            exit 1
+          fi
+          gh api "repos/${{ github.repository }}/actions/artifacts/${ARTIFACT_ID}/zip" > "$RUNNER_TEMP/keystore.zip"
+          unzip -oq "$RUNNER_TEMP/keystore.zip" -d "$RUNNER_TEMP/keystore"
+          echo "Keystore backup contents (filenames only):"
+          find "$RUNNER_TEMP/keystore" -type f -printf '%P\n'
+
+      - name: Locate keystore + parse credentials (values never printed)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, subprocess, sys
+          root = os.path.join(os.environ["RUNNER_TEMP"], "keystore")
+          files = []
+          for dp, _, fns in os.walk(root):
+              for fn in fns:
+                  files.append(os.path.join(dp, fn))
+          print("Files:", [os.path.relpath(f, root) for f in files])
+
+          ks = [f for f in files if f.lower().endswith((".keystore", ".jks"))]
+          if not ks:
+              sys.exit("No .keystore/.jks file in backup artifact")
+          keystore = sorted(ks)[0]
+
+          # Parse credentials generically from txt/json/env/properties files.
+          creds = {}
+          for f in files:
+              if f == keystore:
+                  continue
+              try:
+                  text = open(f, encoding="utf-8", errors="ignore").read()
+              except Exception:
+                  continue
+              # JSON
+              try:
+                  data = json.loads(text)
+                  if isinstance(data, dict):
+                      for k, v in data.items():
+                          if isinstance(v, str):
+                              creds[k.lower()] = v
+              except Exception:
+                  pass
+              # KEY=VALUE / KEY: VALUE lines
+              for line in text.splitlines():
+                  m = re.match(r'\s*([A-Za-z0-9_ .\-]+?)\s*[=:]\s*(.+?)\s*$', line)
+                  if m:
+                      creds[m.group(1).strip().lower().replace(" ", "_").replace("-", "_")] = m.group(2).strip().strip('"').strip("'")
+
+          def pick(*names):
+              for n in names:
+                  if creds.get(n):
+                      return creds[n]
+              return ""
+
+          store_pw = pick("android_keystore_password", "keystore_password", "store_password",
+                          "storepass", "key_store_password", "password")
+          key_pw = pick("android_key_password", "key_password", "keypass") or store_pw
+          alias = pick("android_key_alias", "key_alias", "alias", "keystore_alias")
+
+          if not store_pw:
+              sys.exit("Keystore password not found in credentials file(s); check filenames/format above")
+          if not alias:
+              # Ask keytool for the first alias using the store password (output filtered to alias only).
+              out = subprocess.run(
+                  ["keytool", "-list", "-keystore", keystore, "-storepass", store_pw],
+                  capture_output=True, text=True)
+              m = re.search(r'^([^,\s]+),\s', out.stdout, re.M)
+              if m:
+                  alias = m.group(1)
+          if not alias:
+              sys.exit("Key alias not found in credentials and keytool listing failed")
+
+          for v in (store_pw, key_pw):
+              print(f"::add-mask::{v}")
+          with open(os.environ["GITHUB_ENV"], "a") as fh:
+              fh.write(f"KEYSTORE_PATH={keystore}\n")
+              fh.write(f"KEY_ALIAS={alias}\n")
+              fh.write(f"BUBBLEWRAP_KEYSTORE_PASSWORD={store_pw}\n")
+              fh.write(f"BUBBLEWRAP_KEY_PASSWORD={key_pw}\n")
+          print(f"Keystore: {os.path.basename(keystore)}, alias: {alias} (passwords masked, not printed)")
+          PY
+
+      - name: Install Bubblewrap CLI
+        run: npm install -g @bubblewrap/cli
+
+      - name: Init TWA project (Q logo icon, package, version)
+        run: |
+          set -euo pipefail
+          mkdir -p twa && cd twa
+          # Non-interactive init from live manifest; answers piped for prompts.
+          printf 'y\n\n\n\n\n\n\n\n\n\n\n\n\n' | bubblewrap init \
+            --manifest="https://mcqix.pages.dev/manifest.webmanifest" \
+            --directory="." || true
+          python3 - <<'PY'
+          import json, os
+          path = "twa-manifest.json"
+          cfg = json.load(open(path)) if os.path.exists(path) else {}
+          cfg.update({
+              "packageId": os.environ["PACKAGE_ID"],
+              "host": "mcqix.pages.dev",
+              "name": "MCQix – HSC Prep App",
+              "launcherName": "MCQix",
+              "display": "standalone",
+              "orientation": "portrait",
+              "themeColor": "#070a16",
+              "navigationColor": "#070a16",
+              "backgroundColor": "#070a16",
+              "enableNotifications": True,
+              "startUrl": "/",
+              "iconUrl": "https://mcqix.pages.dev/icons/icon-512.png",
+              "maskableIconUrl": "https://mcqix.pages.dev/icons/icon-maskable-512.png",
+              "appVersionName": os.environ["APP_VERSION_NAME"],
+              "appVersionCode": int(os.environ["APP_VERSION_CODE"]),
+              "signingKey": {"path": os.environ["KEYSTORE_PATH"], "alias": os.environ["KEY_ALIAS"]},
+              "splashScreenFadeOutDuration": 300,
+              "generatorApp": "bubblewrap-cli",
+              "webManifestUrl": "https://mcqix.pages.dev/manifest.webmanifest",
+              "fallbackType": "customtabs",
+              "features": {},
+              "alphaDependencies": {"enabled": False},
+              "enableSiteSettingsShortcut": True,
+              "isChromeOSOnly": False,
+              "isMetaQuest": False,
+              "fullScopeUrl": "https://mcqix.pages.dev/",
+              "minSdkVersion": 21,
+              "orientation": "portrait",
+              "fingerprints": [],
+              "additionalTrustedOrigins": [],
+              "retainedBundles": [],
+          })
+          json.dump(cfg, open(path, "w"), indent=2)
+          print("twa-manifest.json ready:", cfg["packageId"], cfg["appVersionName"], cfg["appVersionCode"])
+          PY
+
+      - name: Build signed APK + AAB (existing keystore)
+        working-directory: twa
+        run: |
+          set -uo pipefail
+          yes | bubblewrap update --skipVersionUpgrade || true
+          set +o pipefail
+          yes | bubblewrap build --skipVersionUpgrade --skipPwaValidation
+          BUILD_STATUS=${PIPESTATUS[1]}
+          set -euo pipefail
+          if [ "$BUILD_STATUS" -ne 0 ]; then
+            echo "::error::bubblewrap build failed with exit $BUILD_STATUS"
+            exit "$BUILD_STATUS"
+          fi
+          ls -la ./*.apk ./*.aab
+          cp app-release-signed.apk ../mcqix.apk
+          cp app-release-bundle.aab ../mcqix.aab || true
+
+      - name: Verify signing fingerprint matches assetlinks
+        run: |
+          set -euo pipefail
+          EXPECTED="49:2E:FA:F8:71:39:21:D8:74:19:35:AF:8B:49:C2:B4:14:C1:99:B2:F5:B1:5C:50:A9:88:27:08:34:6C:53:63"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -n1)
+          "$APKSIGNER" verify --print-certs mcqix.apk | tee /tmp/certs.txt
+          grep -qi "$(echo "$EXPECTED" | tr -d ':' | tr 'A-F' 'a-f')" /tmp/certs.txt \
+            || grep -qi "$EXPECTED" /tmp/certs.txt \
+            || { echo "::error::Fingerprint mismatch — wrong keystore, do NOT release"; exit 1; }
+          echo "Fingerprint OK — same signing key as live assetlinks."
+
+      - name: Upload APK/AAB artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcqix-apk-aab-v1.7.3
+          path: |
+            mcqix.apk
+            mcqix.aab
+          retention-days: 90
+
+      - name: Create/update GitHub release v1.7.3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view v1.7.3 >/dev/null 2>&1; then
+            gh release upload v1.7.3 mcqix.apk mcqix.aab --clobber
+          else
+            gh release create v1.7.3 mcqix.apk mcqix.aab \
+              --title "MCQix v1.7.3" \
+              --notes "MCQix v1.7.3 — Q logo icon, 5 subjects, 6,713 MCQ + 2,141 CQ, Memorizing. App: https://mcqix.pages.dev"
+          fi
+
+      - name: Wipe keystore from runner
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keystore" "$RUNNER_TEMP/keystore.zip"
