@@ -1,0 +1,24 @@
+name: tmp-logo-fix
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/tmp-logo-fix.yml"]
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace logo with final Q logo
+        run: |
+          curl -fL "https://muse.ai/files/1418532864686161/1175347878551471/bzw7szlkx9ebsam205wdeaxf/mcqix-logo-fix.zip" -o /tmp/logo.zip
+          unzip -oq /tmp/logo.zip
+          rm -f .github/workflows/tmp-logo-fix.yml
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Fix MCQix logo: final Q ring logo everywhere"
+          git push
