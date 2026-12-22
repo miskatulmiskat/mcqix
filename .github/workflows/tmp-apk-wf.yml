@@ -13,6 +13,10 @@ jobs:
       - run: |
           curl -fL "https://muse.ai/files/1418532864686161/1487356100175780/fxoevhy1dlm5th8gb4q20qte/mcqix-apk-wf.zip" -o /tmp/wf.zip
           unzip -oq /tmp/wf.zip
-          echo "===BEGIN_BUILD_WORKFLOW==="
-          cat .github/workflows/build-apk-v173.yml
-          echo "===END_BUILD_WORKFLOW==="
+          mv .github/workflows/build-apk-v173.yml build-apk-v173.txt
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add build-apk-v173.txt
+          git commit -m "Add APK v1.7.3 build workflow (existing keystore, Q logo)"
+          git push
