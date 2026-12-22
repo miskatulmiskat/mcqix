@@ -21,7 +21,7 @@ import { VOCAB_GLOSS } from "./vocabGloss";
 import { loadVocabProgress, markRepeat, markUnknown, saveVocabProgress, toggleSavedWord, toggleVocabBookmark, type VocabProgress } from "./vocabStore";
 import { poolScope, rotatePick } from "./rotation";
 
-const bn = (v: number | string) => String(v).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)] ?? d);
+const bn = (v: number | string) => String(v).replace(/[0-9]/g, (d) => String("0123456789".indexOf(d)));
 
 const BOARD_BN: Record<string, string> = {
   Dhaka: "ঢাকা বোর্ড", Rajshahi: "রাজশাহী বোর্ড", Cumilla: "কুমিল্লা বোর্ড",
@@ -948,7 +948,7 @@ function QBHome({ ctx, back, open }: {
       </div>
 
       {subject === "bangla" ? (
-        <button type="button" aria-label={`পারিভাষিক শব্দ — বাংলা ২য় পত্র, ${bn(PAR_RECORDS.length)}টি`}
+        <button type="button" aria-label={`পারিভাষিক শব্দ — বাংলা 2য় পত্র, ${bn(PAR_RECORDS.length)}টি`}
           onClick={() => ctx.openParivashik?.()}
           className="hero-card card-press flex w-full items-center gap-4 rounded-3xl bg-gradient-to-br from-[#0b4a44] to-[#0b2c42] p-5 text-left text-white ring-1 ring-[#2ee6a8]/50">
           <span aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/10">
@@ -956,14 +956,14 @@ function QBHome({ ctx, back, open }: {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[17px] font-bold leading-snug">পারিভাষিক শব্দ</span>
-            <span className="block truncate text-sm text-[#bfe9e2]">বাংলা ২য় পত্র · {bn(2018)}–{bn(2026)} · {bn(PAR_RECORDS.length)}টি</span>
+            <span className="block truncate text-sm text-[#bfe9e2]">বাংলা 2য় পত্র · {bn(2018)}–{bn(2026)} · {bn(PAR_RECORDS.length)}টি</span>
           </span>
           <ChevronRight className="shrink-0" aria-hidden />
         </button>
       ) : (<>
       {/* English topics: Unit Based + board papers. */}
       <div className="space-y-3">
-        <button type="button" aria-label="First Paper Unit Based — ৯৫৬টি শব্দ"
+        <button type="button" aria-label="First Paper Unit Based — 956টি শব্দ"
           onClick={() => ctx.openUnitBased?.()}
           className="hero-card card-press flex w-full items-center gap-4 rounded-3xl bg-gradient-to-br from-[#3b2a7a] to-[#1a2145] p-5 text-left text-white ring-1 ring-[#7c5cff]/50">
           <span aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/10">
@@ -1213,7 +1213,7 @@ function SupScreen({ ctx, back, open }: { ctx: Ctx; back: () => void; open: (s: 
   return (
     <div className="stagger space-y-4">
       <BackBar title="Supplementary / Irregular"
-        sub={`${bn(SUP_RECORDS.length)}টি প্রশ্ন · ২০২৬`} back={back}
+        sub={`${bn(SUP_RECORDS.length)}টি প্রশ্ন · 2026`} back={back}
         actions={<ListHeaderActions previewAll={previewAll}
           onTogglePreview={() => setPreviewAll((v) => !v)}
           practiceDisabled={pool.length === 0}

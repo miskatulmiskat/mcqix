@@ -1,6 +1,6 @@
 // Memorizing section: Flashcard / Matching / Spelling start directly
 // from all resources; Quick Test = All (সম্পূর্ণ) or Board Question
-// only, count ১০/২০/৩০/custom. Rotation gives new questions each
+// only, count 10/20/30/custom. Rotation gives new questions each
 // session, wrong words return. আমার খাতা = saved + Flashcard জানি না.
 // Decks: First Paper Unit Based (956) + Question Bank (839 board).
 // Data bundled, offline; progress keys unchanged, no data loss.
@@ -29,7 +29,7 @@ markRepeat, markUnknown, saveVocabProgress, toggleSavedWord, toggleVocabBookmark
 } from "./vocabStore";
 const ALL_BOARD_RECORDS = [...QB_RECORDS, ...PAR_RECORDS];
 
-const bn = (v: number | string) => String(v).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)] ?? d);
+const bn = (v: number | string) => String(v).replace(/[0-9]/g, (d) => String("0123456789".indexOf(d)));
 
 // Full parts-of-speech label from the PDF abbreviation (n. → Noun).
 function posLabel(pos: string): string {
@@ -438,7 +438,7 @@ export default function VocabView({ back, setImmersive }: {
 /* ---------------- shared bits ---------------- */
 
 
-/* Quick Test count: ১০ / ২০ / ৩০, or type your own number. */
+/* Quick Test count: 10 / 20 / 30, or type your own number. */
 function CountChips({ count, setCount, custom, setCustom, error }: {
   count: number; setCount: (n: number) => void;
   custom: string; setCustom: (v: string) => void; error: string;
@@ -459,7 +459,7 @@ function CountChips({ count, setCount, custom, setCustom, error }: {
       <input value={custom} inputMode="numeric" aria-label="নিজের মতো সংখ্যা লেখো"
         placeholder="নিজের মতো সংখ্যা লেখো…"
         onChange={(e) => {
-          const v = e.target.value.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)))
+          const v = e.target.value.replace(/[0-9]/g, (d) => String("0123456789".indexOf(d)))
             .replace(/[^0-9]/g, "").slice(0, 3);
           setCustom(v);
           const n = Number(v);
@@ -960,7 +960,7 @@ function RecurringWordsScreen({ back, open, wrongKeys }: { back: () => void; ope
   return (
     <div className="stagger space-y-4">
       <BackBar title="বারবার আসা শব্দ"
-        sub={`৩+ বার · ${bn(words.length)}টি শব্দ`} back={back}
+        sub={`3+ বার · ${bn(words.length)}টি শব্দ`} back={back}
         actions={<ListHeaderActions previewAll={previewAll}
           onTogglePreview={() => { setVisible(previewAll ? 40 : words.length); setPreviewAll((v) => !v); }}
           onFlash={flash} onPractice={practice} />} />
@@ -1019,7 +1019,7 @@ function ParivashikScreen({ back, open, wrongKeys }: { back: () => void; open: (
   return (
     <div className="stagger space-y-4">
       <BackBar title="পারিভাষিক শব্দ"
-        sub={`বাংলা ২য় পত্র · ${bn(PAR_RECORDS.length)}টি · ${bn(terms.length)}টি শব্দ`} back={back}
+        sub={`বাংলা 2য় পত্র · ${bn(PAR_RECORDS.length)}টি · ${bn(terms.length)}টি শব্দ`} back={back}
         actions={<ListHeaderActions previewAll={previewAll}
           onTogglePreview={() => { setVisible(previewAll ? 40 : shown.length); setPreviewAll((v) => !v); }}
           onFlash={flash} onPractice={practice} />} />
@@ -1029,7 +1029,7 @@ function ParivashikScreen({ back, open, wrongKeys }: { back: () => void; open: (
         className={`card card-press flex w-full items-center gap-3 px-4 py-3.5 text-left ${recurringOnly ? "ring-1 ring-[#fbbf24]/60" : ""}`}>
         <span className="min-w-0 flex-1">
           <span className="block font-bold">🔥 বারবার আসা</span>
-          <span className="block text-xs text-[var(--dim)]">৩+ বার · {bn(recurring.length)}টি শব্দ</span>
+          <span className="block text-xs text-[var(--dim)]">3+ বার · {bn(recurring.length)}টি শব্দ</span>
         </span>
         <ChevronRight size={18} aria-hidden className="shrink-0 text-[var(--dim)]" />
       </button>
@@ -1740,7 +1740,7 @@ function QuickScreen({ direct, subject = "english", wrongKeys, recordCard, logSe
 
   const start = () => {
     if (custom && (Number(custom) < 1 || Number(custom) > 200)) {
-      setCountError("১ থেকে ২০০-এর মধ্যে সংখ্যা দাও।");
+      setCountError("1 থেকে 200-এর মধ্যে সংখ্যা দাও।");
       return;
     }
     setCountError("");

@@ -49,11 +49,11 @@
   --radius: 18px;
   --card-border: rgba(148, 163, 255, 0.14);
   --card-shadow: 0 8px 24px rgba(2, 4, 18, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --glass-bg: rgba(13, 17, 38, 0.72);
+  --glass-bg: rgba(18, 24, 54, 0.55);
   --ambient:
-    radial-gradient(560px 380px at 12% -6%, rgba(124, 92, 255, 0.12), transparent 62%),
-    radial-gradient(520px 360px at 96% 2%, rgba(56, 189, 248, 0.08), transparent 60%),
-    radial-gradient(640px 460px at 50% 112%, rgba(46, 230, 168, 0.045), transparent 62%);
+    radial-gradient(560px 380px at 12% -6%, rgba(124, 92, 255, 0.20), transparent 62%),
+    radial-gradient(520px 360px at 96% 2%, rgba(45, 212, 191, 0.14), transparent 60%),
+    radial-gradient(640px 460px at 50% 112%, rgba(46, 230, 168, 0.09), transparent 62%);
   --space-surface: var(--surface);
   --space-surface-alt: var(--surface2);
   --space-muted: var(--dim);
@@ -143,10 +143,12 @@ body { font-weight: 400; }
 
 /* ---------- Surfaces ---------- */
 .card {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--surface) 88%, white 4%), var(--surface) 55%);
-  border: 1px solid var(--card-border);
+  background: linear-gradient(150deg, rgba(124,92,255,0.14), rgba(45,212,191,0.07) 55%, rgba(18,24,54,0.55));
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  border: 1px solid rgba(167,139,250,0.22);
   border-radius: var(--radius);
-  box-shadow: var(--card-shadow);
+  box-shadow: 0 10px 28px rgba(2,4,18,0.35), inset 0 1px 0 rgba(255,255,255,0.09);
 }
 .card-press { cursor: pointer; }
 .card-press:active { transform: scale(0.985); }
@@ -190,7 +192,7 @@ body { font-weight: 400; }
 }
 .field:focus-within, input.field:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.12), var(--card-shadow);
+  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.20), var(--card-shadow);
   outline: none;
 }
 
@@ -338,6 +340,7 @@ body { font-weight: 400; }
 /* Native dropdown lists follow the app theme, never default black. */
 select { color-scheme: dark; }
 :root[data-theme="light"] select { color-scheme: light; }
+:root[data-theme="light"] .card { background: linear-gradient(150deg, rgba(124,92,255,0.10), rgba(45,212,191,0.08), rgba(255,255,255,0.72)); border-color: rgba(80,95,180,0.18); }
 select option {
   background: var(--surface);
   color: var(--text);
@@ -364,9 +367,30 @@ select option {
   .confetti-piece { display: none; }
 }
 
-/* v1.9.0 Android-app feel: no text copy/selection, no tap highlight,
+/* v2.1.0 glass theme + Android-app feel: no text copy/selection, no tap highlight,
    no pull/zoom gestures on UI. Inputs/textareas/code stay selectable. */
 html, body { overscroll-behavior-y: none; touch-action: pan-x pan-y; }
 body, button, a, [role="button"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 input, textarea, [contenteditable="true"], pre, code { -webkit-user-select: text; user-select: text; }
 img { -webkit-user-drag: none; user-select: none; }
+
+/* v2.1.0 burning streak + countdown date tile */
+.burning-flame{position:relative;display:inline-grid;place-items:center;filter:drop-shadow(0 0 7px rgba(255,140,40,.95))}
+.flame-layer{position:absolute;inset:0;margin:auto;transform-origin:50% 88%}
+.flame-outer{animation:flame-flicker .72s ease-in-out infinite alternate}
+.flame-mid{animation:flame-flicker .54s ease-in-out infinite alternate-reverse}
+.flame-core{animation:flame-core .46s ease-in-out infinite alternate}
+@keyframes flame-flicker{from{transform:scale(1,1) rotate(-3deg)}to{transform:scale(.92,1.14) rotate(3deg)}}
+@keyframes flame-core{from{transform:translateY(2px) scale(.9,1)}to{transform:translateY(0) scale(1,1.18)}}
+.ember{position:absolute;bottom:2px;width:3px;height:3px;border-radius:999px;background:#ffd166;opacity:0;animation:ember-rise 1.25s ease-out infinite}
+.ember-a{left:22%}.ember-b{left:52%;animation-delay:.42s}.ember-c{left:74%;animation-delay:.8s}
+@keyframes ember-rise{0%{transform:translateY(0) scale(1);opacity:0}25%{opacity:1}100%{transform:translateY(-18px) translateX(3px) scale(.35);opacity:0}}
+.date-tile{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;width:72px;min-height:78px;border-radius:20px;background:linear-gradient(160deg,rgba(124,92,255,.55),rgba(56,189,248,.28));border:1px solid rgba(196,181,253,.65);box-shadow:0 0 22px rgba(124,92,255,.45),inset 0 1px 0 rgba(255,255,255,.35);animation:date-float 2.8s ease-in-out infinite}
+.date-tile::after{content:"";position:absolute;inset:-40% auto -40% -70%;width:45%;transform:rotate(18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent);animation:date-sheen 3.2s ease-in-out infinite}
+.date-tile-month{font-size:12px;font-weight:800;color:#ddd6fe;line-height:1}
+.date-tile-day{font-size:34px;font-weight:900;line-height:1.05;color:#fff}
+.date-tile-year{font-size:12px;font-weight:800;color:#bae6fd;line-height:1}
+@keyframes date-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes date-sheen{0%,55%{left:-70%}85%,100%{left:130%}}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){.flame-layer,.ember,.date-tile,.date-tile::after{animation:none}html{scroll-behavior:auto}}
