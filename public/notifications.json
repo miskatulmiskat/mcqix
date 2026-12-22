@@ -1,6 +1,15 @@
 {
   "notifications": [
     {
+      "id": "update-v2-2-0-2026-12-22",
+      "title": "নতুন আপডেট এসেছে — MCQix v2.2.0, আপডেট করুন! 🎉",
+      "body": "আসসালামু আলাইকুম! MCQix v2.2.0 এসেছে — নিচের \"Update করুন\" বাটনে ট্যাপ করুন, অটো আপডেট হয়ে যাবে।\n\nকী নতুন:\n✅ Scroll fix — এখন সব section smooth scroll হবে\n✅ Playground-এর সব tool-এ সুন্দর gradient card\n✅ Profile-এ সেভ করা প্রশ্ন ও ভুলের খাতা বড় gradient card\n✅ Home, Exam, Memorizing, Playground, Profile — সব section একই theme, কোনোটা বাদ নেই\n✅ Smooth, clean, Android app-এর মতো\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
+      "date": "2026-12-22",
+      "link": "https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X",
+      "linkText": "WhatsApp চ্যানেলে জয়েন করুন",
+      "action": "update"
+    },
+    {
       "id": "update-v2-1-0-2026-12-22",
       "title": "নতুন আপডেট এসেছে — MCQix v2.1.0, আপডেট করুন! 🎉",
       "body": "আসসালামু আলাইকুম! MCQix v2.1.0 এসেছে — নিচের \"Update করুন\" বাটনে ট্যাপ করুন, অটো আপডেট হয়ে যাবে।\n\nকী নতুন:\n✅ আগের সুন্দর বড় card theme, একটু compact\n✅ Streak-এ আগুন জ্বলার animation, countdown-এ date tile\n✅ Home সাজানো — Mock, Quick, বারবার আসা, দাগানো বই, তারপর বিষয়\n✅ Exam select আরো clear, Profile সাজানো\n✅ Welcome → Start now, sign in শুধু Settings-এ\n✅ পুরা app review — bug fix, smooth clean\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
@@ -78,5 +87,5 @@
       "date": "2026-12-20"
     }
   ],
-  "version": "2.1.0"
+  "version": "2.2.0"
 }

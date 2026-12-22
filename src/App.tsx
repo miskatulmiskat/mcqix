@@ -72,7 +72,7 @@ const paperLabel = (paper: number) => (paper === 1 ? "1ম পত্র" : paper
 // "ict-kaj-*" names so saved progress/settings survive the rename).
 const APP_NAME = "MCQix – HSC Prep App";
 const APP_TAGLINE = "Learn & Practice";
-const APP_VERSION = "v2.1.0";
+const APP_VERSION = "v2.2.0";
 
 /* Never a black blank screen: any view crash shows retry/home. */
 class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: string; onHome: () => void }, { failed: boolean }> {
@@ -687,7 +687,7 @@ export function App() {
         <AuthGate updateSettings={updateSettings} />
       )}
             {view.name === "tab" && tab === "home" && (
-      <header className="sticky top-0 z-20 pt-safe" style={{background:"linear-gradient(180deg, rgba(7,10,22,0.92), rgba(7,10,22,0.65) 70%, transparent)", backdropFilter:"blur(14px)"}}>
+      <header className="sticky top-0 z-20 pt-safe" style={{background:"linear-gradient(180deg, #070a16 0%, rgba(7,10,22,0.96) 75%, rgba(7,10,22,0.88) 100%)"}}>
         <div className="mx-auto flex max-w-3xl items-center gap-2.5 px-4 py-2.5">
           <LogoMark size={44} />
           <div className="min-w-0">
@@ -3437,14 +3437,13 @@ function PlaygroundView({ open }: { open: (v: View) => void }) {
               {g.tools.map((t) => (
                 <button key={t.tool} type="button" onClick={() => open({ name: "tool", tool: t.tool })}
                   aria-label={`${t.title} খোলো`}
-                  className="card card-press flex h-[56px] w-full items-center px-3 text-left">
-                  <span className="flex items-center gap-3">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10">
-                      <t.icon size={21} style={{ color: t.color }} aria-hidden />
-                    </span>
-                    <span className="min-w-0 flex-1 text-lg font-bold">{t.title}</span>
-                    <ChevronRight className="shrink-0 text-[#aab4d8]" aria-hidden />
+                  className={`hero-card card-press flex min-h-[76px] w-full items-center gap-3.5 rounded-[24px] bg-gradient-to-br ${t.bg} px-4 py-3 text-left text-white ring-1 ring-white/10`}
+                  style={{ boxShadow: `0 12px 28px rgba(2,4,18,0.38), 0 0 22px ${t.color}33, inset 0 1px 0 rgba(255,255,255,0.10)` }}>
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/15">
+                    <t.icon size={25} style={{ color: t.color }} aria-hidden />
                   </span>
+                  <span className="min-w-0 flex-1 text-lg font-bold leading-snug">{t.title}</span>
+                  <ChevronRight className="shrink-0 text-[#aab4d8]" aria-hidden />
                 </button>
               ))}
             </div>
@@ -3456,11 +3455,11 @@ function PlaygroundView({ open }: { open: (v: View) => void }) {
 }
 
 const TOOL_META: Record<Tool, { title: string; sub: string; color: string; bg: string; icon: typeof Code2 }> = {
-  topology: { title: "Topology Playground", sub: "অধ্যায় 2 · নেটওয়ার্কিং", color: "#9aa6cf", bg: "from-[#121830] via-[#121830] to-[#121830]", icon: Network },
-  gate: { title: "লজিক গেট সিমুলেটর", sub: "অধ্যায় 3 · ডিজিটাল ডিভাইস", color: "#9aa6cf", bg: "from-[#121830] via-[#121830] to-[#121830]", icon: CircuitBoard },
-  html: { title: "HTML রানার", sub: "অধ্যায় 4 · ওয়েব ডিজাইন ও HTML", color: "#9aa6cf", bg: "from-[#121830] via-[#121830] to-[#121830]", icon: Code2 },
-  c: { title: "C প্রোগ্রামিং রানার", sub: "অধ্যায় 5 · প্রোগ্রামিং ভাষা", color: "#9aa6cf", bg: "from-[#121830] via-[#121830] to-[#121830]", icon: Terminal },
-  sql: { title: "SQLite Playground", sub: "অধ্যায় 6 · ডেটাবেজ", color: "#9aa6cf", bg: "from-[#121830] via-[#121830] to-[#121830]", icon: Database },
+  topology: { title: "Topology Playground", sub: "অধ্যায় 2 · নেটওয়ার্কিং", color: "#a78bfa", bg: "from-[#241447] via-[#1a2145] to-[#121830]", icon: Network },
+  gate: { title: "লজিক গেট সিমুলেটর", sub: "অধ্যায় 3 · ডিজিটাল ডিভাইস", color: "#f472b6", bg: "from-[#3a1028] via-[#1a2145] to-[#121830]", icon: CircuitBoard },
+  html: { title: "HTML রানার", sub: "অধ্যায় 4 · ওয়েব ডিজাইন ও HTML", color: "#34d399", bg: "from-[#0a3527] via-[#1a2145] to-[#121830]", icon: Code2 },
+  c: { title: "C প্রোগ্রামিং রানার", sub: "অধ্যায় 5 · প্রোগ্রামিং ভাষা", color: "#fbbf24", bg: "from-[#382a0c] via-[#1a2145] to-[#121830]", icon: Terminal },
+  sql: { title: "SQLite Playground", sub: "অধ্যায় 6 · ডেটাবেজ", color: "#fb7185", bg: "from-[#3a0f1e] via-[#1a2145] to-[#121830]", icon: Database },
 };
 
 function ToolView({ tool, back }: { tool: Tool; back: () => void }) {
@@ -4953,23 +4952,25 @@ function ProfileView({ open, settings, updateSettings }: {
         {[
           {
             label: "সেভ করা প্রশ্ন", sub: d ? `${bn(d.bookmarkCount)}টি` : "বুকমার্ক",
-            icon: Bookmark, color: "#38bdf8",
+            icon: Bookmark, color: "#38bdf8", grad: "from-[#0b2c42] via-[#14213d] to-[#1a2145]", ring: "ring-[#38bdf8]/40",
             onClick: () => open({ name: "set", title: "সেভ করা প্রশ্ন", kind: "bookmarks" }),
           },
           {
             label: "ভুলের খাতা", sub: d ? `${bn(d.allWrongCount ?? d.wrongCount)}টি ভুল` : "ভুল প্রশ্ন",
-            icon: RotateCcw, color: "#ffb020",
+            icon: RotateCcw, color: "#ffb020", grad: "from-[#382a0c] via-[#2a2110] to-[#1a2145]", ring: "ring-[#ffb020]/40",
             onClick: () => open({ name: "set", title: "ভুলের খাতা", kind: "wrong" }),
           },
         ].map((row) => (
           <button key={row.label} type="button" onClick={row.onClick}
-            className="card card-press flex items-center gap-3 p-3.5 text-left">
-            <row.icon className="shrink-0" style={{ color: row.color }} aria-hidden />
-            <span className="min-w-0 flex-1">
-              <span className="block font-bold">{row.label}</span>
-              <span className="block text-sm text-[var(--dim)]">{row.sub}</span>
+            className={`hero-card card-press flex min-h-[104px] flex-col items-start justify-between gap-3 rounded-[24px] bg-gradient-to-br ${row.grad} p-4 text-left text-white ring-1 ${row.ring}`}
+            style={{ boxShadow: `0 12px 28px rgba(2,4,18,0.38), 0 0 22px ${row.color}2e, inset 0 1px 0 rgba(255,255,255,0.10)` }}>
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/15">
+              <row.icon size={23} style={{ color: row.color }} aria-hidden />
             </span>
-            <ChevronRight className="shrink-0 text-[var(--dim)]" aria-hidden />
+            <span className="min-w-0">
+              <span className="block text-[17px] font-bold leading-snug">{row.label}</span>
+              <span className="block text-sm text-[#b9c2e4]">{row.sub}</span>
+            </span>
           </button>
         ))}
 
