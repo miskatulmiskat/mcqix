@@ -9,6 +9,12 @@
    the CSS build after the pages were recompressed). Scan only the code. */
 @source "./App.tsx";
 @source "./main.tsx";
+@source "./VocabView.tsx";
+@source "./QBankView.tsx";
+@source "./MergedWordCard.tsx";
+@source "./SqlPlayground.tsx";
+@source "./TopologyPlayground.tsx";
+@source "./GuidePanel.tsx";
 
 @theme {
   --text-xs: 12px; --text-xs--line-height: 16px;
@@ -43,7 +49,7 @@
   --radius: 20px;
   --card-border: rgba(148, 163, 255, 0.14);
   --card-shadow: 0 8px 24px rgba(2, 4, 18, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --glass-bg: rgba(13, 17, 38, 0.88);
+  --glass-bg: rgba(13, 17, 38, 0.72);
   --ambient:
     radial-gradient(560px 380px at 12% -6%, rgba(124, 92, 255, 0.12), transparent 62%),
     radial-gradient(520px 360px at 96% 2%, rgba(56, 189, 248, 0.08), transparent 60%),
@@ -68,7 +74,7 @@
   --on-accent: #ffffff;
   --card-border: rgba(80, 95, 180, 0.14);
   --card-shadow: 0 10px 28px rgba(60, 72, 160, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  --glass-bg: rgba(255, 255, 255, 0.90);
+  --glass-bg: rgba(255, 255, 255, 0.78);
   --ambient:
     radial-gradient(560px 380px at 12% -6%, rgba(124, 92, 255, 0.10), transparent 62%),
     radial-gradient(520px 360px at 96% 2%, rgba(56, 189, 248, 0.10), transparent 60%),
@@ -121,11 +127,11 @@ body { font-weight: 400; }
     min-height: 2.25rem;
   }
   button {
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease,
-      background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    transition: transform 0.16s ease, opacity 0.16s ease, background-color 0.2s ease,
+      border-color 0.2s ease, box-shadow 0.2s ease;
     -webkit-tap-highlight-color: transparent;
   }
-  button:active { transform: scale(0.96); }
+  button:active { transform: scale(0.975); }
   button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
     outline: 2px solid var(--accent2);
     outline-offset: 2px;
@@ -140,21 +146,16 @@ body { font-weight: 400; }
   border-radius: var(--radius);
   box-shadow: var(--card-shadow);
 }
-.card-press {
-  cursor: pointer;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
-}
-.card-press:active { transform: scale(0.978); }
+.card-press { cursor: pointer; }
+.card-press:active { transform: scale(0.985); }
 @media (hover: hover) {
   .card-press:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 }
 
 .glass {
   background: var(--glass-bg);
-  /* Light blur only: 18px backdrop blur on fixed header/nav was a
-     major scroll-jank source on low-end phones. */
-  -webkit-backdrop-filter: blur(10px) saturate(1.2);
-  backdrop-filter: blur(10px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
 }
 
 /* Gradient hero / feature cards: hairline light border + deep glow. */
@@ -202,51 +203,35 @@ body { font-weight: 400; }
 }
 
 /* ---------- Motion ---------- */
-/* Smooth, app-like motion (owner: instant jumps felt rushed, no fun).
-   ~0.4s ease-out transitions: long enough to feel, short enough to
-   never block the next tap. */
 @keyframes view-in {
-  from { opacity: 0; transform: translateY(14px) scale(0.985); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-.view-enter { animation: view-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
-@keyframes view-in-back {
-  from { opacity: 0; transform: translateY(-8px) scale(0.99); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-.view-enter-back { animation: view-in-back 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
-
-/* Sub-pages slide in from the right (forward) / left (BACK), like a
-   native app navigation stack. */
-@keyframes page-in {
-  from { opacity: 0; transform: translateX(22px) scale(0.99); }
-  to { opacity: 1; transform: translateX(0) scale(1); }
-}
-.page-enter { animation: page-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
-@keyframes page-in-back {
-  from { opacity: 0; transform: translateX(-22px) scale(0.99); }
-  to { opacity: 1; transform: translateX(0) scale(1); }
-}
-.page-enter-back { animation: page-in-back 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
-
-@keyframes rise-in {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
-/* Gentle card stagger: content settles in instead of snapping. */
-.stagger > * { animation: rise-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.stagger > *:nth-child(1) { animation-delay: 0s; }
-.stagger > *:nth-child(2) { animation-delay: 0.05s; }
-.stagger > *:nth-child(3) { animation-delay: 0.1s; }
-.stagger > *:nth-child(4) { animation-delay: 0.15s; }
-.stagger > *:nth-child(n + 5) { animation-delay: 0.2s; }
+.view-enter { animation: view-in 0.38s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+@keyframes view-in-back { from { opacity: 0; transform: translateX(-18px) scale(0.995); } to { opacity: 1; transform: none; } }
+.view-enter-back { animation: view-in-back 0.38s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.stagger > * { animation: rise-in 0.5s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+.stagger > *:nth-child(1) { animation-delay: 0.02s; }
+.stagger > *:nth-child(2) { animation-delay: 0.07s; }
+.stagger > *:nth-child(3) { animation-delay: 0.12s; }
+.stagger > *:nth-child(4) { animation-delay: 0.17s; }
+.stagger > *:nth-child(5) { animation-delay: 0.22s; }
+.stagger > *:nth-child(6) { animation-delay: 0.27s; }
+.stagger > *:nth-child(7) { animation-delay: 0.32s; }
+.stagger > *:nth-child(8) { animation-delay: 0.37s; }
+.stagger > *:nth-child(n + 9) { animation-delay: 0.42s; }
 
 @keyframes pop-in {
   0% { opacity: 0; transform: scale(0.94); }
   60% { transform: scale(1.02); }
   100% { opacity: 1; transform: scale(1); }
 }
-.pop-in { animation: pop-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.pop-in { animation: pop-in 0.45s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
 
 /* Exam Dial first-time hint: gentle pulse around the drag thumb */
 @keyframes dial-hint {
@@ -303,11 +288,38 @@ body { font-weight: 400; }
   animation: dev-border 9s ease infinite;
 }
 
+/* Vocabulary flashcard: real 3D flip (front word → back meaning). */
+.flip-scene { perspective: 1200px; }
+.flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 340px;
+  transform-style: preserve-3d;
+  transition: transform 0.48s cubic-bezier(0.3, 0.7, 0.3, 1);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.flip-inner.flipped { transform: rotateY(180deg); }
+.flip-inner:focus-visible { outline: 2px solid var(--accent2); outline-offset: 3px; border-radius: 28px; }
+.flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flip-back { transform: rotateY(180deg); }
+@keyframes card-next {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.card-next { animation: card-next 0.3s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+
 @media (prefers-reduced-motion: reduce) {
-  .view-enter, .view-enter-back, .page-enter, .page-enter-back,
-  .stagger > *, .pop-in, .skeleton, .dial-hint,
+  .view-enter, .view-enter-back, .stagger > *, .pop-in, .skeleton, .dial-hint, .card-next,
   .dev-photo, .dev-rise, .dev-sheen, .dev-border { animation: none; }
-  button, .card-press { transition: none; }
+  .flip-inner { transition: none; }
+  button { transition: none; }
   button:active, .card-press:active { transform: none; }
 }
 
@@ -321,24 +333,31 @@ body { font-weight: 400; }
 }
 .num-field input::placeholder { color: var(--dim); opacity: 0.6; }
 
-/* Long question lists: skip rendering off-screen cards entirely. */
-.practice-card { content-visibility: auto; contain-intrinsic-size: auto 340px; }
-
-/* 16px inputs stop iOS/Android auto-zoom (and layout jump) on focus. */
-@media (max-width: 640px) {
-  input, textarea, select { font-size: 16px; }
+/* Native dropdown lists follow the app theme, never default black. */
+select { color-scheme: dark; }
+:root[data-theme="light"] select { color-scheme: light; }
+select option {
+  background: var(--surface);
+  color: var(--text);
 }
 
-/* Result confetti (pass only): light CSS pieces, no JS library. */
+/* Result celebration confetti (score >= 33%) */
 @keyframes confetti-fall {
-  0% { transform: translateY(-12px) rotate(0deg); opacity: 0; }
-  12% { opacity: 1; }
+  0% { transform: translateY(-16px) rotate(0deg); opacity: 0; }
+  8% { opacity: 1; }
   100% { transform: translateY(340px) rotate(560deg); opacity: 0; }
 }
 .confetti-piece {
   position: absolute; top: -10px; width: 8px; height: 13px; border-radius: 2px;
-  opacity: 0; animation: confetti-fall 2s ease-in both;
+  pointer-events: none; animation: confetti-fall 2.8s ease-in both;
 }
+@keyframes congrats-pop {
+  0% { opacity: 0; transform: scale(0.7); }
+  55% { transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.congrats-pop { animation: congrats-pop 0.7s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
 @media (prefers-reduced-motion: reduce) {
-  .confetti-piece { animation: none; display: none; }
+  .confetti-piece, .congrats-pop { animation: none; }
+  .confetti-piece { display: none; }
 }

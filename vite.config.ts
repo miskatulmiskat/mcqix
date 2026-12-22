@@ -15,7 +15,7 @@ export default defineConfig({
         // Cache generation bump (2026-12-20 perf/keyboard update):
         // new cacheId + skipWaiting/clientsClaim so installed users
         // pick up this build immediately instead of a stale shell.
-        cacheId: "mcqix-v3",
+        cacheId: "mcqix-v15",
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
@@ -23,17 +23,41 @@ export default defineConfig({
         // (.webp under /book/) are deliberately excluded and runtime-
         // cached on demand so the install stays light.
         globPatterns: ["**/*.{js,css,html,svg,png,jpg,ico,webmanifest}"],
-        globIgnores: ["download/**", "og-image.png"],
+        globIgnores: ["download/**", "og-image.png",
+          // Subject banks are 1-11 MB each: runtime-cached on first
+          // fetch (offline download warms them), never precached.
+          "assets/civics-*.js", "assets/geography-*.js",
+          "assets/islamic-history-*.js", "assets/agriculture-*.js",
+          "assets/questions-*.js"],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/book\//, /^\/icons\//, /^\/download(\/|$)/],
+        navigateFallbackDenylist: [/^\/book\//, /^\/qimg\//, /^\/icons\//, /^\/download(\/|$)/, /^\/privacy(\/|$)/, /^\/notifications\.json$/],
         runtimeCaching: [
+          {
+            // Hashed build assets (incl. subject bank chunks).
+            urlPattern: /\/assets\/.*\.js$/,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "mcqix-assets",
+              expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
           {
             urlPattern: /\/book\/.*\.webp$/,
             handler: "CacheFirst",
             options: {
               cacheName: "mcqix-book",
               expiration: { maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /\/qimg\/.*\.webp$/,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "mcqix-qimg",
+              expiration: { maxEntries: 500, maxAgeSeconds: 60 * 60 * 24 * 365 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },

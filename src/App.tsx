@@ -1,35 +1,47 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-Bell, BellRing, BookOpen, Bookmark, BookmarkCheck, Brain, CalendarDays, Camera, Check,
-ChevronDown, ChevronLeft, ChevronRight, CircuitBoard, Clock, Code2, Download, Eye, EyeOff, Facebook, Flame, Globe, Instagram,
-Flag, GraduationCap, Home, Layers, Library, Maximize, Minus, Moon, Pencil, Play, Plus, RotateCcw, Search,
-Settings as SettingsIcon, Shuffle, Sun, Mail, MessageCircle,
-Shapes, Sparkles, Target, Terminal, Timer, Trash2, Trophy, User, WifiOff,
+Bell, BookOpen, Bookmark, BookmarkCheck, Brain, CalendarDays, Camera, Check,
+ChevronDown, ChevronLeft, ChevronRight, CircuitBoard, Clock, Database, Code2, Cpu, Download, Earth, Eye, EyeOff, Facebook, Flame, Globe, Instagram,
+Flag, GraduationCap, Home, Layers, Library, Maximize, Minus, Moon, MoonStar, Network, Pencil, Play, Plus, RotateCcw, Scale, Search,
+Settings as SettingsIcon, Sprout, Sun , MessageCircle,
+Shapes, Shuffle, Sparkles, Star, Target, Terminal, Timer, Trash2, Trophy, User, WifiOff,
 Highlighter, LayoutGrid, Undo2,
 X, Zap
 } from "lucide-react";
 import { api } from "./api";
 import {
-bankCachedAt, bankCachedLength, downloadBank, flushOutbox, idbGet, idbSet, loadCachedBank,
+bankCachedAt, downloadBank, flushOutbox, idbGet, idbSet, loadCachedBank,
 localBankIndex, localExam, localSet, markOfflineReady, queueOutbox, readOfflineReady, readOutbox,
 type BankIndex, type HomeData, type Question,
 } from "./offline";
-import { C_EXAMPLES } from "./cExamples";
+import { C_EXAMPLES, runC } from "./cRunner";
 import developerPhoto from "./assets/developer.jpg";
-import mcqixLogo from "./assets/mcqix-logo.png";
-import { signInWithGoogle, supabaseConfigured, currentSupabaseEmail } from "./supabase";
 import studyCrackerLogo from "./assets/study-cracker-logo.jpg";
 import { BOOK_PAGES, BOOK_LANDSCAPE_PAGES } from "./bookPages";
+import logoPng from "./assets/mcqix-logo.png";
+import { signInWithGoogle, signOutGoogle, currentGoogleUser, supabaseConfigured } from "./supabase";
+import { registerBackInterceptor, runBackInterceptors } from "./backGuard";
+import { useNotifications, markNotificationRead, markAllNotificationsRead } from "./notifications";
+import { Q_IMAGES } from "./qImages";
 
-type Tab = "home" | "exam" | "playground" | "profile";
-type Tool = "html" | "gate" | "c";
+// English Vocabulary (bundled word data) loads on demand so Home stays light.
+const VocabView = lazy(() => import("./VocabView"));
+const SqlPlayground = lazy(() => import("./SqlPlayground"));
+const TopologyPlayground = lazy(() => import("./TopologyPlayground"));
+import { NoteButton } from "./GuidePanel";
+
+type Tab = "home" | "exam" | "memorizing" | "playground" | "profile";
+type Tool = "html" | "gate" | "c" | "sql" | "topology";
 type View =
   | { name: "tab" }
-  | { name: "set"; title: string; kind: "board" | "college" | "chapter" | "search" | "bookmarks" | "wrong" | "important"; source?: string; year?: number; chapter?: number; query?: string }
+  | { name: "set"; title: string; kind: "board" | "college" | "chapter" | "search" | "bookmarks" | "wrong" | "important"; subject?: string; source?: string; year?: number; chapter?: number; paper?: number; chapterName?: string; query?: string }
+  | { name: "subject"; subject: string }
+  | { name: "cq"; title: string; subject: string; kind?: "board" | "college"; paper?: number; year?: number; board?: string; query?: string; chapter?: number }
   | { name: "exam"; title: string; scopeLabel: string; minutes: number; mode?: "exam" | "quick"; retryQuestions?: Question[]; fetchArgs: Parameters<typeof api.getExamQuestions>[0] }
   | { name: "bank"; mode?: "year" | "college" | "chapter" }
+  | { name: "sbank"; subject: string; mode: "year" | "college" | "chapter" }
   | { name: "tool"; tool: Tool }
   | { name: "book" }
   | { name: "revision" }
@@ -37,40 +49,36 @@ type View =
   | { name: "streak" }
   | { name: "settings" }
   | { name: "developer" }
-  | { name: "signin" };
+  | { name: "account" }
+  | { name: "pick"; action: "important" | "book" }
+  | { name: "vocab" };
 
-/* Android/browser BACK handling: full-screen overlays (exam dialogs,
-   book grid/jump) register an interceptor; if it returns true the back
-   press is consumed by closing the overlay instead of leaving the page. */
-const backInterceptors: Array<() => boolean> = [];
-function registerBackInterceptor(fn: () => boolean): () => void {
-  backInterceptors.push(fn);
-  return () => {
-    const i = backInterceptors.indexOf(fn);
-    if (i >= 0) backInterceptors.splice(i, 1);
-  };
-}
-
-// Subject layer: today only ICT is live. Adding a subject later = add an
-// entry here + its question bank rows tagged with that subject id; screens
-// read name/chapters from this config instead of hard-coding ICT.
+// Subject layer: ICT + Civics, Geography, Islamic History, Agriculture.
+// Each subject's bank rows are tagged with its id; screens read
+// name/colors from this config.
 const SUBJECTS = [
-  { id: "ict", name: "ICT", fullName: "তথ্য ও যোগাযোগ প্রযুক্তি", tagline: "HSC ICT প্রস্তুতি", live: true },
+  { id: "ict", name: "ICT", fullName: "তথ্য ও যোগাযোগ প্রযুক্তি", icon: Cpu, grad: "from-[#2a2060] via-[#1a2145] to-[#0b2c42]", ring: "ring-[#7c5cff]/50", color: "#a78bfa", papers: false },
+  { id: "civics", name: "পৌরনীতি", fullName: "পৌরনীতি ও সুশাসন", icon: Scale, grad: "from-[#123a5c] via-[#12264a] to-[#0b2c42]", ring: "ring-[#38bdf8]/50", color: "#38bdf8", papers: true },
+  { id: "geography", name: "ভূগোল", fullName: "ভূগোল ও পরিবেশ", icon: Earth, grad: "from-[#0b4a44] via-[#0d3049] to-[#0b2c42]", ring: "ring-[#2dd4bf]/50", color: "#2dd4bf", papers: true },
+  { id: "islamic-history", name: "ইসলামের ইতিহাস", fullName: "ইসলামের ইতিহাস ও সংস্কৃতি", icon: MoonStar, grad: "from-[#3a2a10] via-[#2c2110] to-[#1a2145]", ring: "ring-[#ffb020]/50", color: "#ffb020", papers: true },
+  { id: "agriculture", name: "কৃষি শিক্ষা", fullName: "কৃষি শিক্ষা", icon: Sprout, grad: "from-[#123d22] via-[#0f2f2c] to-[#0b2c42]", ring: "ring-[#2ee6a8]/50", color: "#2ee6a8", papers: true },
 ] as const;
-const ACTIVE_SUBJECT = SUBJECTS[0];
+const subjectOf = (id: string) => SUBJECTS.find((x) => x.id === id) ?? SUBJECTS[0];
+const ALL_SUBJECT = { id: "all", name: "সব বিষয়", fullName: "5 বিষয় মিলিয়ে", icon: Layers, grad: "from-[#3a2a6e] via-[#123a5c] to-[#0b4a44]", ring: "ring-[#f472b6]/50", color: "#f472b6", papers: false } as const;
+const paperLabel = (paper: number) => (paper === 1 ? "1ম পত্র" : paper === 2 ? "2য় পত্র" : "");
 
 // App branding (renamed 2026-12-20; internal storage keys keep the old
 // "ict-kaj-*" names so saved progress/settings survive the rename).
 const APP_NAME = "MCQix – HSC Prep App";
 const APP_TAGLINE = "Learn & Practice";
+const APP_VERSION = "v1.5.0";
 
 // MCQix logo: a "Q" ring with a mint checkmark inside and the Q tail —
 // MCQ + correct-answer motif, in the app's violet→cyan gradient.
 function LogoMark({ size = 44 }: { size?: number }) {
   return (
-    <img src={mcqixLogo} alt="MCQix লোগো" width={size} height={size}
-      className="shrink-0 rounded-[22%] object-cover drop-shadow-[0_6px_16px_rgba(124,92,255,0.35)]"
-      style={{ width: size, height: size }} />
+    <img src={logoPng} width={size} height={size} alt="MCQix লোগো"
+      className="shrink-0 rounded-[22%] drop-shadow-[0_6px_16px_rgba(124,92,255,0.35)]" />
   );
 }
 
@@ -84,7 +92,7 @@ const CHAPTERS = [
 ];
 const OPT = ["ক", "খ", "গ", "ঘ"];
 
-// Compact source codes for recurring questions: DB-25 = ঢাকা বোর্ড ২০২৫.
+// Compact source codes for recurring questions: DB-25 = ঢাকা বোর্ড 2025.
 const SOURCE_CODES: Record<string, string> = {
   "ঢাকা বোর্ড": "DB", "রাজশাহী বোর্ড": "RB", "কুমিল্লা বোর্ড": "CB",
   "চট্টগ্রাম বোর্ড": "ChB", "যশোর বোর্ড": "JB", "সিলেট বোর্ড": "SB",
@@ -95,13 +103,19 @@ const SOURCE_CODES: Record<string, string> = {
   "আদমজী ক্যান্টনমেন্ট কলেজ": "ACC", "ভিকারুননিসা নূন স্কুল অ্যান্ড কলেজ": "VNSC",
   "চট্টগ্রাম কলেজ": "ChC", "সরকারি আজিজুল হক কলেজ, বগুড়া": "AHC",
   "এমসি কলেজ, সিলেট": "MCC", "নিউ গভঃ ডিগ্রী কলেজ, রাজশাহী": "NGDC",
+  "নটর ডেম কলেজ": "NDC", "ভিকারুননিসা নূন কলেজ": "VNSC",
+  "বিএএফ শাহীন কলেজ ঢাকা": "BAFSC", "ঢাকা রেসিডেনসিয়াল মডেল কলেজ": "DRMC",
+  "আইডিয়াল কলেজ ধানমন্ডি": "ICD", "আইডিয়াল স্কুল এন্ড কলেজ মতিঝিল": "ISCM",
+  "আজিমপুর সরকারি গার্লস স্কুল এন্ড কলেজ": "AGGSC", "মাইলস্টোন কলেজ": "MC",
+  "সফিউদ্দিন সরকার একাডেমি এন্ড কলেজ": "SSAC", "শহীদ পুলিশ স্মৃতি কলেজ": "SPSC",
+  "বীরশ্রেষ্ঠ নূর মোহাম্মদ পাবলিক কলেজ": "BNPC",
 };
 function sourceCode(src: { source: string; year: number }): string {
   const code = SOURCE_CODES[src.source] ?? src.source;
   return `${code}-${bn(String(src.year).slice(2))}`;
 }
 
-const SourceChips = memo(function SourceChips({ q }: { q: Question }) {
+function SourceChips({ q }: { q: Question }) {
   const [expanded, setExpanded] = useState(false);
   if (!q.sources || q.sources.length === 0) {
     return (
@@ -137,8 +151,9 @@ const SourceChips = memo(function SourceChips({ q }: { q: Question }) {
       )}
     </>
   );
-});
-const bn = (v: number | string) => String(v).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)] ?? d);
+}
+// English digits everywhere outside Memorizing (user, 2026-12-22).
+const bn = (v: number | string) => String(v).replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
 
 // Branded skeleton loading state (shimmer blocks + label) so a slow load
 // never looks like a blank/broken page.
@@ -155,29 +170,33 @@ function LoadingSkeleton({ label = "লোড হচ্ছে…" }: { label?: s
     </div>
   );
 }
+/* Long breakdown sections stay a small bar; tap expands the full view. */
+function CollapsibleBar({ title, summary, children }: { title: string; summary?: string; children: ReactNode }) {
+  const [openBar, setOpenBar] = useState(false);
+  return (
+    <section className="card overflow-hidden" aria-label={title}>
+      <button type="button" onClick={() => setOpenBar((v) => !v)} aria-expanded={openBar}
+        aria-label={`${title} ${openBar ? "লুকাও" : "দেখাও"}`}
+        className="flex w-full items-center gap-2 px-4 py-3 text-left">
+        <span className="flex-1 font-bold">{title}</span>
+        {summary && <span className="text-xs font-bold text-[var(--dim)]">{summary}</span>}
+        <ChevronDown size={18} aria-hidden className={`shrink-0 text-[var(--dim)] transition-transform ${openBar ? "rotate-180" : ""}`} />
+      </button>
+      {openBar && <div className="px-4 pb-4">{children}</div>}
+    </section>
+  );
+}
 const chapterColor = (c: number) => CHAPTERS[c - 1]?.color ?? "#7c5cff";
 const todayKey = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
 
-function rolledExamDate(dateStr = "2027-01-05"): Date {
-  const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Dhaka" }));
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const [y = 2027, m = 1, d = 5] = dateStr.split("-").map(Number);
-  let exam = new Date(y, (m || 1) - 1, d || 1);
-  // Date already passed -> roll to the same date next year (next batch),
-  // so the countdown never sits on "পরীক্ষার দিন এসে গেছে" forever.
-  while (exam.getTime() < today.getTime()) {
-    exam = new Date(exam.getFullYear() + 1, exam.getMonth(), exam.getDate());
-  }
-  return exam;
-}
 function daysToExam(dateStr = "2027-01-05") {
   const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Dhaka" }));
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.max(0, Math.ceil((rolledExamDate(dateStr).getTime() - today.getTime()) / 86400000));
+  const [y = 2027, m = 1, d = 5] = dateStr.split("-").map(Number);
+  const exam = new Date(y, (m || 1) - 1, d || 1);
+  return Math.max(0, Math.ceil((exam.getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000));
 }
 function formatBnDate(dateStr: string): string {
-  const rolled = rolledExamDate(dateStr);
-  const y = rolled.getFullYear(); const m = rolled.getMonth() + 1; const d = rolled.getDate();
+  const [y = 2027, m = 1, d = 5] = dateStr.split("-").map(Number);
   const months = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
   return `${bn(d || 1)} ${months[(m || 1) - 1] ?? ""} ${bn(y)}`;
 }
@@ -198,20 +217,34 @@ interface Settings {
   welcomeSeen: boolean;
   email: string;
   bio: string;
+  googleName: string;
   // First-entry login/guest choice: "" = not chosen yet (gate shows),
-  // "guest" / "email" = chosen, everything unlocked, never nag again.
-  authChoice: "" | "guest" | "email";
+  // "guest" / "google" = chosen, everything unlocked, never nag again.
+  // Legacy "email" values from older builds are treated as guest.
+  authChoice: "" | "guest" | "google" | "email";
 }
 const SETTINGS_KEY = "ict-kaj-settings";
 function loadSettings(): Settings {
   const fallback: Settings = {
     name: "", reminderEnabled: true, reminderTime: "20:00", lastNotified: "", dismissedDate: "",
-    examName: "HSC ICT পরীক্ষা", examDate: "2027-01-05", batch: "2027", classLevel: "দ্বাদশ",
-    theme: "dark", photo: "", welcomeSeen: false, email: "", bio: "", authChoice: "",
+    examName: "HSC পরীক্ষা", examDate: "2027-01-05", batch: "2027", classLevel: "দ্বাদশ",
+    theme: "dark", photo: "", welcomeSeen: false, email: "", bio: "", googleName: "", authChoice: "",
   };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    return raw ? { ...fallback, ...(JSON.parse(raw) as Partial<Settings>) } : fallback;
+    const merged = raw ? { ...fallback, ...(JSON.parse(raw) as Partial<Settings>) } : fallback;
+    if (merged.examName === "HSC ICT পরীক্ষা") merged.examName = "HSC পরীক্ষা";
+    // Countdown rollover: a past exam date rolls to next year.
+    if (daysToExam(merged.examDate) === 0) {
+      const [y = 2027, m = 1, d = 5] = merged.examDate.split("-").map(Number);
+      const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Dhaka" }));
+      const thisYear = new Date(now.getFullYear(), (m || 1) - 1, d || 1);
+      const target = thisYear.getTime() >= new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+        ? thisYear : new Date(now.getFullYear() + 1, (m || 1) - 1, d || 1);
+      void y;
+      merged.examDate = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, "0")}-${String(target.getDate()).padStart(2, "0")}`;
+    }
+    return merged;
   } catch {
     return fallback;
   }
@@ -279,19 +312,48 @@ async function fetchHome(): Promise<HomeData> {
   }
 }
 function useHome() {
-  return useQuery({ queryKey: ["home"], queryFn: fetchHome, staleTime: 60_000 });
+  return useQuery({ queryKey: ["home"], queryFn: fetchHome });
 }
 
-async function fetchBankIndex(): Promise<BankIndex> {
+async function fetchBankIndex(subject = "ict"): Promise<BankIndex> {
   try {
-    const data = await api.getBankIndex({});
-    void idbSet("bank-index", data);
+    const data = await api.getBankIndex({ subject });
+    void idbSet(`bank-index-${subject}`, data);
     return data;
   } catch (e) {
-    const cached = await idbGet<BankIndex>("bank-index");
+    const cached = await idbGet<BankIndex>(`bank-index-${subject}`);
     if (cached) return cached;
     const bank = await loadCachedBank();
-    if (bank) return localBankIndex(bank);
+    if (bank) return localBankIndex(bank, subject);
+    throw e;
+  }
+}
+
+type SubjectStats = ApiResponseStats;
+type ApiResponseStats = Awaited<ReturnType<typeof api.getSubjectStats>>;
+async function fetchSubjectStats(): Promise<SubjectStats> {
+  try {
+    const data = await api.getSubjectStats({});
+    void idbSet("subject-stats", data);
+    return data;
+  } catch (e) {
+    const cached = await idbGet<SubjectStats>("subject-stats");
+    if (cached) return cached;
+    const bank = await loadCachedBank();
+    if (bank) {
+      return {
+        subjects: SUBJECTS.map((sub) => {
+          const mine = bank.filter((q) => q.subject === sub.id);
+          return {
+            id: sub.id, mcq: mine.length, cq: 0, collegeCq: 0,
+            board: mine.filter((q) => q.kind === "board").length,
+            college: mine.filter((q) => q.kind === "college").length,
+            important: mine.filter((q) => q.occ >= 2).length,
+            years: [...new Set(mine.map((q) => q.year))].sort((a, b) => b - a),
+          };
+        }),
+      };
+    }
     throw e;
   }
 }
@@ -299,23 +361,27 @@ async function fetchBankIndex(): Promise<BankIndex> {
 type SetViewT = Extract<View, { name: "set" }>;
 async function fetchSet(view: SetViewT, limit: number, chapters?: number[]): Promise<{ questions: Question[]; total: number }> {
   try {
+    const subject = view.subject ?? "ict";
     if (view.kind === "bookmarks") {
       const r = await api.listBookmarks({});
       void idbSet("bookmarks", r.questions);
-      return { questions: r.questions, total: r.questions.length };
+      const questions = view.subject ? r.questions.filter((q) => q.subject === subject) : r.questions;
+      return { questions, total: questions.length };
     }
     if (view.kind === "wrong") {
       const r = await api.getWrongList({});
       void idbSet("wrong", r.questions);
-      return { questions: r.questions, total: r.questions.length };
+      const questions = view.subject ? r.questions.filter((q) => q.subject === subject) : r.questions;
+      return { questions, total: questions.length };
     }
     if (view.kind === "important") {
-      const r = await api.getExamQuestions({ scope: "important", count: 100, chapters });
+      const r = await api.getExamQuestions({ subject, scope: "important", count: 1000, chapters, paper: view.paper });
       return { questions: r.questions, total: r.questions.length };
     }
     const r = await api.getQuestions({
-      kind: view.kind, source: view.source, year: view.year,
-      chapter: view.chapter, query: view.query, limit, offset: 0,
+      subject, kind: view.kind, source: view.source, year: view.year,
+      chapter: view.chapter, paper: view.paper, chapterName: view.chapterName,
+      query: view.query, limit, offset: 0,
     });
     return r;
   } catch (e) {
@@ -332,7 +398,8 @@ async function fetchSet(view: SetViewT, limit: number, chapters?: number[]): Pro
         ids = ids.filter((id) => id !== item.questionId);
         if (!item.correct) ids.unshift(item.questionId);
       }
-      const questions = ids.flatMap((id) => { const q = byId.get(id); return q ? [q] : []; });
+      let questions = ids.flatMap((id) => { const q = byId.get(id); return q ? [q] : []; });
+      if (view.subject) questions = questions.filter((q) => q.subject === view.subject);
       return { questions, total: questions.length };
     }
     const home = await idbGet<HomeData>("home");
@@ -343,6 +410,10 @@ async function fetchSet(view: SetViewT, limit: number, chapters?: number[]): Pro
       }
     }
     const local = localSet(bank, { ...view, chapters }, [...ids]);
+    if (view.kind === "bookmarks" && view.subject) {
+      local.questions = local.questions.filter((q) => q.subject === view.subject);
+      local.total = local.questions.length;
+    }
     const isSpecial = view.kind === "bookmarks" || view.kind === "important";
     return {
       questions: isSpecial ? local.questions : local.questions.slice(0, limit),
@@ -373,16 +444,7 @@ function useOnline() {
   return online;
 }
 
-/* Tab views are memoised + kept alive once visited: switching sections
-   is then a show/hide, not a full unmount/remount + refetch. */
-const HomeViewM = memo(HomeView);
-const ExamViewM = memo(ExamView);
-const PlaygroundViewM = memo(PlaygroundView);
-const ProfileViewM = memo(ProfileView);
-
-/* True while the on-screen keyboard is open. With
-   interactive-widget=resizes-visual the layout viewport does not shrink,
-   so compare visualViewport height against the tallest seen height. */
+/* ---------------- App shell ---------------- */
 function useKeyboardOpen(): boolean {
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -399,41 +461,32 @@ function useKeyboardOpen(): boolean {
   return open;
 }
 
-/* ---------------- App shell ---------------- */
 export function App() {
   const [tab, setTab] = useState<Tab>("home");
   const [examMode, setExamMode] = useState<"mock" | "quick">("mock");
   const [view, setView] = useState<View>({ name: "tab" });
   const [settings, setSettings] = useState<Settings>(loadSettings);
-  const [reminderDue, setReminderDue] = useState(false);
+  const [vocabImmersive, setVocabImmersive] = useState(false);
   const online = useOnline();
   const keyboardOpen = useKeyboardOpen();
   const queryClient = useQueryClient();
   const home = useHome();
-  // Tabs mounted once stay mounted (hidden) for instant switching.
-  const [visited, setVisited] = useState<ReadonlySet<Tab>>(() => new Set<Tab>(["home"]));
+  const notif = useNotifications();
 
-  /* ---- Navigation history stack (Android/browser BACK) ----
-     Every tab switch and sub-page pushes a real history entry, so BACK
-     walks back page by page (book/exam/set/profile sub-pages first,
-     then the previous tab) and only exits the app from the Home root.
-     Entries live in memory (views can carry retry question objects);
-     the browser history state only carries the stack index. */
+  /* Navigation history stack (Android/browser BACK): every tab switch
+     and sub-page pushes a real history entry, so BACK walks back page
+     by page and only exits from the Home root. Internal screens
+     (Memorizing/Question Bank/dialogs) intercept first. */
   type NavEntry = { tab: Tab; view: View; examMode: "mock" | "quick"; scroll: number };
   const navStack = useRef<NavEntry[]>([{ tab: "home", view: { name: "tab" }, examMode: "mock", scroll: 0 }]);
   const navIndex = useRef(0);
-  const [navTick, setNavTick] = useState(0);
   const [navDir, setNavDir] = useState<"fwd" | "back">("fwd");
-
   const applyEntry = useCallback((e: NavEntry, restoreScroll: boolean) => {
-    setVisited((v) => (v.has(e.tab) ? v : new Set(v).add(e.tab)));
     setTab(e.tab); setView(e.view); setExamMode(e.examMode);
-    setNavTick((n) => n + 1);
     const y = restoreScroll ? e.scroll : 0;
     requestAnimationFrame(() => window.scrollTo(0, y));
     if (y > 0) window.setTimeout(() => window.scrollTo(0, y), 80);
   }, []);
-
   const navigate = useCallback((entry: Omit<NavEntry, "scroll">, replace = false) => {
     const cur = navStack.current[navIndex.current] as NavEntry;
     const same = cur.tab === entry.tab && cur.examMode === entry.examMode
@@ -446,40 +499,30 @@ export function App() {
       navStack.current = navStack.current.slice(0, navIndex.current + 1);
       navStack.current.push({ ...entry, scroll: 0 });
       navIndex.current += 1;
-      try { window.history.pushState({ mcqix: navIndex.current }, ""); } catch { /* history unavailable */ }
+      try { window.history.pushState({ mcqix: navIndex.current }, ""); } catch { /* ignore */ }
     }
     setNavDir("fwd");
     applyEntry(navStack.current[navIndex.current] as NavEntry, false);
   }, [applyEntry]);
-
   const go = useCallback((t: Tab) => {
     const cur = navStack.current[navIndex.current] as NavEntry;
-    navigate({ tab: t, view: { name: "tab" }, examMode: cur.examMode });
-  }, [navigate]);
-  const goExam = useCallback((mode: "mock" | "quick") => {
-    navigate({ tab: "exam", view: { name: "tab" }, examMode: mode });
+    navigate({ tab: t, view: t === "memorizing" ? { name: "vocab" } : { name: "tab" }, examMode: cur.examMode });
   }, [navigate]);
   const open = useCallback((v: View) => {
     const cur = navStack.current[navIndex.current] as NavEntry;
-    // Retry-wrong replaces the finished exam entry, so BACK from the
-    // retry goes to the page before the exam, not a restarted exam.
     const replace = cur.view.name === "exam" && v.name === "exam" && !!v.retryQuestions;
-    navigate({ tab: cur.tab, view: v, examMode: cur.examMode }, replace);
+    navigate({ tab: v.name === "vocab" ? "memorizing" : cur.tab, view: v, examMode: cur.examMode }, replace);
   }, [navigate]);
   const goBack = useCallback(() => {
     if (navIndex.current > 0) window.history.back();
     else navigate({ tab: "home", view: { name: "tab" }, examMode: "mock" });
   }, [navigate]);
-
   useEffect(() => {
     try { window.history.replaceState({ mcqix: 0 }, ""); } catch { /* ignore */ }
     const onPop = (e: PopStateEvent) => {
-      // Overlay first: exam leave/submit dialog, book grid/jump sheet.
-      for (let i = backInterceptors.length - 1; i >= 0; i--) {
-        if ((backInterceptors[i] as () => boolean)()) {
-          try { window.history.pushState({ mcqix: navIndex.current }, ""); } catch { /* ignore */ }
-          return;
-        }
+      if (runBackInterceptors()) {
+        try { window.history.pushState({ mcqix: navIndex.current }, ""); } catch { /* ignore */ }
+        return;
       }
       const raw = (e.state as { mcqix?: unknown } | null)?.mcqix;
       const idx = typeof raw === "number"
@@ -500,29 +543,30 @@ export function App() {
     });
   }, []);
 
-  // Idle-prefetch the other tabs after first paint so the first tap on
-  // Exam/Playground/Profile is already instant.
+  // Supabase Google login return: adopt Google name/photo/email into
+  // Profile automatically (guest mode never depends on this).
   useEffect(() => {
-    const showAll = () => setVisited(new Set<Tab>(["home", "exam", "playground", "profile"]));
-    if (typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(showAll, { timeout: 4000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = window.setTimeout(showAll, 2500);
-    return () => window.clearTimeout(id);
+    if (!supabaseConfigured()) return;
+    void currentGoogleUser().then((u) => {
+      if (u) {
+        updateSettings({
+          email: u.email, authChoice: "google",
+          ...(u.name ? { name: u.name, googleName: u.name } : {}),
+          ...(u.photo ? { photo: u.photo } : {}),
+        });
+      }
+    }).catch(() => { /* guest/local continues */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Keep the focused field visible above the keyboard without the whole
-  // layout jumping: scroll only the field into the visual viewport.
+  // Keep focused field above keyboard.
   useEffect(() => {
     const onFocus = (e: FocusEvent) => {
       const el = e.target as HTMLElement | null;
       if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
       const type = (el as HTMLInputElement).type;
       if (["file", "checkbox", "radio", "date", "time"].includes(type)) return;
-      window.setTimeout(() => {
-        el.scrollIntoView({ block: "center", behavior: "smooth" });
-      }, 280);
+      window.setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 280);
     };
     document.addEventListener("focusin", onFocus);
     return () => document.removeEventListener("focusin", onFocus);
@@ -536,25 +580,13 @@ export function App() {
       ?.setAttribute("content", settings.theme);
   }, [settings.theme]);
 
-  // Supabase Google login return: if configured and a session exists,
-  // adopt its email as the account (guest mode never depends on this).
-  useEffect(() => {
-    if (!supabaseConfigured()) return;
-    void currentSupabaseEmail().then((email) => {
-      if (email) updateSettings({ email, authChoice: "email" });
-    }).catch(() => { /* guest/local mode continues */ });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   // First load: cache the whole question bank for offline practice and
   // flush anything queued while offline.
   useEffect(() => {
+    void downloadBank();
     void flushOutbox().then((sent) => {
       if (sent > 0) void queryClient.invalidateQueries({ queryKey: ["home"] });
     });
-    // Bank caching is background work: never compete with first paint.
-    const t = window.setTimeout(() => { void downloadBank(); }, 3000);
-    return () => window.clearTimeout(t);
   }, [queryClient]);
 
   useEffect(() => {
@@ -562,6 +594,7 @@ export function App() {
     void flushOutbox().then((sent) => {
       if (sent > 0) void queryClient.invalidateQueries({ queryKey: ["home"] });
     });
+    void downloadBank();
   }, [online, queryClient]);
 
   // If the question bank changed on the server, refresh the offline
@@ -570,42 +603,18 @@ export function App() {
   useEffect(() => {
     if (!online || !homeTotal) return;
     void (async () => {
-      const cachedLen = await bankCachedLength();
-      if (cachedLen !== null && cachedLen !== homeTotal) void downloadBank(true);
+      const cached = await loadCachedBank();
+      // Older caches hold ICT only; refresh once so every subject works offline.
+      if (cached && cached.length < 5000) void downloadBank(true);
     })();
   }, [online, homeTotal]);
-
-  // Daily practice reminder: in-app banner + browser notification (when
-  // permission is granted and the app/browser is open).
-  useEffect(() => {
-    const check = () => {
-      if (!settings.reminderEnabled) { setReminderDue(false); return; }
-      const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Dhaka" }));
-      const [hh = 20, mm = 0] = settings.reminderTime.split(":").map(Number);
-      const due = now.getHours() * 60 + now.getMinutes() >= hh * 60 + mm;
-      const practicedToday = (home.data?.todayCount ?? 0) > 0;
-      const show = due && !practicedToday && settings.dismissedDate !== todayKey();
-      setReminderDue(show);
-      if (show && settings.lastNotified !== todayKey() && "Notification" in window && Notification.permission === "granted") {
-        try {
-          new Notification("MCQix — আজকের প্র্যাকটিস বাকি!", {
-            body: "ডেইলি চ্যালেঞ্জ দিয়ে শুরু করো।",
-          });
-        } catch { /* notification unsupported in this shell */ }
-        updateSettings({ lastNotified: todayKey() });
-      }
-    };
-    check();
-    const t = setInterval(check, 60000);
-    return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.reminderEnabled, settings.reminderTime, settings.dismissedDate, settings.lastNotified, home.data?.todayCount]);
 
   // Leaderboard deleted for now (user, 2026-12-20 — will return later).
   // XP/score data stays in getHome; design notes in DATA-PLAN.md.
   const navItems = [
     ["home", "Home", Home],
     ["exam", "Exam", Target],
+    ["memorizing", "Memorizing", Brain],
     ["playground", "Playground", Shapes],
     ["profile", "Profile", User],
   ] as const;
@@ -617,17 +626,16 @@ export function App() {
       {view.name === "book" && <BookView back={goBack} />}
       {/* First entry: login-or-guest gate. Existing profiles (name, photo
           or email already set) count as choice made and skip it. */}
-      {!settings.authChoice && !settings.email && !settings.name && !settings.photo && (
+      {!settings.authChoice && !settings.name && !settings.photo && (
         <AuthGate updateSettings={updateSettings} />
       )}
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-[var(--bg)]" />
-      {view.name === "tab" && tab === "home" && (
+            {view.name === "tab" && tab === "home" && (
       <header className="glass sticky top-0 z-20 border-b border-[var(--card-border)] pt-safe">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
           <LogoMark size={44} />
           <div className="min-w-0">
-            <p className="font-display truncate text-[16px] font-extrabold leading-tight tracking-tight min-[430px]:text-[21px]">MCQix <span className="text-[12px] font-bold text-[var(--dim)] min-[430px]:text-[14px]">– HSC Prep App</span></p>
-            <p className="truncate text-xs font-semibold tracking-wide text-[var(--dim)]">{APP_TAGLINE} · {ACTIVE_SUBJECT.name}</p>
+            <p className="font-display truncate text-[16px] font-extrabold leading-tight tracking-tight min-[430px]:text-[21px]">MCQix <span className="text-[11px] font-bold text-[var(--dim)] min-[430px]:text-[14px]">– HSC Prep App</span></p>
+            <p className="truncate text-xs font-semibold tracking-wide text-[var(--dim)]">{APP_TAGLINE} · 5 বিষয়</p>
           </div>
           <div className="ml-auto flex items-center gap-2">
             {!online && (
@@ -637,15 +645,17 @@ export function App() {
             )}
             <button type="button" onClick={() => open({ name: "streak" })}
               aria-label={`স্ট্রিক ${bn(home.data?.streak ?? 0)} দিন, ক্যালেন্ডার দেখো`}
-              className="flex items-center gap-1 rounded-full border border-[#ffb020]/30 bg-[#ffb020]/12 px-3 py-2 text-sm font-bold text-[#ffb020]">
-              <Flame size={17} aria-hidden /> {bn(home.data?.streak ?? 0)}
+              className="flex items-center gap-1 rounded-full border border-[#ffb020]/60 bg-gradient-to-br from-[#ffb020]/35 to-[#ff7a45]/25 px-3 py-2 text-sm font-extrabold text-[#ffd166] shadow-[0_0_14px_rgba(255,176,32,0.45)]">
+              <Flame size={17} aria-hidden fill="#ffb020" className="text-[#ffb020] drop-shadow-[0_0_6px_rgba(255,176,32,0.9)]" /> {bn(home.data?.streak ?? 0)}
             </button>
             <button type="button"
-              onClick={() => { open({ name: "notifications" }); updateSettings({ welcomeSeen: true }); }}
-              aria-label="নোটিফিকেশন"
+              onClick={() => open({ name: "notifications" })}
+              aria-label={notif.unread > 0 ? `নোটিফিকেশন, ${bn(notif.unread)}টি নতুন` : "নোটিফিকেশন"}
               className="card card-press relative grid h-10 w-10 place-items-center rounded-full">
               <Bell size={19} aria-hidden />
-              {(reminderDue || !settings.welcomeSeen) && <span aria-hidden className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[#ff5c7a]" />}
+              {notif.unread > 0 && (
+                <span aria-hidden className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#ff5c7a] px-1 text-[11px] font-extrabold text-white">{bn(notif.unread)}</span>
+              )}
             </button>
           </div>
         </div>
@@ -653,47 +663,22 @@ export function App() {
       )}
 
       <main className="mx-auto max-w-3xl px-4 pb-32 pt-4">
-        {reminderDue && view.name === "tab" && (
-          <section aria-label="প্র্যাকটিস রিমাইন্ডার" className="mb-4 flex items-start gap-3 rounded-2xl border border-[#ffb020]/50 bg-[#ffb020]/10 p-4">
-            <BellRing className="mt-0.5 shrink-0 text-[#ffb020]" aria-hidden />
-            <div className="min-w-0 flex-1">
-              <p className="font-bold">আজকের প্র্যাকটিস এখনো বাকি!</p>
-              <p className="text-sm text-[var(--dim)]">ডেইলি চ্যালেঞ্জ দিয়ে শুরু করো।</p>
-              <div className="mt-2.5 flex gap-2">
-                <button type="button"
-                  onClick={() => open({ name: "exam", title: "আজকের চ্যালেঞ্জ", scopeLabel: "ডেইলি চ্যালেঞ্জ", minutes: 10, fetchArgs: { scope: "daily", count: 10 } })}
-                  className="rounded-full bg-[#ffb020] px-4 py-2 text-sm font-bold text-[#431407]">
-                  চ্যালেঞ্জ শুরু করো
-                </button>
-                <button type="button" onClick={() => updateSettings({ dismissedDate: todayKey() })}
-                  className="card card-press rounded-full px-4 py-2 text-sm font-bold">
-                  পরে করবো
-                </button>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* Keep-alive tabs: visited sections stay mounted (hidden), so
-            switching is instant; the light fade/slide runs on show. */}
-        {(["home", "exam", "playground", "profile"] as Tab[]).map((t) => visited.has(t) && (
-          <div key={t} hidden={view.name !== "tab" || tab !== t}
-            className={view.name === "tab" && tab === t ? (navDir === "back" ? "view-enter-back" : "view-enter") : undefined}>
-            {t === "home" ? <HomeViewM go={go} goExam={goExam} open={open} settings={settings} updateSettings={updateSettings} />
-              : t === "exam" ? <ExamViewM mode={examMode} setMode={setExamMode} open={open} />
-              : t === "playground" ? <PlaygroundViewM open={open} />
-              : <ProfileViewM open={open} settings={settings} updateSettings={updateSettings} />}
-          </div>
-        ))}
-        <div key={navTick} className={view.name === "tab" ? undefined : (navDir === "back" ? "page-enter-back" : "page-enter")}>
-        {view.name === "set" ? (
+        <div key={view.name === "tab" ? tab : view.name} className={navDir === "back" ? "view-enter-back" : "view-enter"}>
+        {view.name === "subject" ? (
+          <SubjectHubView subjectId={view.subject} back={goBack} open={open} />
+        ) : view.name === "cq" ? (
+          <CqSetView view={view} back={goBack} open={open} />
+        ) : view.name === "sbank" ? (
+          <SubjectBankView subjectId={view.subject} mode={view.mode}
+            back={goBack} open={open} />
+        ) : view.name === "set" ? (
           <SetView view={view} back={goBack} openExam={open} />
         ) : view.name === "exam" ? (
           <ExamRunner key={view.title + view.scopeLabel + String(view.retryQuestions?.length ?? 0)} view={view} back={goBack} open={open} />
         ) : view.name === "bank" ? (
           <div className="space-y-4">
             <button type="button" onClick={goBack} className="card card-press flex items-center gap-1 rounded-full py-2 pl-2 pr-4 font-bold">
-              <ChevronLeft aria-hidden /> ফিরে যাও
+              <ChevronLeft aria-hidden /> ICT
             </button>
             <BankView open={open} initialMode={view.mode ?? "year"} />
           </div>
@@ -703,32 +688,54 @@ export function App() {
         : view.name === "revision" ? (
           <RevisionView back={goBack} />
         ) : view.name === "notifications" ? (
-          <NotificationsView back={goBack} reminderDue={reminderDue} open={open} />
+          <NotificationsView back={goBack} open={open} />
         ) : view.name === "streak" ? (
           <StreakView back={goBack} />
-        ) : view.name === "signin" ? (
-          <SignInView back={goBack} settings={settings} updateSettings={updateSettings} />
+        ) : view.name === "account" ? (
+          <AccountView back={goBack} settings={settings} updateSettings={updateSettings} />
         ) : view.name === "settings" ? (
-          <SettingsView back={goBack} settings={settings} updateSettings={updateSettings} />
+          <SettingsView back={goBack} settings={settings} updateSettings={updateSettings} open={open} />
         ) : view.name === "developer" ? (
           <DeveloperView back={goBack} />
-        ) : null}
+        ) : view.name === "pick" ? (
+          <PickView action={view.action} open={open} back={goBack} />
+        ) : view.name === "vocab" ? (
+          <Suspense fallback={<LoadingSkeleton label="Memorizing লোড হচ্ছে…" />}>
+            <VocabView back={goBack} setImmersive={setVocabImmersive} />
+          </Suspense>
+        ) : tab === "home" ? (
+          <HomeView open={open} settings={settings} updateSettings={updateSettings} openExamTab={(m) => { const cur = navStack.current[navIndex.current] as NavEntry; navigate({ tab: "exam", view: { name: "tab" }, examMode: m }); void cur; }} />
+        ) : tab === "exam" ? (
+          <ExamView mode={examMode} setMode={setExamMode} open={open} />
+        ) : tab === "playground" ? (
+          <PlaygroundView open={open} />
+        ) : (
+          <ProfileView open={open} settings={settings} updateSettings={updateSettings} />
+        )}
         </div>
       </main>
 
       {/* Hidden in the full-screen book reader and during an exam, where
           it overlapped the reader controls / invited accidental exits. */}
-      {view.name !== "book" && view.name !== "exam" && (
-      <nav aria-label="প্রধান মেনু" aria-hidden={keyboardOpen}
-        className={`fixed inset-x-0 bottom-0 z-20 px-3 pb-safe transition-[transform,opacity] duration-200 ${keyboardOpen ? "pointer-events-none translate-y-[130%] opacity-0" : ""}`}>
-        <div className="glass mx-auto mb-3 grid max-w-3xl grid-cols-4 gap-1 rounded-[26px] border border-[var(--card-border)] p-1.5 shadow-[0_12px_32px_rgba(2,4,18,0.38)]">
+      {view.name !== "book" && view.name !== "exam" && !vocabImmersive && !keyboardOpen && (
+      <nav aria-label="প্রধান মেনু" className="fixed inset-x-0 bottom-0 z-20 px-3 pb-safe">
+        <div className="glass mx-auto mb-3 grid max-w-3xl grid-cols-5 gap-1 rounded-[26px] border border-[var(--card-border)] p-1.5 shadow-[0_12px_32px_rgba(2,4,18,0.38)]">
           {navItems.map(([t, label, Icon]) => {
-            const active = tab === t && view.name === "tab";
+            const isMemo = t === "memorizing";
+            const active = isMemo ? view.name === "vocab" : tab === t && view.name === "tab";
             return (
-              <button key={t} type="button" onClick={() => go(t)} aria-label={label}
+              <button key={t} type="button"
+                onClick={() => (isMemo ? open({ name: "vocab" }) : go(t))}
+                aria-label={isMemo ? "Memorizing — Flashcard, Quick Test, Matching, Spelling" : label}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-w-0 flex-col items-center gap-0.5 rounded-[20px] px-0.5 py-2 text-[12px] font-bold leading-tight transition-all ${active ? "btn-glow bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] text-white" : "text-[var(--dim)]"}`}>
-                <Icon size={22} aria-hidden strokeWidth={active ? 2.4 : 2} />
+                className={`flex min-w-0 flex-col items-center gap-0.5 rounded-[20px] px-0.5 leading-tight transition-all ${isMemo ? `-mt-5 py-1 text-[12px] font-extrabold ${active ? "text-[#c4b5fd]" : "text-[var(--dim)]"}` : `py-2 text-[12px] font-bold ${active ? "btn-glow bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] text-white" : "text-[var(--dim)]"}`}`}>
+                {isMemo ? (
+                  <span className={`grid h-14 w-14 place-items-center rounded-full border-4 border-[var(--bg)] ${active ? "btn-glow bg-gradient-to-br from-[#7c5cff] via-[#6366f1] to-[#38bdf8] text-white ring-2 ring-[#a78bfa]" : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
+                    <Icon size={28} aria-hidden strokeWidth={2.4} />
+                  </span>
+                ) : (
+                  <Icon size={22} aria-hidden strokeWidth={active ? 2.4 : 2} />
+                )}
                 {label}
               </button>
             );
@@ -741,26 +748,173 @@ export function App() {
 }
 
 /* ---------------- Home ---------------- */
-function HomeView({ go, goExam, open, settings, updateSettings }: {
-  go: (t: Tab) => void; goExam: (m: "mock" | "quick") => void; open: (v: View) => void;
+function useInsights() {
+  return useQuery({
+    queryKey: ["progress-insights"],
+    queryFn: async () => {
+      try {
+        const data = await api.getProgressInsights({});
+        void idbSet("progress-insights", data);
+        return data;
+      } catch (e) {
+        const cached = await idbGet<Awaited<ReturnType<typeof api.getProgressInsights>>>("progress-insights");
+        if (cached) return cached;
+        throw e;
+      }
+    },
+  });
+}
+
+/* Home bottom report card: fully visible premium summary — overall %
+   ring, totals, streak, best subject, grade and per-subject bars. */
+function ReportCard({ streak }: { streak: number }) {
+  const insights = useInsights();
+  const overall = insights.data?.overall ?? { attempted: 0, correct: 0, pct: 0 };
+  const subjects = insights.data?.subjects ?? SUBJECTS.map((sub) => ({
+    subject: sub.id, attempted: 0, correct: 0, pct: 0,
+  }));
+  const wrong = Math.max(0, overall.attempted - overall.correct);
+  const best = subjects
+    .filter((row) => row.attempted > 0)
+    .sort((a, b) => b.pct - a.pct || b.attempted - a.attempted)[0];
+  const grade = overall.attempted === 0 ? "প্র্যাকটিস শুরু করো"
+    : overall.attempted < 10 ? "প্র্যাকটিস চলছে"
+    : overall.pct >= 80 ? "A+ লেভেল"
+    : overall.pct >= 70 ? "A লেভেল"
+    : overall.pct >= 60 ? "A- লেভেল"
+    : overall.pct >= 50 ? "B লেভেল"
+    : overall.pct >= 40 ? "C লেভেল"
+    : overall.pct >= 33 ? "পাস লেভেল"
+    : "আরো প্র্যাকটিস দরকার";
+  const ringR = 34;
+  const ringC = 2 * Math.PI * ringR;
+  const stats = [
+    { label: "মোট প্র্যাকটিস", value: `${bn(overall.attempted)}টি`, color: "#e8ebfa" },
+    { label: "সঠিক", value: `${bn(overall.correct)}টি`, color: "#2ee6a8" },
+    { label: "ভুল", value: `${bn(wrong)}টি`, color: "#ff8fa5" },
+    { label: "দিনের স্ট্রিক", value: bn(streak), color: "#ffb020" },
+  ];
+  return (
+    <section aria-label="রিপোর্ট"
+      className="hero-card overflow-hidden rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#16204a] to-[#0b2c42] p-5 text-white ring-1 ring-[#7c5cff]/40">
+      <div className="mb-4 flex items-center gap-2">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/10">
+          <Trophy size={18} className="text-[#ffb020]" aria-hidden />
+        </span>
+        <h2 className="flex-1 text-lg font-extrabold">রিপোর্ট</h2>
+        <span className="rounded-full bg-gradient-to-r from-[#7c5cff] to-[#38bdf8] px-3 py-1 text-[13px] font-extrabold shadow-md shadow-[#7c5cff]/30">
+          {grade}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-4">
+        <div className="relative h-[92px] w-[92px] shrink-0" role="img"
+          aria-label={`সামগ্রিক সঠিক হার ${bn(overall.pct)}%`}>
+          <svg viewBox="0 0 84 84" className="h-full w-full -rotate-90">
+            <defs>
+              <linearGradient id="report-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#7c5cff" />
+                <stop offset="55%" stopColor="#38bdf8" />
+                <stop offset="100%" stopColor="#2ee6a8" />
+              </linearGradient>
+            </defs>
+            <circle cx="42" cy="42" r={ringR} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="8" />
+            <circle cx="42" cy="42" r={ringR} fill="none" stroke="url(#report-ring)" strokeWidth="8"
+              strokeLinecap="round" strokeDasharray={ringC}
+              strokeDashoffset={ringC - (ringC * Math.min(100, overall.pct)) / 100}
+              style={{ transition: "stroke-dashoffset 0.8s cubic-bezier(0.22,0.9,0.3,1)" }} />
+          </svg>
+          <span className="absolute inset-0 grid place-items-center text-center">
+            <span>
+              <span className="display-num block text-[26px] font-extrabold leading-none">{bn(overall.pct)}%</span>
+              <span className="mt-1 block text-[11px] font-semibold text-[#9aa6cf]">সঠিক হার</span>
+            </span>
+          </span>
+        </div>
+
+        <div className="grid flex-1 grid-cols-2 gap-2">
+          {stats.map((stat) => (
+            <div key={stat.label} className="rounded-2xl bg-white/[0.07] px-3 py-2.5 ring-1 ring-white/10">
+              <p className="display-num flex items-center gap-1 text-lg font-extrabold leading-tight" style={{ color: stat.color }}>
+                {stat.label === "দিনের স্ট্রিক" && <Flame size={16} aria-hidden />}
+                {stat.value}
+              </p>
+              <p className="text-[11px] font-semibold text-[#9aa6cf]">{stat.label}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {best && (
+        <p className="mt-4 flex items-center gap-2 rounded-2xl bg-[#2ee6a8]/10 px-3.5 py-2.5 text-sm ring-1 ring-[#2ee6a8]/25">
+          <Star size={16} className="shrink-0 text-[#2ee6a8]" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">
+            সেরা বিষয়: <strong>{subjectOf(best.subject).name}</strong>
+          </span>
+          <span className="display-num shrink-0 font-extrabold text-[#2ee6a8]">{bn(best.pct)}%</span>
+        </p>
+      )}
+
+      <div className="mt-4 space-y-3 border-t border-white/10 pt-4">
+        {subjects.map((row) => {
+          const sub = subjectOf(row.subject);
+          const Icon = sub.icon;
+          return (
+            <div key={row.subject} className="flex items-center gap-2.5 text-[13px]">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg"
+                style={{ background: `${sub.color}26`, color: sub.color }}>
+                <Icon size={15} aria-hidden />
+              </span>
+              <span className="w-[110px] shrink-0 truncate text-[12.5px] font-semibold">{sub.name}</span>
+              <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/10" role="img"
+                aria-label={`${sub.name}: ${bn(row.attempted)}টির মধ্যে ${bn(row.correct)}টি সঠিক, ${bn(row.pct)}%`}>
+                <span className="block h-full rounded-full"
+                  style={{
+                    width: `${row.pct}%`,
+                    background: `linear-gradient(90deg, ${sub.color}99, ${sub.color})`,
+                    boxShadow: row.pct > 0 ? `0 0 10px ${sub.color}66` : undefined,
+                    transition: "width 0.7s cubic-bezier(0.22,0.9,0.3,1)",
+                  }} />
+              </span>
+              <span className="display-num w-[68px] shrink-0 text-right font-bold text-[#c9cdf5]">
+                {row.attempted > 0 ? `${bn(row.pct)}% · ${bn(row.attempted)}টি` : "—"}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function CountdownFace({ examName, examDate }: { examName: string; examDate: string }) {
+  return (
+    <>
+      <p className="flex items-center gap-2 text-sm text-[#c4b5fd]">
+        {examName}: {formatBnDate(examDate)}
+        <Pencil size={13} aria-hidden />
+      </p>
+      <div className="mt-1 flex flex-wrap items-end gap-x-4 gap-y-1">
+        {daysToExam(examDate) > 0 ? (
+          <p className="display-num text-[52px] font-extrabold leading-none">{bn(daysToExam(examDate))} <span className="text-xl font-semibold">দিন বাকি</span></p>
+        ) : (
+          <p className="display-num text-[32px] font-extrabold leading-tight">পরীক্ষার দিন এসে গেছে</p>
+        )}
+      </div>
+    </>
+  );
+}
+
+function HomeView({ open, settings, updateSettings, openExamTab }: {
+  open: (v: View) => void;
   settings: Settings; updateSettings: (patch: Partial<Settings>) => void;
+  openExamTab: (mode: "mock" | "quick") => void;
 }) {
   const home = useHome();
   const d = home.data;
-  const [query, setQuery] = useState("");
-  const [searchHint, setSearchHint] = useState(false);
   const [editingExam, setEditingExam] = useState(false);
   const [examNameDraft, setExamNameDraft] = useState(settings.examName);
   const [examDateDraft, setExamDateDraft] = useState(settings.examDate);
-  const overallPct = d && d.total > 0 ? Math.round((d.uniquePracticed / d.total) * 100) : 0;
-
-  // Weak / strong chapter detection from accuracy (needs enough attempts).
-  const eligible = (d?.chapterStats ?? []).filter((s) => s.attempted >= 8);
-  const weakest = eligible.length > 0
-    ? eligible.reduce((min, s) => (s.correct / s.attempted < min.correct / min.attempted ? s : min))
-    : null;
-  const weakestAcc = weakest ? Math.round((weakest.correct / weakest.attempted) * 100) : null;
-
   return (
     <div className="stagger space-y-5">
       {/* Exam countdown — tap to customize */}
@@ -768,17 +922,7 @@ function HomeView({ go, goExam, open, settings, updateSettings }: {
         <button type="button" onClick={() => { setExamNameDraft(settings.examName); setExamDateDraft(settings.examDate); setEditingExam((e) => !e); }}
           aria-expanded={editingExam} aria-label="পরীক্ষার কাউন্টডাউন বদলাও"
           className="block w-full text-left">
-          <p className="flex items-center gap-2 text-sm text-[#c4b5fd]">
-            {settings.examName}: {formatBnDate(settings.examDate)}
-            <Pencil size={13} aria-hidden />
-          </p>
-          <div className="mt-1 flex flex-wrap items-end gap-x-4 gap-y-1">
-            {daysToExam(settings.examDate) > 0 ? (
-              <p className="display-num text-[52px] font-extrabold leading-none">{bn(daysToExam(settings.examDate))} <span className="text-xl font-semibold">দিন বাকি</span></p>
-            ) : (
-              <p className="display-num text-[32px] font-extrabold leading-tight">পরীক্ষার দিন এসে গেছে 🎉</p>
-            )}
-          </div>
+          <CountdownFace examName={settings.examName} examDate={settings.examDate} />
         </button>
 
         {editingExam && (
@@ -795,7 +939,7 @@ function HomeView({ go, goExam, open, settings, updateSettings }: {
             <label className="block">
               <span className="mb-1 block text-sm font-bold">পরীক্ষার নাম</span>
               <input value={examNameDraft} onChange={(e) => setExamNameDraft(e.target.value)}
-                aria-label="পরীক্ষার নাম" placeholder="যেমন: HSC ICT পরীক্ষা"
+                aria-label="পরীক্ষার নাম" placeholder="যেমন: HSC পরীক্ষা"
                 className="w-full rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-white outline-none focus:border-[#a78bfa]" />
             </label>
             <label className="block">
@@ -815,7 +959,7 @@ function HomeView({ go, goExam, open, settings, updateSettings }: {
 
       {/* 1) Daily challenge first */}
       <button type="button"
-        onClick={() => open({ name: "exam", title: "আজকের চ্যালেঞ্জ", scopeLabel: "ডেইলি চ্যালেঞ্জ", minutes: 10, fetchArgs: { scope: "daily", count: 10 } })}
+        onClick={() => open({ name: "exam", title: "আজকের চ্যালেঞ্জ", scopeLabel: "সব বিষয় মিশিয়ে", minutes: 10, fetchArgs: { scope: "daily", count: 10 } })}
         className="hero-card card-press flex w-full items-center gap-3 rounded-[24px] border border-[#ffb020]/40 bg-gradient-to-r from-[#382a0c] via-[#2a2110] to-[#1a2145] p-5 text-left text-white">
         <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#ffb020] to-[#ff7a45] shadow-md shadow-[#ffb020]/20 ring-1 ring-white/25">
           <Zap className="text-white" size={26} />
@@ -825,61 +969,17 @@ function HomeView({ go, goExam, open, settings, updateSettings }: {
             আজকের চ্যালেঞ্জ
             {d && d.todayCount > 0 && <span className="rounded-full bg-[#2ee6a8]/20 px-2 py-0.5 text-xs font-bold text-[#2ee6a8]">আজ মোট {bn(d.todayCount)}টি প্র্যাকটিস</span>}
           </span>
-          <span className="block text-sm text-[#9aa3c7]">১০টি প্রশ্ন · ১০ মিনিট</span>
+          <span className="block text-sm text-[#9aa3c7]">সব বিষয় মিশিয়ে · 10টি প্রশ্ন · 10 মিনিট</span>
         </span>
         <ChevronRight className="shrink-0" aria-hidden />
       </button>
 
-      {/* Search */}
-
-      <form
-        onSubmit={(e) => { e.preventDefault(); if (query.trim()) open({ name: "set", title: `খোঁজা: ${query.trim()}`, kind: "search", query: query.trim() }); else setSearchHint(true); }}
-        className="flex gap-2">
-        <label className="sr-only" htmlFor="home-search">প্রশ্ন বা বোর্ড খোঁজো</label>
-        <div className="relative flex-1">
-          <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--dim)]" aria-hidden />
-          <input id="home-search" value={query} onChange={(e) => setQuery(e.target.value)}
-            placeholder="প্রশ্ন, বোর্ড বা কলেজ খোঁজো…"
-            className="field w-full rounded-2xl py-3 pl-10 pr-3 outline-none" />
-        </div>
-        <button type="submit" className="btn-glow rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] px-4 font-bold text-white">খোঁজো</button>
-      </form>
-
-      {searchHint && !query.trim() && (
-        <p className="-mt-3 px-1 text-sm font-medium text-[#ffb020]">আগে কিছু লেখো।</p>
-      )}
-      {home.isPending && <LoadingSkeleton label="প্রশ্ন ব্যাংক লোড হচ্ছে…" />}
-      {home.isError && (
-        <div className="card p-4 text-center">
-          <p>লোড করা যায়নি।</p>
-          <button type="button" onClick={() => home.refetch()} className="btn-glow mt-2 rounded-full bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] px-4 py-2 font-semibold text-white">আবার চেষ্টা করো</button>
-        </div>
-      )}
-
-      {/* 2) Question bank section */}
-      <section aria-label="প্রশ্ন ব্যাংক">
-        <h2 className="mb-2.5 flex items-center gap-2.5 text-xl font-extrabold"><span className="icon-tile h-9 w-9"><Library size={18} className="text-[#a78bfa]" aria-hidden /></span> প্রশ্ন ব্যাংক</h2>
-        <div className="grid grid-cols-3 gap-2">
-          {([
-            ["year", "বোর্ড প্রশ্ন", "২০২৬ → ২০১৭", CalendarDays, "#38bdf8"],
-            ["college", "কলেজভিত্তিক", "কলেজের টেস্ট প্রশ্ন", GraduationCap, "#34d399"],
-            ["chapter", "অধ্যায়ভিত্তিক", "৬টি অধ্যায়", Layers, "#f472b6"],
-          ] as const).map(([mode, label, sub, Icon, color]) => (
-            <button key={mode} type="button" onClick={() => open({ name: "bank", mode })}
-              className="card card-press p-3.5 text-left">
-              <span className="icon-tile mb-2 h-10 w-10"><Icon size={20} style={{ color }} aria-hidden /></span>
-              <span className="block whitespace-nowrap text-[13px] font-bold leading-snug tracking-tight min-[430px]:text-[15px]">{label}</span>
-              <span className="block break-keep text-xs leading-snug text-[var(--dim)]">{sub}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* 3) Exam section: Mock + Quick */}
+      {/* Mock / Quick / বারবার আসা / দাগানো বই — subject is picked inside */}
       <section aria-label="এক্সাম">
-        <h2 className="mb-2.5 flex items-center gap-2.5 text-xl font-extrabold"><span className="icon-tile h-9 w-9"><Target size={18} className="text-[#2dd4bf]" aria-hidden /></span> এক্সাম</h2>
         <div className="grid grid-cols-2 gap-2.5">
-          <button type="button" onClick={() => goExam("mock")} aria-label="Mock Test — সময় ধরে পরীক্ষা"
+          <button type="button"
+            onClick={() => openExamTab("mock")}
+            aria-label="Mock Test"
             className="card-press hero-card rounded-3xl bg-gradient-to-br from-[#3b2a7a] to-[#1a2145] p-5 text-left text-white ring-1 ring-[#7c5cff]/50">
             <span className="mb-2.5 grid h-11 w-11 place-items-center rounded-2xl bg-white/10">
               <Target size={22} className="text-[#c4b5fd]" aria-hidden />
@@ -887,7 +987,9 @@ function HomeView({ go, goExam, open, settings, updateSettings }: {
             <span className="block text-lg font-extrabold leading-snug">Mock Test</span>
             <span className="mt-1 block text-[13px] leading-snug text-[#c9cdf5]">সময় ধরে · টাইমারসহ</span>
           </button>
-          <button type="button" onClick={() => goExam("quick")} aria-label="Quick Test — সাথে সাথে উত্তর ও ব্যাখ্যা"
+          <button type="button"
+            onClick={() => openExamTab("quick")}
+            aria-label="Quick Test"
             className="card-press hero-card rounded-3xl bg-gradient-to-br from-[#0b4a44] to-[#0b2c42] p-5 text-left text-white ring-1 ring-[#0ea5a4]/50">
             <span className="mb-2.5 grid h-11 w-11 place-items-center rounded-2xl bg-white/10">
               <Zap size={22} className="text-[#5eead4]" aria-hidden />
@@ -895,102 +997,199 @@ function HomeView({ go, goExam, open, settings, updateSettings }: {
             <span className="block text-lg font-extrabold leading-snug">Quick Test</span>
             <span className="mt-1 block text-[13px] leading-snug text-[#bfe9e2]">সাথে সাথে উত্তর · টাইমার ছাড়া</span>
           </button>
+          <button type="button"
+            onClick={() => open({ name: "pick", action: "important" })}
+            aria-label="বারবার আসা প্রশ্ন — বিষয় বাছো"
+            className="card card-press p-5 text-left">
+            <span className="icon-tile mb-2.5 h-11 w-11"><Flame size={22} className="text-[#ff5c7a]" aria-hidden /></span>
+            <span className="block text-lg font-extrabold leading-snug">বারবার আসা প্রশ্ন</span>
+            <span className="mt-1 block text-[13px] leading-snug text-[var(--dim)]">গুরুত্বপূর্ণ MCQ</span>
+          </button>
+          <button type="button" onClick={() => open({ name: "book" })}
+            aria-label="দাগানো বই"
+            className="card card-press p-5 text-left">
+            <span className="icon-tile mb-2.5 h-11 w-11"><BookOpen size={22} className="text-[#34d399]" aria-hidden /></span>
+            <span className="block text-lg font-extrabold leading-snug">দাগানো বই</span>
+            <span className="mt-1 block text-[13px] leading-snug text-[var(--dim)]">{bn(BOOK_PAGES.length)} পৃষ্ঠা</span>
+          </button>
         </div>
       </section>
 
-      {/* 4) Recurring questions + book */}
-      <section aria-label="বারবার আসা প্রশ্ন ও বই" className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => open({ name: "set", title: "বারবার আসা গুরুত্বপূর্ণ প্রশ্ন", kind: "important" })}
-          className="card card-press p-4 text-left">
-          <span className="icon-tile mb-2 h-10 w-10"><Flame size={20} className="text-[#ff5c7a]" aria-hidden /></span>
-          <span className="block font-bold leading-snug">বারবার আসা প্রশ্ন</span>
-          <span className="block text-xs text-[var(--dim)]">গুরুত্বপূর্ণ MCQ</span>
+      {/* Subjects — big cards, main entry to every subject hub */}
+      <SubjectCards open={open} />
+
+
+      <ReportCard streak={d?.streak ?? 0} />
+    </div>
+  );
+}
+
+
+/* ---------------- Subjects (Civics / Geography / Islamic History / Agriculture) ---------------- */
+function QuestionImages({ images }: { images: string[] }) {
+  const urls = images.map((name) => Q_IMAGES[name]).filter(Boolean) as string[];
+  if (urls.length === 0) return null;
+  return (
+    <div className="mt-2.5 space-y-2">
+      {urls.map((src, i) => (
+        <img key={i} src={src} alt="প্রশ্নের ছবি" loading="lazy"
+          className="mx-auto max-h-[360px] w-auto max-w-full rounded-2xl border border-[var(--card-border)] bg-white object-contain p-1.5" />
+      ))}
+    </div>
+  );
+}
+
+/* ICT hub — same place as every other subject hub; the ICT-only blocks
+   that used to sit on Home live here now. */
+/* Unified subject hub — every subject (ICT included) has the exact same
+   structure: "{name} প্রশ্ন ব্যাংক" 3 tiles, weakest chapter, chapter
+   practice cards with % ring + progress, syllabus progress. */
+const CHAPTER_COLORS = ["#38bdf8", "#a78bfa", "#f472b6", "#34d399", "#fbbf24", "#fb7185", "#2dd4bf", "#818cf8", "#f97316", "#4ade80", "#e879f9", "#facc15"];
+function SubjectHubView({ subjectId, back, open }: {
+  subjectId: string; back: () => void; open: (v: View) => void;
+}) {
+  const sub = subjectOf(subjectId);
+  const [hubPaper, setHubPaper] = useState<1 | 2>(1);
+  const home = useQuery({
+    queryKey: ["home", subjectId],
+    queryFn: async () => {
+      try {
+        const data = await api.getHome({ subject: subjectId });
+        void idbSet(`home-${subjectId}`, data);
+        return data;
+      } catch (e) {
+        const cached = await idbGet<HomeData>(`home-${subjectId}`);
+        if (cached) return cached;
+        throw e;
+      }
+    },
+  });
+  const d = home.data;
+  const overallPct = d && d.total > 0 ? Math.round((d.uniquePracticed / d.total) * 100) : 0;
+  const chapterCount = subjectId === "ict" ? CHAPTERS.length : (d?.chapters.length ?? 0);
+  const years = d ? "" : "";
+  void years;
+
+  const chapterCard = (c: { paper: number; chapter: number; name: string; total: number; cq?: number }, color: string) => {
+    const st = d?.chapterStats.find((x) => x.paper === c.paper && x.chapter === c.chapter);
+    const attempted = st?.attempted ?? 0;
+    const unique = st?.uniqueAttempted ?? 0;
+    const pct = attempted > 0 ? Math.round(((st?.correct ?? 0) / attempted) * 100) : null;
+    const progressPct = c.total > 0 ? Math.min(100, Math.round((unique / c.total) * 100)) : 0;
+    const isStrong = pct !== null && attempted >= 8 && pct >= 80;
+    return (
+      <button key={`${c.paper}:${c.chapter}`} type="button"
+        onClick={() => open({
+          name: "set",
+          title: subjectId === "ict" ? `অধ্যায় ${bn(c.chapter)}: ${bn(c.name)}` : `${sub.name} ${paperLabel(c.paper)} · অধ্যায় ${bn(c.chapter)}: ${c.name}`,
+          kind: "chapter", subject: subjectId, chapter: c.chapter,
+          paper: subjectId === "ict" ? undefined : c.paper,
+          chapterName: subjectId === "ict" ? undefined : c.name,
+        })}
+        aria-label={`${paperLabel(c.paper)} অধ্যায় ${bn(c.chapter)}: ${c.name}, ${bn(c.total)}টি প্রশ্ন`}
+        className="card card-press p-4 text-left">
+        <span className="flex items-start justify-between gap-2">
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-block rounded-full px-2.5 py-0.5 text-xs font-bold text-[#0b0e1a]" style={{ background: color }}>
+              অধ্যায় {bn(c.chapter)}
+            </span>
+            {isStrong && <span className="rounded-full bg-[#2ee6a8]/20 px-2 py-0.5 text-xs font-bold text-[#2ee6a8]">ভালো হচ্ছে</span>}
+          </span>
+          <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full"
+            style={{ background: `conic-gradient(${color} ${progressPct * 3.6}deg, var(--surface2) 0deg)` }}>
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--surface)] text-[11px] font-extrabold" style={{ color }}>
+              {bn(progressPct)}%
+            </span>
+          </span>
+        </span>
+        <span className="mt-2 block font-semibold leading-snug">{bn(c.name)}</span>
+        <span className="mt-1 block text-sm text-[var(--dim)]">
+          {bn(c.total)} MCQ{(c.cq ?? 0) > 0 ? ` · ${bn(c.cq ?? 0)} CQ` : ""} · প্র্যাকটিস {bn(unique)}/{bn(c.total)}
+        </span>
+        <span className="mt-2 block h-2 overflow-hidden rounded-full bg-[var(--surface2)]" role="progressbar"
+          aria-valuenow={progressPct} aria-valuemin={0} aria-valuemax={100}
+          aria-label={`অধ্যায় ${bn(c.chapter)} অগ্রগতি ${bn(progressPct)} শতাংশ`}>
+          <span className="block h-full rounded-full transition-all" style={{ width: `${progressPct}%`, background: color }} />
+        </span>
+      </button>
+    );
+  };
+
+  return (
+    <div className="stagger space-y-5">
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={back} aria-label="পেছনে যাও" className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
+          <ChevronLeft aria-hidden />
         </button>
-        <button type="button" onClick={() => open({ name: "book" })}
-          className="card card-press p-4 text-left">
-          <span className="icon-tile mb-2 h-10 w-10"><BookOpen size={20} className="text-[#34d399]" aria-hidden /></span>
-          <span className="block font-bold leading-snug">দাগানো বই</span>
-          <span className="block text-xs text-[var(--dim)]">{bn(BOOK_PAGES.length)} পৃষ্ঠা</span>
-        </button>
+        <h1 className="text-xl font-bold leading-snug">
+          {subjectId === "ict" ? "তথ্য ও যোগাযোগ প্রযুক্তি (ICT)" : sub.fullName}
+        </h1>
+      </div>
+
+      <section aria-label={`${sub.name} প্রশ্ন ব্যাংক`}>
+        <h2 className="mb-2.5 flex items-center gap-2.5 text-xl font-extrabold">
+          <span className="icon-tile h-9 w-9"><Library size={18} className="text-[#a78bfa]" aria-hidden /></span>
+          {sub.name} প্রশ্ন ব্যাংক
+        </h2>
+        <div className="grid grid-cols-3 gap-2">
+          {([
+            ["year", "বোর্ড প্রশ্ন", subjectId === "ict" ? "2026 → 2017" : "সালভিত্তিক", CalendarDays, "#38bdf8"],
+            ["college", "কলেজভিত্তিক", "কলেজের টেস্ট প্রশ্ন", GraduationCap, "#34d399"],
+            ["chapter", "অধ্যায়ভিত্তিক", chapterCount > 0 ? `${bn(chapterCount)}টি অধ্যায়` : "অধ্যায় ধরে", Layers, "#f472b6"],
+          ] as const).map(([mode, label, sub2, Icon, color]) => (
+            <button key={mode} type="button"
+              onClick={() => subjectId === "ict"
+                ? open({ name: "bank", mode })
+                : open({ name: "sbank", subject: subjectId, mode })}
+              aria-label={`${sub.name} ${label}`}
+              className="card card-press p-3.5 text-left">
+              <span className="icon-tile mb-2 h-10 w-10"><Icon size={20} style={{ color }} aria-hidden /></span>
+              <span className="block whitespace-nowrap text-[13px] font-bold leading-snug tracking-tight min-[430px]:text-[15px]">{label}</span>
+              <span className="block break-keep text-xs leading-snug text-[var(--dim)]">{sub2}</span>
+            </button>
+          ))}
+        </div>
       </section>
 
-      {/* 5) Playground */}
-      <button type="button" onClick={() => go("playground")}
-        className="card card-press flex w-full items-center gap-3 p-4 text-left">
-        <Shapes className="shrink-0 text-[#38bdf8]" aria-hidden />
-        <span className="min-w-0 flex-1">
-          <span className="block font-bold">Playground</span>
-          <span className="block text-sm text-[var(--dim)]">HTML · লজিক গেট · C</span>
-        </span>
-        <ChevronRight className="shrink-0" aria-hidden />
-      </button>
 
-      {d && weakest && weakestAcc !== null && weakestAcc < 70 && (
-        <button type="button"
-          onClick={() => open({ name: "set", title: `অধ্যায় ${bn(weakest.chapter)}: ${CHAPTERS[weakest.chapter - 1]?.name ?? ""}`, kind: "chapter", chapter: weakest.chapter })}
-          className="flex w-full items-center gap-3 rounded-2xl border border-[#ff5c7a]/50 bg-[#ff5c7a]/10 p-4 text-left">
-          <Target className="shrink-0 text-[#ff8fa5]" aria-hidden />
-          <span className="min-w-0 flex-1">
-            <span className="block font-bold">দুর্বল অধ্যায়: অধ্যায় {bn(weakest.chapter)} — {CHAPTERS[weakest.chapter - 1]?.name}</span>
-            <span className="block text-sm text-[var(--dim)]">সঠিক হার {bn(weakestAcc)}% · ঝালিয়ে নাও</span>
-          </span>
-          <ChevronRight className="shrink-0" aria-hidden />
-        </button>
+      {home.isPending && <LoadingSkeleton label="প্রশ্ন ব্যাংক লোড হচ্ছে…" />}
+      {home.isError && (
+        <p className="py-6 text-center">লোড করা যায়নি। <button type="button" className="font-bold text-[#a78bfa]" onClick={() => home.refetch()}>আবার চেষ্টা করো</button></p>
       )}
-
-      {/* Chapters */}
 
       {d && (
         <section>
-          <h2 className="mb-2.5 text-xl font-extrabold">অধ্যায়ভিত্তিক প্র্যাকটিস</h2>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {CHAPTERS.map((c) => {
-              const total = d.chapters.find((x) => x.chapter === c.n)?.total ?? 0;
-              const st = d.chapterStats.find((x) => x.chapter === c.n);
-              const attempted = st?.attempted ?? 0;
-              const unique = st?.uniqueAttempted ?? 0;
-              const pct = attempted > 0 ? Math.round(((st?.correct ?? 0) / attempted) * 100) : null;
-              const progressPct = total > 0 ? Math.min(100, Math.round((unique / total) * 100)) : 0;
-              const isWeak = weakest?.chapter === c.n && weakestAcc !== null && weakestAcc < 70;
-              const isStrong = pct !== null && attempted >= 8 && pct >= 80;
-              return (
-                <button key={c.n} type="button"
-                  onClick={() => open({ name: "set", title: `অধ্যায় ${bn(c.n)}: ${c.name}`, kind: "chapter", chapter: c.n })}
-                  className="card card-press p-4 text-left">
-                  <span className="flex items-start justify-between gap-2">
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <span className="inline-block rounded-full px-2.5 py-0.5 text-xs font-bold text-[#0b0e1a]" style={{ background: c.color }}>
-                        অধ্যায় {bn(c.n)}
-                      </span>
-                      {isWeak && <span className="rounded-full bg-[#ff5c7a]/20 px-2 py-0.5 text-xs font-bold text-[#ff8fa5]">দুর্বল</span>}
-                      {isStrong && <span className="rounded-full bg-[#2ee6a8]/20 px-2 py-0.5 text-xs font-bold text-[#2ee6a8]">ভালো হচ্ছে</span>}
-                    </span>
-                    <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full"
-                      style={{ background: `conic-gradient(${c.color} ${progressPct * 3.6}deg, var(--surface2) 0deg)` }}>
-                      <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--surface)] text-[12px] font-extrabold" style={{ color: c.color }}>
-                        {bn(progressPct)}%
-                      </span>
-                    </span>
-                  </span>
-                  <span className="mt-2 block font-semibold leading-snug">{c.name}</span>
-                  <span className="mt-1 block text-sm text-[var(--dim)]">
-                    {bn(total)}টি প্রশ্ন · প্র্যাকটিস {bn(unique)}/{bn(total)}
-                  </span>
-                  <span className="mt-2 block h-2 overflow-hidden rounded-full bg-[var(--surface2)]" role="progressbar"
-                    aria-valuenow={progressPct} aria-valuemin={0} aria-valuemax={100}
-                    aria-label={`অধ্যায় ${bn(c.n)} অগ্রগতি ${bn(progressPct)} শতাংশ`}>
-                    <span className="block h-full rounded-full transition-all" style={{ width: `${progressPct}%`, background: c.color }} />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <h2 className="mb-2.5 text-xl font-extrabold">{sub.name} অধ্যায়ভিত্তিক প্র্যাকটিস</h2>
+          {subjectId === "ict" ? (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {CHAPTERS.map((c) => chapterCard(
+                { paper: 0, chapter: c.n, name: c.name, total: d.chapters.find((x) => x.chapter === c.n)?.total ?? 0 },
+                c.color,
+              ))}
+            </div>
+          ) : (
+            <>
+              <div role="tablist" aria-label="পত্র বাছো" className="card mb-3 grid grid-cols-2 gap-1 p-1">
+                {([1, 2] as const).map((paper) => (
+                  <button key={paper} type="button" role="tab" aria-selected={hubPaper === paper}
+                    onClick={() => setHubPaper(paper)}
+                    aria-label={`${paperLabel(paper)} অধ্যায় দেখাও`}
+                    className={`rounded-2xl px-1 py-3 text-[16px] font-bold ${hubPaper === paper ? "btn-glow bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] text-white" : "text-[var(--dim)]"}`}>
+                    {paperLabel(paper)}
+                  </button>
+                ))}
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {d.chapters.filter((c) => c.paper === hubPaper).map((c, i) =>
+                  chapterCard(c, CHAPTER_COLORS[(i + (hubPaper - 1) * 3) % CHAPTER_COLORS.length] ?? sub.color))}
+              </div>
+            </>
+          )}
         </section>
       )}
 
-      {/* Syllabus completion */}
       {d && (
-        <section aria-label="সিলেবাস কতটুকু শেষ" className="card p-4">
+        <CollapsibleBar title={`${sub.name} সিলেবাস অগ্রগতি`} summary={`${bn(overallPct)}%`}>
           <div className="flex items-center gap-4">
             <div className="relative grid h-24 w-24 shrink-0 place-items-center" role="progressbar"
               aria-valuenow={overallPct} aria-valuemin={0} aria-valuemax={100}
@@ -1003,29 +1202,841 @@ function HomeView({ go, goExam, open, settings, updateSettings }: {
               <span className="display-num text-[26px] font-extrabold">{bn(overallPct)}%</span>
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-xl font-extrabold">সিলেবাস অগ্রগতি</h2>
-              <p className="mt-1 text-sm text-[var(--dim)]">
+              <p className="text-sm text-[var(--dim)]">
                 প্র্যাকটিস <b className="text-[var(--text)]">{bn(d.uniquePracticed)}/{bn(d.total)}</b>টি
+                {d.cqTotal > 0 && <> · {bn(d.cqTotal)} CQ</>}
               </p>
             </div>
           </div>
+        </CollapsibleBar>
+      )}
+    </div>
+  );
+}
+
+/* Bank browser for two-paper subjects: opened from the hub tiles.
+   MCQ | CQ toggle + paper tabs + search inside; the tile picks which
+   list (board years / colleges / chapters) shows first. */
+function SubjectBankView({ subjectId, mode: initialMode, back, open }: {
+  subjectId: string; mode: "year" | "college" | "chapter";
+  back: () => void; open: (v: View) => void;
+}) {
+  const sub = subjectOf(subjectId);
+  const [mode, setMode] = useState<"year" | "college" | "chapter">(initialMode);
+  const [tab, setTab] = useState<"mcq" | "cq">("mcq");
+  const [paper, setPaper] = useState<1 | 2>(1);
+  const [query, setQuery] = useState("");
+  const [openYear, setOpenYear] = useState<number | null>(null);
+  const idx = useQuery({ queryKey: ["bank-index", subjectId], queryFn: () => fetchBankIndex(subjectId) });
+  const cqIdx = useQuery({ queryKey: ["cq-index", subjectId], queryFn: () => fetchCqIndex(subjectId) });
+  const mcqPaper = idx.data?.papers.find((p) => p.paper === paper);
+  const cqPaper = cqIdx.data?.papers.find((p) => p.paper === paper);
+  const chapters = (idx.data?.chapters ?? []).filter((c) => c.paper === paper);
+  const cqChapterCount = (chapter: number) =>
+    (cqIdx.data?.chapters ?? []).find((c) => c.paper === paper && c.chapter === chapter)?.total ?? 0;
+  const cqUndetermined = cqChapterCount(0);
+  const collegeMcq = (idx.data?.colleges ?? [])
+    .map((c) => ({ source: c.source, years: c.sets.filter((x) => x.paper === paper) }))
+    .filter((c) => c.years.length > 0);
+  const cqCollegePaper = cqIdx.data?.collegePapers.find((p) => p.paper === paper);
+  const collegeCq = (() => {
+    const map = new Map<string, { year: number; total: number }[]>();
+    for (const y of cqCollegePaper?.years ?? []) {
+      for (const b of y.boards) {
+        const list = map.get(b.board) ?? [];
+        list.push({ year: y.year, total: b.total });
+        map.set(b.board, list);
+      }
+    }
+    return [...map.entries()].map(([source, years]) => ({ source, years }))
+      .sort((a, b) => b.years.reduce((n, y) => n + y.total, 0) - a.years.reduce((n, y) => n + y.total, 0));
+  })();
+  const title = mode === "year" ? "বোর্ড প্রশ্ন" : mode === "college" ? "কলেজভিত্তিক" : "অধ্যায়ভিত্তিক";
+
+  const yearSection = (
+    years: { year: number; total: number; boards: { source?: string; board?: string; total: number }[] }[],
+    onBoard: (year: number, board: string) => void,
+  ) => (
+    <div className="space-y-2">
+      {years.map((y, yi) => {
+        const expanded = openYear === y.year || (openYear === null && yi === 0);
+        return (
+          <section key={y.year} className="card overflow-hidden">
+            <button type="button" aria-expanded={expanded}
+              onClick={() => setOpenYear(expanded ? -1 : y.year)}
+              aria-label={`${bn(y.year)} সাল, ${bn(y.total)}টি প্রশ্ন`}
+              className="flex w-full items-center gap-2.5 px-4 py-3.5 text-left">
+              <CalendarDays size={18} className="shrink-0" style={{ color: sub.color }} aria-hidden />
+              <span className="text-lg font-bold">{bn(y.year)} সাল</span>
+              <span className="text-sm text-[var(--dim)]">{bn(y.total)}টি</span>
+              <ChevronDown size={18} aria-hidden className={`ml-auto shrink-0 text-[var(--dim)] transition-transform ${expanded ? "rotate-180" : ""}`} />
+            </button>
+            {expanded && (
+              <div className="grid gap-2 px-3 pb-3 sm:grid-cols-2">
+                {y.boards.map((b) => {
+                  const name = b.source ?? b.board ?? "";
+                  return (
+                    <button key={name} type="button" onClick={() => onBoard(y.year, name)}
+                      className="flex items-center gap-2 rounded-xl bg-[var(--surface2)] px-3.5 py-3 text-left font-semibold leading-snug">
+                      <span className="min-w-0 flex-1">{name}</span>
+                      <span className="shrink-0 rounded-full bg-[var(--bg)] px-2 py-0.5 text-xs text-[var(--dim)]">{bn(b.total)}টি</span>
+                      <ChevronRight size={16} className="shrink-0 text-[var(--dim)]" aria-hidden />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+
+  const collegeSection = (
+    colleges: { source: string; years: { year: number; total: number }[] }[],
+    onPick: (source: string, year: number, total: number) => void,
+  ) => (
+    <div className="grid gap-2 sm:grid-cols-2">
+      {colleges.map((c) => (
+        <div key={c.source} className="card p-4">
+          <div className="flex items-center gap-2.5">
+            <GraduationCap className="shrink-0 text-[#34d399]" aria-hidden />
+            <span className="min-w-0 flex-1 font-semibold leading-snug">{c.source}</span>
+            <span className="rounded-full bg-[var(--surface2)] px-2 py-0.5 text-xs text-[var(--dim)]">
+              {bn(c.years.reduce((n, y) => n + y.total, 0))}টি
+            </span>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {c.years.map((y) => (
+              <button key={y.year} type="button" onClick={() => onPick(c.source, y.year, y.total)}
+                aria-label={`${c.source} ${bn(y.year)} সালের ${paperLabel(paper)} ${tab === "mcq" ? "MCQ" : "CQ"}, ${bn(y.total)}টি`}
+                className="card-press rounded-full bg-[#34d399]/15 px-3.5 py-2 text-sm font-bold text-[#34d399]">
+                {bn(y.year)} · {bn(y.total)}টি
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="stagger space-y-4">
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={back} aria-label="পেছনে যাও" className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
+          <ChevronLeft aria-hidden />
+        </button>
+        <h1 className="min-w-0 flex-1 truncate text-xl font-extrabold">{sub.name} · {title}</h1>
+      </div>
+
+      <div role="tablist" aria-label="প্রশ্ন ব্যাংকের ভাগ" className="card grid grid-cols-3 gap-1 p-1">
+        {([["year", "বোর্ড প্রশ্ন"], ["college", "কলেজভিত্তিক"], ["chapter", "অধ্যায়ভিত্তিক"]] as const).map(([m, label]) => (
+          <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
+            aria-label={`${sub.name} ${label} দেখাও`}
+            className={`rounded-2xl px-1 py-2.5 text-[15px] font-bold leading-tight ${mode === m ? "btn-glow bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] text-white" : "text-[var(--dim)]"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!query.trim()) return;
+          if (tab === "mcq") open({ name: "set", title: `${sub.name} — খোঁজা: ${query.trim()}`, kind: "search", subject: subjectId, query: query.trim() });
+          else open({ name: "cq", title: `${sub.name} CQ — খোঁজা: ${query.trim()}`, subject: subjectId, query: query.trim() });
+        }}
+        className="flex gap-2">
+        <label className="sr-only" htmlFor="sbank-search">{sub.name} প্রশ্ন খোঁজো</label>
+        <div className="relative flex-1">
+          <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--dim)]" aria-hidden />
+          <input id="sbank-search" value={query} onChange={(e) => setQuery(e.target.value)}
+            placeholder={`${sub.name} প্রশ্ন খোঁজো…`}
+            className="field w-full rounded-2xl py-3 pl-10 pr-3 outline-none" />
+        </div>
+        <button type="submit" className="btn-glow rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] px-4 font-bold text-white">খোঁজো</button>
+      </form>
+
+      <div role="tablist" aria-label="প্রশ্নের ধরন" className="card grid grid-cols-2 gap-1 p-1">
+        {([["mcq", "MCQ"], ["cq", "CQ"]] as const).map(([m, label]) => (
+          <button key={m} type="button" role="tab" aria-selected={tab === m} onClick={() => setTab(m)}
+            aria-label={`${label} দেখাও`}
+            className={`rounded-2xl px-1 py-3 text-[16px] font-bold ${tab === m ? "btn-glow bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] text-white" : "text-[var(--dim)]"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div role="tablist" aria-label="পত্র বাছো" className="card grid grid-cols-2 gap-1 p-1">
+        {([1, 2] as const).map((p) => (
+          <button key={p} type="button" role="tab" aria-selected={paper === p}
+            onClick={() => { setPaper(p); setOpenYear(null); }}
+            className={`rounded-2xl px-1 py-3 text-[16px] font-bold ${paper === p ? "btn-glow bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] text-white" : "text-[var(--dim)]"}`}>
+            {paperLabel(p)}
+          </button>
+        ))}
+      </div>
+
+      {(idx.isPending || cqIdx.isPending) && <LoadingSkeleton label="প্রশ্ন ব্যাংক লোড হচ্ছে…" />}
+      {(idx.isError && tab === "mcq") && (
+        <p className="py-6 text-center">লোড করা যায়নি। <button type="button" className="font-bold text-[#a78bfa]" onClick={() => idx.refetch()}>আবার চেষ্টা করো</button></p>
+      )}
+
+      {tab === "mcq" && idx.data && mode === "year" && (
+        <section aria-label={`${paperLabel(paper)} সালভিত্তিক বোর্ড প্রশ্ন`}>
+          {mcqPaper
+            ? yearSection(mcqPaper.years, (year, board) =>
+                open({ name: "set", title: `${sub.name} ${paperLabel(paper)} · ${board} ${bn(year)}`, kind: "board", subject: subjectId, source: board, year, paper }))
+            : <div className="card p-5 text-center text-[var(--dim)]">এই পত্রের প্রশ্ন নেই।</div>}
+        </section>
+      )}
+      {tab === "mcq" && idx.data && mode === "college" && (
+        <section aria-label={`${paperLabel(paper)} গুরুত্বপূর্ণ কলেজের MCQ`}>
+          {collegeMcq.length > 0
+            ? collegeSection(collegeMcq, (source, year) =>
+                open({ name: "set", title: `${sub.name} ${paperLabel(paper)} · ${source} ${bn(year)}`, kind: "college", subject: subjectId, source, paper, year }))
+            : <div className="card p-5 text-center text-[var(--dim)]">এই পত্রের কলেজ প্রশ্ন নেই।</div>}
+        </section>
+      )}
+      {idx.data && mode === "chapter" && (
+        <section aria-label={`${paperLabel(paper)} অধ্যায়ভিত্তিক ${tab === "mcq" ? "MCQ" : "CQ"}`}>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {chapters.map((c, i) => (
+              <button key={`${c.paper}:${c.chapter}`} type="button"
+                onClick={() => tab === "mcq"
+                  ? open({ name: "set", title: `${sub.name} ${paperLabel(paper)} · অধ্যায় ${bn(c.chapter)}: ${c.name}`, kind: "chapter", subject: subjectId, chapter: c.chapter, paper, chapterName: c.name })
+                  : open({ name: "cq", title: `${sub.name} CQ ${paperLabel(paper)} · অধ্যায় ${bn(c.chapter)}: ${c.name}`, subject: subjectId, paper, chapter: c.chapter })}
+                aria-label={`অধ্যায় ${bn(c.chapter)} ${c.name}, ${bn(c.total)} MCQ, ${bn(cqChapterCount(c.chapter))} CQ`}
+                className="card card-press p-4 text-left">
+                <span className="inline-block rounded-full px-2.5 py-0.5 text-xs font-bold text-[#0b0e1a]"
+                  style={{ background: CHAPTER_COLORS[i % CHAPTER_COLORS.length] }}>
+                  অধ্যায় {bn(c.chapter)}
+                </span>
+                <span className="mt-2 block font-semibold leading-snug">{bn(c.name)}</span>
+                <span className="mt-1 block text-sm text-[var(--dim)]">
+                  {bn(c.total)} MCQ · {bn(cqChapterCount(c.chapter))} CQ
+                </span>
+              </button>
+            ))}
+            {tab === "cq" && cqUndetermined > 0 && (
+              <button type="button"
+                onClick={() => open({ name: "cq", title: `${sub.name} CQ ${paperLabel(paper)} · অধ্যায় অনির্ধারিত`, subject: subjectId, paper, chapter: 0 })}
+                aria-label={`অধ্যায় অনির্ধারিত CQ, ${bn(cqUndetermined)}টি`}
+                className="card card-press p-4 text-left">
+                <span className="inline-block rounded-full bg-[var(--surface2)] px-2.5 py-0.5 text-xs font-bold text-[var(--dim)]">
+                  অধ্যায় অনির্ধারিত
+                </span>
+                <span className="mt-2 block font-semibold leading-snug">অন্যান্য CQ</span>
+                <span className="mt-1 block text-sm text-[var(--dim)]">{bn(cqUndetermined)} CQ</span>
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {tab === "cq" && cqIdx.data && mode === "year" && (
+        <section aria-label={`${paperLabel(paper)} সালভিত্তিক বোর্ড CQ`}>
+          {cqPaper
+            ? yearSection(cqPaper.years.map((y) => ({ ...y, boards: y.boards })), (year, board) =>
+                open({ name: "cq", title: `${sub.name} CQ ${paperLabel(paper)} · ${board} ${bn(year)}`, subject: subjectId, kind: "board", paper, year, board }))
+            : <div className="card p-5 text-center text-[var(--dim)]">এই পত্রের CQ নেই।</div>}
+        </section>
+      )}
+      {tab === "cq" && cqIdx.data && mode === "college" && (
+        <section aria-label={`${paperLabel(paper)} গুরুত্বপূর্ণ কলেজের CQ`}>
+          {collegeCq.length > 0
+            ? collegeSection(collegeCq, (source, year) =>
+                open({ name: "cq", title: `${sub.name} CQ ${paperLabel(paper)} · ${source} ${bn(year)}`, subject: subjectId, kind: "college", paper, year, board: source }))
+            : <div className="card p-5 text-center text-[var(--dim)]">এই পত্রের কলেজ CQ নেই।</div>}
         </section>
       )}
     </div>
   );
 }
 
+/* Subject picker for বারবার আসা / দাগানো বই: subject is chosen inside
+   (never on Home). Mock/Quick go straight to the Exam tab instead. */
+const PICK_TITLES: Record<string, string> = {
+  important: "বারবার আসা প্রশ্ন", book: "দাগানো বই",
+};
+function PickView({ action, back, open }: {
+  action: "important" | "book";
+  back: () => void; open: (v: View) => void;
+}) {
+  const stats = useQuery({ queryKey: ["subject-stats"], queryFn: fetchSubjectStats });
+  const byId = new Map((stats.data?.subjects ?? []).map((x) => [x.id, x]));
+  const title = PICK_TITLES[action] ?? "";
+  const choose = (id: string) => {
+    const sub = subjectOf(id);
+    if (action === "important") open({ name: "set", title: `${sub.name} — বারবার আসা প্রশ্ন`, kind: "important", subject: id });
+    else if (id === "ict") open({ name: "book" });
+  };
+  return (
+    <div className="stagger flex min-h-[calc(100dvh-9.5rem)] flex-col gap-4">
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={back} aria-label="পেছনে যাও"
+          className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
+          <ChevronLeft aria-hidden />
+        </button>
+        <h1 className="min-w-0 flex-1 truncate text-xl font-extrabold">{title}</h1>
+      </div>
+      <section aria-label="বিষয় বাছো" className="grid gap-2.5">
+        {(action === "book" ? SUBJECTS.filter((x) => x.id === "ict") : SUBJECTS).map((sub) => {
+          const st = byId.get(sub.id);
+          const soon = false;
+          return (
+            <button key={sub.id} type="button" disabled={soon} onClick={() => choose(sub.id)}
+              aria-label={soon ? `${sub.fullName} দাগানো বই — শীঘ্রই আসছে` : `${sub.fullName} — ${title}`}
+              className={`card-press hero-card flex items-center gap-3.5 rounded-3xl bg-gradient-to-br ${sub.grad} p-5 text-left text-white ring-1 ${sub.ring} ${soon ? "opacity-50" : ""}`}>
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10">
+                <sub.icon size={24} style={{ color: sub.color }} aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg font-extrabold leading-snug">{sub.name}</span>
+                <span className="block text-[13px] text-[#c9cdf5]">
+                  {action === "book" ? `${bn(BOOK_PAGES.length)} পৃষ্ঠা` : st ? `${bn(st.important)}টি বারবার আসা প্রশ্ন` : sub.fullName}
+                </span>
+              </span>
+              {!soon && <ChevronRight className="shrink-0" aria-hidden />}
+            </button>
+          );
+        })}
+      </section>
+    </div>
+  );
+}
+
+function SubjectCards({ open }: { open: (v: View) => void }) {
+  const stats = useQuery({ queryKey: ["subject-stats"], queryFn: fetchSubjectStats });
+  const byId = new Map((stats.data?.subjects ?? []).map((x) => [x.id, x]));
+  return (
+    <section aria-label="বিষয়সমূহ">
+      <h2 className="mb-2.5 flex items-center gap-2.5 text-xl font-extrabold">
+        <span className="icon-tile h-9 w-9"><BookOpen size={18} className="text-[#38bdf8]" aria-hidden /></span> বিষয়সমূহ
+      </h2>
+      <div className="grid grid-cols-2 gap-2.5">
+        {SUBJECTS.map((sub, i) => {
+          const st = byId.get(sub.id);
+          return (
+            <button key={sub.id} type="button"
+              onClick={() => open({ name: "subject", subject: sub.id })}
+              aria-label={`${sub.fullName}${st ? ` — ${bn(st.mcq)}টি MCQ${st.cq ? `, ${bn(st.cq)}টি CQ` : ""}` : ""}`}
+              className={`card-press hero-card rounded-3xl bg-gradient-to-br ${sub.grad} p-5 text-left text-white ring-1 ${sub.ring} ${i === SUBJECTS.length - 1 ? "col-span-2" : ""}`}>
+              <span className="mb-2.5 grid h-11 w-11 place-items-center rounded-2xl bg-white/10">
+                <sub.icon size={22} style={{ color: sub.color }} aria-hidden />
+              </span>
+              <span className="block text-lg font-extrabold leading-snug">{sub.name}</span>
+              <span className="mt-1 block text-[13px] leading-snug text-[#c9cdf5]">
+                {st
+                  ? `${bn(st.mcq)} MCQ${st.cq ? ` · ${bn(st.cq)} CQ` : ""}${st.college ? ` · কলেজ ${bn(st.college + st.collegeCq)}` : ""}`
+                  : "লোড হচ্ছে…"}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+type CqIndex = Awaited<ReturnType<typeof api.getCqIndex>>;
+type CqQuestion = Awaited<ReturnType<typeof api.getCqQuestions>>["questions"][number];
+
+async function fetchCqIndex(subject: string): Promise<CqIndex> {
+  try {
+    const data = await api.getCqIndex({ subject });
+    void idbSet(`cq-index-${subject}`, data);
+    return data;
+  } catch (e) {
+    const cached = await idbGet<CqIndex>(`cq-index-${subject}`);
+    if (cached) return cached;
+    throw e;
+  }
+}
+
+type CqViewT = Extract<View, { name: "cq" }>;
+async function fetchCq(view: CqViewT, limit: number): Promise<{ questions: CqQuestion[]; total: number }> {
+  const key = `cq3-${view.subject}-${view.kind ?? "all"}-${view.paper ?? 0}-${view.year ?? 0}-${view.board ?? ""}-${view.query ?? ""}-${view.chapter ?? ""}`;
+  try {
+    const r = await api.getCqQuestions({
+      subject: view.subject, kind: view.kind, paper: view.paper, year: view.year,
+      board: view.board, query: view.query, chapter: view.chapter, limit, offset: 0,
+    });
+    void idbSet(key, r);
+    return r;
+  } catch (e) {
+    const cached = await idbGet<{ questions: CqQuestion[]; total: number }>(key);
+    if (cached) return { questions: cached.questions.slice(0, limit), total: cached.total };
+    const bank = await idbGet<CqQuestion[]>("cq-bank");
+    if (bank) {
+      const rows = bank.filter((q) =>
+        q.subject === view.subject &&
+        (!view.kind || q.kind === view.kind) &&
+        (!view.paper || q.paper === view.paper) &&
+        (!view.year || q.year === view.year) &&
+        (!view.board || q.board === view.board) &&
+        (view.chapter === undefined || (q as { chapter?: number }).chapter === view.chapter) &&
+        (!view.query || q.stimulus.includes(view.query) || q.board.includes(view.query)));
+      return { questions: rows.slice(0, limit), total: rows.length };
+    }
+    throw e;
+  }
+}
+
+/* CQ model answer standard format: ক = 1 প্যারাগ্রাফ, খ = 2, গ = 3,
+   ঘ = 4। Content unchanged — sentences are only regrouped evenly. */
+const CQ_PARAGRAPHS: Record<string, number> = { "ক": 1, "খ": 2, "গ": 3, "ঘ": 4 };
+function cqParagraphs(text: string, key: string): string[] {
+  const target = CQ_PARAGRAPHS[key] ?? 1;
+  const clean = text.replace(/\s*\n\s*/g, " ").trim();
+  if (target <= 1 || !clean) return clean ? [clean] : [];
+  const sentences = clean.match(/[^।!?]+[।!?]+["'”)]?\s*|[^।!?]+$/g)?.map((x) => x.trim()).filter(Boolean) ?? [clean];
+  // Fewer sentences than the standard paragraph count: split the
+  // longest sentence at a clause mark (, ; :) until the count fits.
+  while (sentences.length < target) {
+    let best = -1, bestAt = -1;
+    sentences.forEach((sent, i) => {
+      const marks = [...sent.matchAll(/[,;:—]\s+/g)];
+      const mid = marks[Math.floor(marks.length / 2)];
+      if (mid && sent.length > (sentences[best]?.length ?? 0)) { best = i; bestAt = (mid.index ?? 0) + mid[0].length; }
+    });
+    if (best < 0 || bestAt <= 0) {
+      // No clause mark left: split the longest unit at its middle word
+      // boundary so the standard paragraph count always holds.
+      let li = 0;
+      sentences.forEach((sent, i) => { if (sent.length > (sentences[li]?.length ?? 0)) li = i; });
+      const sent = sentences[li] ?? "";
+      const words = sent.split(" ");
+      if (words.length < 2) break;
+      const half = Math.ceil(words.length / 2);
+      sentences.splice(li, 1, words.slice(0, half).join(" "), words.slice(half).join(" "));
+      continue;
+    }
+    const sent = sentences[best] ?? "";
+    sentences.splice(best, 1, sent.slice(0, bestAt).trim(), sent.slice(bestAt).trim());
+  }
+  if (sentences.length <= target) return sentences;
+  const totalLen = sentences.reduce((a, x) => a + x.length, 0);
+  const paras: string[] = [];
+  let cur: string[] = [], curLen = 0;
+  sentences.forEach((sent, i) => {
+    cur.push(sent); curLen += sent.length;
+    const remaining = sentences.length - i - 1;
+    const groupsLeft = target - paras.length - 1;
+    if (groupsLeft > 0 && remaining >= groupsLeft && curLen >= totalLen / target) {
+      paras.push(cur.join(" ")); cur = []; curLen = 0;
+    }
+  });
+  if (cur.length) paras.push(cur.join(" "));
+  return paras;
+}
+
+function CqCard({ q, index }: { q: CqQuestion; index: number }) {
+  const [showAnswer, setShowAnswer] = useState(false);
+  const sub = subjectOf(q.subject);
+  const marks: Record<string, string> = { "ক": "1", "খ": "2", "গ": "3", "ঘ": "4" };
+  return (
+    <article className="card p-4">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <span className="rounded-full px-2 py-0.5 font-bold text-[#0b0e1a]" style={{ background: sub.color }}>
+          {paperLabel(q.paper)} · CQ {bn(q.qno)}
+        </span>
+        <span className="rounded-full bg-[var(--surface2)] px-2 py-0.5 font-semibold text-[var(--dim)]">
+          {q.board} {bn(q.year)}
+        </span>
+        {q.doubtful && <span className="rounded-full bg-[#ff5c7a]/15 px-2 py-0.5 font-bold text-[#ff8fa5]">সন্দেহজনক</span>}
+      </div>
+      <h3 className="mt-2.5 text-[17px] font-bold">প্রশ্ন {bn(index + 1)}</h3>
+      {q.stimulus && (
+        <p className="mt-1.5 whitespace-pre-line leading-relaxed text-[var(--dim)]">{q.stimulus}</p>
+      )}
+      <QuestionImages images={q.images} />
+      <div className="mt-3 space-y-2">
+        {q.subparts.map((part) => (
+          <p key={part.key} className="rounded-2xl bg-[var(--surface2)] px-3.5 py-3 leading-relaxed">
+            <b>{part.key}.</b> {part.text}
+            <span className="float-right text-sm font-bold text-[var(--dim)]">{marks[part.key] ?? ""}</span>
+          </p>
+        ))}
+      </div>
+      {!showAnswer ? (
+        <button type="button" onClick={() => setShowAnswer(true)} aria-expanded={false}
+          className="btn-glow mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#0ea5a4] px-4 py-3 font-bold text-white">
+          <Eye size={18} aria-hidden /> মডেল উত্তর
+        </button>
+      ) : (
+        <div className="mt-3 rounded-2xl border border-[#2ee6a8]/30 bg-[#2ee6a8]/5 p-3.5">
+          <p className="font-bold text-[#2ee6a8]">মডেল উত্তর</p>
+          <div className="mt-2.5 space-y-3.5">
+            {(q.modelAnswer ?? []).map((part) => (
+              <div key={part.key}>
+                <p className="flex items-center gap-2 font-bold">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#2ee6a8]/15 text-sm text-[#2ee6a8]">{part.key}</span>
+                  <span className="text-sm text-[var(--dim)]">{marks[part.key] ?? ""} নম্বর</span>
+                </p>
+                {cqParagraphs(part.text, part.key).map((para, i) => (
+                  <p key={i} className="mt-1.5 leading-relaxed">{para}</p>
+                ))}
+              </div>
+            ))}
+          </div>
+          <button type="button" onClick={() => setShowAnswer(false)} aria-expanded={true}
+            className="mt-3 text-sm font-bold text-[var(--dim)]">উত্তর লুকাও</button>
+        </div>
+      )}
+    </article>
+  );
+}
+
+function CqSetView({ view, back, open }: { view: CqViewT; back: () => void; open: (v: View) => void }) {
+  const [limit, setLimit] = useState(20);
+  const q = useQuery({
+    queryKey: ["cq", view.subject, view.kind, view.paper, view.year, view.board, view.query, view.chapter, limit],
+    queryFn: () => fetchCq(view, limit),
+  });
+  const questions = q.data?.questions ?? [];
+  const total = q.data?.total ?? 0;
+  return (
+    <div className="space-y-4">
+      <div className="flex items-start gap-2">
+        <button type="button" onClick={back} aria-label="পেছনে যাও" className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
+          <ChevronLeft aria-hidden />
+        </button>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl font-bold leading-snug">{view.title}</h1>
+          <p className="text-sm text-[var(--dim)]">{q.isPending ? "লোড হচ্ছে…" : `${bn(total)}টি CQ`}</p>
+        </div>
+      </div>
+      {view.chapter !== undefined && view.chapter > 0 && (
+        <div role="tablist" aria-label="MCQ নাকি CQ" className="card grid grid-cols-2 gap-1 p-1">
+          <button type="button" role="tab" aria-selected={false}
+            onClick={() => open({ name: "set", title: view.title.replace(/ — CQ$/, ""), kind: "chapter", subject: view.subject, chapter: view.chapter, paper: view.paper })}
+            aria-label="এই অধ্যায়ের MCQ দেখাও"
+            className="rounded-2xl px-1 py-3 text-[16px] font-bold text-[var(--dim)]">
+            MCQ
+          </button>
+          <button type="button" role="tab" aria-selected
+            className="btn-glow rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] px-1 py-3 text-[16px] font-bold text-white">
+            CQ
+          </button>
+        </div>
+      )}
+      {q.isPending && <LoadingSkeleton label="CQ লোড হচ্ছে…" />}
+      {q.isError && <p className="py-8 text-center">CQ লোড করা যায়নি। <button type="button" className="font-bold text-[#a78bfa]" onClick={() => q.refetch()}>আবার চেষ্টা করো</button></p>}
+      {!q.isPending && questions.length === 0 && (
+        <div className="card p-6 text-center text-[var(--dim)]">কোনো CQ নেই।</div>
+      )}
+      <div className="space-y-3">
+        {questions.map((question, i) => (
+          <CqCard key={question.id} q={question} index={i} />
+        ))}
+      </div>
+      {total > questions.length && (
+        <button type="button" onClick={() => setLimit((l) => l + 20)}
+          className="card card-press w-full py-3.5 font-bold">
+          আরো CQ দেখাও ({bn(questions.length)}/{bn(total)})
+        </button>
+      )}
+    </div>
+  );
+}
+
+/* প্রশ্নের ধরন: one line — ALL | Board | College | বই. */
+type QuestionType = "all" | "board" | "college" | "analysis";
+function QuestionTypeSelect({ scope, setScope, subject }: {
+  scope: QuestionType; setScope: (s: QuestionType) => void; subject?: string | null;
+}) {
+  const options = [
+    ["all", "ALL", Shuffle, "#a78bfa"],
+    ["board", "Board", CalendarDays, "#38bdf8"],
+    ["college", "College", GraduationCap, "#34d399"],
+    ["analysis", subject === "ict" || !subject ? "বই" : "গুরুত্বপূর্ণ", Sparkles, "#ffb020"],
+  ] as const;
+  return (
+    <section aria-label="প্রশ্নের ধরন" className="card px-4 py-4">
+      <p className="mb-2.5 flex items-center gap-1.5 text-sm font-bold text-[var(--dim)]">
+        <Library size={15} className="shrink-0 text-[var(--dim)]" aria-hidden /> প্রশ্নের ধরন
+      </p>
+      <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="প্রশ্নের ধরন বাছো">
+        {options.map(([value, label, Icon, color]) => {
+          const active = scope === value;
+          return (
+            <button key={value} type="button" aria-pressed={active} onClick={() => setScope(value)}
+              aria-label={`প্রশ্নের ধরন: ${label === "বই" ? "বই থেকে বিশ্লেষণ" : label}${active ? " (বাছা হয়েছে)" : ""}`}
+              className={`flex items-center justify-center gap-1 rounded-full border px-1 py-2.5 text-[13px] font-bold leading-none transition-all ${active ? "border-transparent bg-[#3d3a63] text-white/90" : "border-[var(--card-border)] bg-[var(--surface2)]/50 text-[var(--dim)]"}`}>
+              <Icon size={13} aria-hidden className="shrink-0" style={{ color: active ? "#ffffff" : color }} />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function TestSetup({ subject, setSubject, mode, open }: {
+  subject: string | null; setSubject: (id: string) => void;
+  mode: "mock" | "quick"; open: (v: View) => void;
+}) {
+  const sub = subject === "all" ? ALL_SUBJECT : subject ? subjectOf(subject) : null;
+  const quick = mode === "quick";
+  const [subjectOpen, setSubjectOpen] = useState(false);
+  const [needSubject, setNeedSubject] = useState(false);
+  const [paper, setPaper] = useState<1 | 2>(1);
+  const [selChapters, setSelChapters] = useState<number[]>([]);
+  const [scope, setScope] = useState<QuestionType>("all");
+  const [count, setCount] = useState(quick ? 20 : 30);
+  const [minutes, setMinutes] = useState(30);
+  const idx = useQuery({
+    queryKey: ["bank-index", subject],
+    queryFn: () => fetchBankIndex(subject ?? "ict"),
+    enabled: !!sub?.papers,
+  });
+  const chapterList = sub?.papers
+    ? (idx.data?.chapters ?? []).filter((c) => c.paper === paper)
+        .map((c, i) => ({ n: c.chapter, name: bn(c.name), color: CHAPTER_COLORS[i % CHAPTER_COLORS.length] ?? "#38bdf8" }))
+    : CHAPTERS;
+  const countValid = Number.isInteger(count) && count >= 1 && count <= 200;
+  const minutesValid = quick || (Number.isInteger(minutes) && minutes >= 1 && minutes <= 600);
+  const typeLabel = scope === "board" ? "Board" : scope === "college" ? "College" : scope === "analysis" ? (subject === "ict" ? "বই" : "গুরুত্বপূর্ণ") : "ALL";
+  const chapterLabel = selChapters.length === 0
+    ? (sub?.papers ? `${paperLabel(paper)}ের সব অধ্যায়` : "সব অধ্যায় (পুরো বই)")
+    : chapterSummary(selChapters, chapterList.length);
+  const scopeLabel = sub
+    ? `${sub.name}${sub.papers ? ` · ${paperLabel(paper)}` : ""}${subject === "all" ? "" : ` · ${chapterLabel}`} · ${typeLabel}`
+    : "";
+  const pickSubject = (id: string) => {
+    setSubject(id); setSubjectOpen(false); setNeedSubject(false); setPaper(1); setSelChapters([]);
+  };
+  return (
+    <div className="flex flex-1 flex-col gap-3">
+      <div className="flex flex-1 flex-col justify-center gap-3.5">
+        {/* 1) বিষয় সিলেক্ট করো */}
+        <section aria-label="বিষয় বাছো" className="card overflow-hidden ring-1 ring-[#7c5cff]/45">
+          <button type="button" onClick={() => setSubjectOpen((o) => !o)} aria-expanded={subjectOpen}
+            aria-label={sub ? `বিষয় সিলেক্ট করো — এখন ${sub.fullName}` : "বিষয় সিলেক্ট করো — কোনো বিষয় বাছা হয়নি"}
+            className={`flex w-full items-center gap-3 bg-gradient-to-br ${sub ? sub.grad : "from-[#2b2360] via-[#1c2450] to-[#0d3350]"} px-4 py-5 text-left text-white`}>
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl" style={{ background: sub ? sub.color : "rgba(255,255,255,0.12)", color: sub ? "#0b0e1a" : "#c9cdf5" }}>
+              {sub ? <sub.icon size={24} aria-hidden /> : <BookOpen size={24} aria-hidden />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg font-extrabold leading-snug">বিষয় সিলেক্ট করো</span>
+              <span className="block truncate text-sm font-semibold text-[#c9cdf5]">{sub ? sub.fullName : "কোনো বিষয় বাছা হয়নি"}</span>
+            </span>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10">
+              <ChevronDown size={19} aria-hidden className={`transition-transform ${subjectOpen ? "rotate-180" : ""}`} />
+            </span>
+          </button>
+          {subjectOpen && (
+            <div className="flex flex-col gap-1.5 border-t border-[var(--card-border)] px-2 py-2">
+              {[ALL_SUBJECT, ...SUBJECTS].map((x) => {
+                const active = x.id === subject;
+                return (
+                  <button key={x.id} type="button" onClick={() => pickSubject(x.id)} aria-pressed={active}
+                    aria-label={`বিষয়: ${x.fullName}${active ? " (বাছা হয়েছে)" : ""}`}
+                    className={`flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors ${active ? "bg-[#7c5cff]/10 ring-1 ring-[#7c5cff]/35" : "bg-[var(--surface2)]/50"}`}>
+                    <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={{ background: x.color, color: "#0b0e1a" }}>
+                      <x.icon size={18} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-extrabold leading-snug" style={{ color: x.color }}>{x.name}</span>
+                      <span className="block truncate text-[13px] leading-snug text-[var(--dim)]">{x.fullName}</span>
+                    </span>
+                    <span aria-hidden className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 transition-colors ${active ? "border-transparent bg-gradient-to-br from-[#6650d8] to-[#4f6fd8] text-white" : "border-[var(--border)] bg-[var(--surface2)] text-transparent"}`}>
+                      <Check size={17} strokeWidth={3} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+        {needSubject && !sub && (
+          <p role="alert" className="-mt-1 px-1 text-sm font-bold text-[#ff8fa5]">আগে বিষয় সিলেক্ট করো</p>
+        )}
+
+        {/* 2) 1ম পত্র / 2য় পত্র */}
+        {sub?.papers && (
+          <section aria-label="কোন পত্র" className="card px-4 py-3">
+            <p className="mb-2 flex items-center gap-1.5 text-[13px] font-bold">
+              <BookOpen size={14} className="shrink-0" style={{ color: sub.color }} aria-hidden /> কোন পত্র
+            </p>
+            <div role="tablist" aria-label="পত্র বাছো" className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--surface2)]/60 p-1">
+            {([1, 2] as const).map((pp) => (
+              <button key={pp} type="button" role="tab" aria-selected={paper === pp}
+                onClick={() => { setPaper(pp); setSelChapters([]); }}
+                aria-label={`${paperLabel(pp)} বাছো`}
+                className={`rounded-xl px-1 py-2 text-[15px] font-bold ${paper === pp ? "bg-gradient-to-br from-[#6d55e8] to-[#4f6fd8] text-white" : "text-[var(--dim)]"}`}>
+                {paperLabel(pp)}
+              </button>
+            ))}
+            </div>
+          </section>
+        )}
+
+        {/* 3) অধ্যায় সিলেক্ট (এক বিষয়ে; সব বিষয়ে নয়) */}
+        {sub && subject !== "all" && (
+          <ChapterMultiSelect prominent chapters={chapterList} selected={selChapters}
+            allLabel={sub.papers ? `${paperLabel(paper)}ের সব অধ্যায়` : undefined}
+            setSelected={setSelChapters} />
+        )}
+
+        {/* 4) প্রশ্নের ধরন */}
+        <QuestionTypeSelect scope={scope} setScope={setScope} subject={subject} />
+
+        {/* 5) কতটি প্রশ্ন */}
+        <CountSelect quick={quick} count={count} setCount={setCount}
+          minutes={minutes} setMinutes={setMinutes} />
+        {!countValid && <p className="px-1 text-sm font-semibold text-[#ff8fa5]">প্রশ্নের সংখ্যা 1 থেকে 200-এর মধ্যে লেখো।</p>}
+        {!minutesValid && <p className="px-1 text-sm font-semibold text-[#ff8fa5]">সময় অন্তত 1 মিনিট লেখো।</p>}
+      </div>
+
+      {/* 6) শুরু */}
+      <button type="button" disabled={!countValid || !minutesValid}
+        onClick={() => {
+          if (!sub || !subject) { setNeedSubject(true); setSubjectOpen(true); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+          open({
+          name: "exam",
+          title: `${sub.name} ${quick ? "কুইক টেস্ট" : "Mock Test"}`,
+          scopeLabel,
+          minutes: quick ? count : minutes,
+          mode: quick ? "quick" : "exam",
+          fetchArgs: {
+            subject,
+            scope,
+            paper: sub.papers ? paper : undefined,
+            chapters: selChapters.length > 0 && selChapters.length < chapterList.length
+              ? selChapters : undefined,
+            count,
+          },
+          });
+        }}
+        className={`sticky bottom-24 z-10 mt-auto flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-lg font-bold text-white disabled:opacity-40 ${quick ? "btn-glow-teal bg-gradient-to-r from-[#0d9488] to-[#14b8a6]" : "btn-glow bg-gradient-to-r from-[#7c5cff] to-[#38bdf8]"}`}>
+        <Play size={20} aria-hidden /> {quick ? "কুইক টেস্ট শুরু করো" : "Mock Test শুরু করো"}
+      </button>
+    </div>
+  );
+}
+
+/* কতটি প্রশ্ন: preset chips + custom typed count; mock time auto
+   (1 minute per question) with a quiet বদলাও. */
+function CountSelect({ quick, count, setCount, minutes, setMinutes }: {
+  quick: boolean; count: number; setCount: (n: number) => void;
+  minutes: number; setMinutes: (n: number) => void;
+}) {
+  const [customTime, setCustomTime] = useState(false);
+  const [editingTime, setEditingTime] = useState(false);
+  const applyCount = (n: number) => {
+    setCount(n);
+    if (!customTime && Number.isFinite(n)) setMinutes(n);
+  };
+  const presets = [10, 20, 30, 50];
+  return (
+    <section aria-label="কতটি প্রশ্ন" className="card px-4 py-4">
+      <p className="mb-3 flex items-center gap-1.5 text-sm font-bold text-[var(--dim)]">
+        <Target size={15} className="shrink-0 text-[var(--dim)]" aria-hidden /> কতটি প্রশ্ন
+      </p>
+      <div className="grid grid-cols-4 gap-2" role="group" aria-label="প্রশ্নের সংখ্যা বাছো">
+        {presets.map((n) => {
+          const active = count === n;
+          return (
+            <button key={n} type="button" aria-pressed={active} onClick={() => applyCount(n)}
+              aria-label={`${bn(n)}টি প্রশ্ন${active ? " (বাছা হয়েছে)" : ""}`}
+              className={`card-press min-w-[3.6rem] flex-1 rounded-2xl border px-2 py-3 text-center transition-all ${active ? quick ? "border-transparent bg-[#17524b] text-white/95" : "border-transparent bg-[#45406e] text-white/95" : "border-[var(--card-border)] bg-[var(--surface2)]/50 text-[var(--dim)]"}`}>
+<span className="display-num block text-lg font-extrabold leading-none">{bn(n)}</span>
+              <span className={`mt-1 block text-[11px] font-semibold leading-none ${active ? "text-white/75" : "text-[var(--dim)]"}`}>টি প্রশ্ন</span>
+            </button>
+          );
+        })}
+      </div>
+      {!quick && (
+      <div className="num-field mt-2 flex w-full items-center gap-1.5 rounded-2xl border border-[#7c5cff]/40 bg-[var(--surface2)] px-1.5 py-1.5">
+          <button type="button" aria-label="একটি প্রশ্ন কমাও"
+            onClick={() => applyCount(Math.max(1, (Number.isFinite(count) ? count : (quick ? 20 : 30)) - 1))}
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--surface)] text-[var(--text)]">
+            <Minus size={17} aria-hidden />
+          </button>
+          <label className="flex min-w-0 flex-1 cursor-text items-center justify-center gap-1.5">
+          <span className="text-sm font-bold text-[var(--dim)]">নিজে লেখো</span>
+          <input type="number" inputMode="numeric" aria-label="নিজের মতো প্রশ্নের সংখ্যা লেখো"
+            value={Number.isFinite(count) ? count : ""} placeholder="নিজের"
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => applyCount(e.target.value === "" ? NaN : Number(e.target.value))}
+            onBlur={() => {
+              if (!Number.isFinite(count) || count < 1) applyCount(quick ? 20 : 30);
+              else if (count > 200) applyCount(200);
+            }}
+            className="display-num w-[3.2ch] bg-transparent text-center text-lg font-extrabold leading-none text-[#a78bfa] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
+          <span className="text-sm font-bold text-[var(--dim)]">টি</span>
+          <Pencil size={13} className="shrink-0 text-[var(--dim)]" aria-hidden />
+          </label>
+          <button type="button" aria-label="পাঁচটি প্রশ্ন বাড়াও"
+            onClick={() => applyCount(Math.min(200, (Number.isFinite(count) ? count : (quick ? 20 : 30)) + 5))}
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#45406e] text-white/90">
+            <Plus size={17} aria-hidden />
+          </button>
+      </div>
+      )}
+      {!quick && (
+        <div className="mt-3 flex items-center gap-1.5 text-[13px] text-[var(--dim)]">
+          <Clock size={14} aria-hidden />
+          <span>সময় <b className="font-bold text-[var(--text)]">{Number.isFinite(minutes) ? bn(minutes) : "—"} মিনিট</b>
+            {!customTime && <span> · প্রশ্নপ্রতি 1 মিনিট অটো</span>}
+          </span>
+          {!editingTime && (
+            <button type="button" onClick={() => setEditingTime(true)} aria-label="সময় বদলাও"
+              className="ml-1 font-semibold text-[#a78bfa]">বদলাও</button>
+          )}
+          {editingTime && (
+            <span className="ml-auto flex items-center gap-1">
+              <button type="button" aria-label="সময় এক কমাও"
+                onClick={() => { const v = Math.max(1, (Number.isFinite(minutes) ? minutes : 1) - 1); setMinutes(v); setCustomTime(v !== count); }}
+                className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--surface2)] text-[var(--text)]">
+                <Minus size={13} aria-hidden />
+              </button>
+              <input type="number" inputMode="numeric" aria-label="সময় মিনিটে লেখো"
+                value={Number.isFinite(minutes) ? minutes : ""} placeholder="—"
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => {
+                  const v = e.target.value === "" ? NaN : Number(e.target.value);
+                  setMinutes(v); setCustomTime(Number.isFinite(v) && v !== count);
+                }}
+                className="display-num w-[3.2ch] bg-transparent text-center text-[15px] font-extrabold leading-none text-[#2dd4bf] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
+              <button type="button" aria-label="সময় এক বাড়াও"
+                onClick={() => { const v = Math.min(600, (Number.isFinite(minutes) ? minutes : 1) + 1); setMinutes(v); setCustomTime(v !== count); }}
+                className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--surface2)] text-[var(--text)]">
+                <Plus size={13} aria-hidden />
+              </button>
+              {customTime && (
+                <button type="button" aria-label="সময় অটো করো"
+                  onClick={() => { setCustomTime(false); if (Number.isFinite(count)) setMinutes(count); }}
+                  className="ml-1 font-semibold text-[#a78bfa]">অটো</button>
+              )}
+              <button type="button" onClick={() => setEditingTime(false)} aria-label="সময় বদলানো শেষ"
+                className="ml-1 font-semibold text-[var(--dim)]">হয়ে গেছে</button>
+            </span>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /* ---------------- Exam tab (Mock Test + Quick Test) ---------------- */
-function chapterSummary(selected: number[]): string {
+function chapterSummary(selected: number[], total = 6): string {
   if (selected.length === 0) return "অধ্যায় সিলেক্ট করুন";
-  if (selected.length === 6) return "সব অধ্যায় (পুরো বই)";
+  if (selected.length === total) return "সব অধ্যায় (পুরো বই)";
   return `অধ্যায় ${selected.map((c) => bn(c)).join(", ")}`;
 }
 
 /* Compact chapter select: one summary row; tap to open the chapter list
    (multi-select). Keeps setup screens clean — no chip clutter. */
-function ChapterMultiSelect({ selected, setSelected, prominent = false, promptKey = 0 }: {
+function ChapterMultiSelect({ selected, setSelected, prominent = false, promptKey = 0, chapters = CHAPTERS, allLabel }: {
   selected: number[]; setSelected: (next: number[]) => void; prominent?: boolean;
+  chapters?: { n: number; name: string; color: string }[];
+  /* Summary when every listed chapter is selected (paper lists are not
+     the whole book). */
+  allLabel?: string;
   /* Increment to force-open the list + show the "select chapter" prompt
      (start tapped with nothing selected). */
   promptKey?: number;
@@ -1041,7 +2052,7 @@ function ChapterMultiSelect({ selected, setSelected, prominent = false, promptKe
   const toggle = (n: number) => {
     setSelected(selected.includes(n) ? selected.filter((c) => c !== n) : [...selected, n].sort((a, b) => a - b));
   };
-  const allSelected = selected.length === 6;
+  const allSelected = selected.length === chapters.length;
   const check = (active: boolean) => (
     <span aria-hidden className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 transition-colors ${active ? "border-transparent bg-gradient-to-br from-[#6650d8] to-[#4f6fd8] text-white" : "border-[var(--border)] bg-[var(--surface2)] text-transparent"}`}>
       <Check size={17} strokeWidth={3} />
@@ -1050,29 +2061,29 @@ function ChapterMultiSelect({ selected, setSelected, prominent = false, promptKe
   const rowCls = (active: boolean) =>
     `flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors ${active ? "bg-[#7c5cff]/10 ring-1 ring-[#7c5cff]/35" : "bg-[var(--surface2)]/50"}`;
   return (
-    <section ref={sectionRef} aria-label="অধ্যায় বাছো" className={`card scroll-mt-4 overflow-hidden ${prominent ? "ring-1 ring-[#7c5cff]/40" : ""}`}>
+    <section ref={sectionRef} aria-label="অধ্যায় বাছো" className={`card scroll-mt-4 overflow-hidden ${prominent ? "ring-1 ring-[#14b8a6]/45" : ""}`}>
       {prominent ? (
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
-          aria-label={`অধ্যায় সিলেক্ট করো — এখন ${chapterSummary(selected)}`}
-          className="flex w-full items-center gap-3 bg-gradient-to-br from-[#3b2a7a] to-[#1a2145] px-4 py-5 text-left text-white">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#6650d8] to-[#2f7fc4]">
-            <Layers size={24} aria-hidden />
+          aria-label={`অধ্যায় সিলেক্ট করো — এখন ${(allSelected && allLabel ? allLabel : chapterSummary(selected, chapters.length))}`}
+          className="flex w-full items-center gap-3 bg-gradient-to-br from-[#0b4a44] via-[#123a4d] to-[#1a2145] px-4 py-4 text-left text-white">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-gradient-to-br from-[#0d9488] to-[#14b8a6]">
+            <Layers size={22} aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-lg font-extrabold leading-snug">অধ্যায় সিলেক্ট করো</span>
-            <span className="block truncate text-sm font-semibold text-[#c9cdf5]">{chapterSummary(selected)}</span>
+            <span className="block text-[17px] font-extrabold leading-snug">অধ্যায় সিলেক্ট করো</span>
+            <span className="block truncate text-sm font-semibold text-[#bfe9e2]">{selected.length === 0 ? "সিলেক্ট না করলে সব অধ্যায়" : (allSelected && allLabel ? allLabel : chapterSummary(selected, chapters.length))}</span>
           </span>
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10">
-            <ChevronDown size={19} aria-hidden className={`transition-transform ${open ? "rotate-180" : ""}`} />
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/10">
+            <ChevronDown size={17} aria-hidden className={`transition-transform ${open ? "rotate-180" : ""}`} />
           </span>
         </button>
       ) : (
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
-          aria-label={`অধ্যায় বাছো — এখন ${chapterSummary(selected)}`}
+          aria-label={`অধ্যায় বাছো — এখন ${(allSelected && allLabel ? allLabel : chapterSummary(selected, chapters.length))}`}
           className="flex w-full items-center gap-2.5 px-4 py-[18px] text-left">
           <Layers size={18} className="shrink-0 text-[#a78bfa]" aria-hidden />
           <span className="text-[15px] font-bold">অধ্যায়</span>
-          <span className="min-w-0 flex-1 truncate text-right text-[15px] font-semibold text-[var(--dim)]">{chapterSummary(selected)}</span>
+          <span className="min-w-0 flex-1 truncate text-right text-[15px] font-semibold text-[var(--dim)]">{(allSelected && allLabel ? allLabel : chapterSummary(selected, chapters.length))}</span>
           <ChevronDown size={18} aria-hidden className={`shrink-0 text-[var(--dim)] transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
       )}
@@ -1083,23 +2094,23 @@ function ChapterMultiSelect({ selected, setSelected, prominent = false, promptKe
       )}
       {open && (
         <div className="flex flex-col gap-1.5 border-t border-[var(--card-border)] px-2 py-2">
-          <button type="button" onClick={() => setSelected(allSelected ? [] : [1, 2, 3, 4, 5, 6])} aria-pressed={allSelected}
-            aria-label={`সব অধ্যায় (পুরো বই)${allSelected ? " (বাছা হয়েছে)" : ""}`}
+          <button type="button" onClick={() => setSelected(allSelected ? [] : chapters.map((c) => c.n))} aria-pressed={allSelected}
+            aria-label={`${allLabel ?? "সব অধ্যায় (পুরো বই)"}${allSelected ? " (বাছা হয়েছে)" : ""}`}
             className={rowCls(allSelected)}>
             <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#6650d8] to-[#2f7fc4] text-white">
               <Layers size={18} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-extrabold leading-snug">সব অধ্যায়</span>
-              <span className="block text-[13px] leading-snug text-[var(--dim)]">পুরো বই</span>
+              <span className="block text-[13px] leading-snug text-[var(--dim)]">{allLabel ? allLabel.replace("সব অধ্যায়", "সবগুলো") : "পুরো বই"}</span>
             </span>
             {check(allSelected)}
           </button>
-          {CHAPTERS.map((c) => {
+          {chapters.map((c) => {
             const active = selected.includes(c.n);
             return (
               <button key={c.n} type="button" onClick={() => toggle(c.n)} aria-pressed={active}
-                aria-label={`অধ্যায় ${bn(c.n)}: ${c.name}${active ? " (বাছা হয়েছে)" : ""}`}
+                aria-label={`অধ্যায় ${bn(c.n)}: ${bn(c.name)}${active ? " (বাছা হয়েছে)" : ""}`}
                 className={rowCls(active)}>
                 <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[15px] font-extrabold text-[#0b0e1a]" style={{ background: c.color }}>
                   {bn(c.n)}
@@ -1118,57 +2129,17 @@ function ChapterMultiSelect({ selected, setSelected, prominent = false, promptKe
   );
 }
 
-function QuickView({ open }: { open: (v: View) => void }) {
-  const [selected, setSelected] = useState<number[]>([]);
-  const [promptKey, setPromptKey] = useState(0);
-  const [count, setCount] = useState<10 | 20 | 30>(20);
-  const chip = (active: boolean) =>
-    `card-press rounded-2xl border py-3.5 text-lg font-extrabold leading-none transition-all ${active ? "border-transparent bg-gradient-to-br from-[#0d9488] to-[#14b8a6] text-white" : "border-[var(--card-border)] bg-[var(--surface2)] text-[var(--dim)]"}`;
-  const scopeLabel = `কুইক টেস্ট — ${chapterSummary(selected)}`;
-  return (
-    <div className="flex flex-1 flex-col gap-3">
-      <div className="flex flex-1 flex-col justify-center gap-3.5">
-        <ChapterMultiSelect selected={selected} setSelected={setSelected} prominent promptKey={promptKey} />
-        <section aria-label="কয়টা প্রশ্ন" className="card px-4 py-4">
-          <p className="mb-2.5 text-sm font-bold">প্রশ্ন</p>
-          <div className="grid grid-cols-3 gap-2.5" role="group" aria-label="প্রশ্নের সংখ্যা বাছো">
-            {([10, 20, 30] as const).map((n) => (
-              <button key={n} type="button" className={chip(count === n)} aria-pressed={count === n}
-                aria-label={`${bn(n)}টি প্রশ্ন`} onClick={() => setCount(n)}>
-                {bn(n)}টি
-              </button>
-            ))}
-          </div>
-          <p className="mt-2.5 flex items-center gap-1.5 text-[13px] text-[var(--dim)]">
-            <Zap size={13} className="text-[#2dd4bf]" aria-hidden /> টাইমার নেই · সাথে সাথে উত্তর ও ব্যাখ্যা
-          </p>
-        </section>
-      </div>
-      <button type="button"
-        onClick={() => {
-          if (selected.length === 0) { setPromptKey((k) => k + 1); return; }
-          open({
-            name: "exam", title: "কুইক টেস্ট", scopeLabel, minutes: count, mode: "quick",
-            fetchArgs: { scope: "chapters", chapters: selected, count },
-          });
-        }}
-        className="sticky bottom-24 z-10 mt-auto flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0d9488] to-[#14b8a6] py-4 text-lg font-bold text-white">
-        <Play size={20} aria-hidden /> এক্সাম শুরু করো
-      </button>
-    </div>
-  );
-}
-
 function ExamView({ mode, setMode, open }: { mode: "mock" | "quick"; setMode: (m: "mock" | "quick") => void; open: (v: View) => void }) {
+  const [subject, setSubject] = useState<string | null>(null);
   const cards = [
     {
       m: "mock" as const, title: "Mock Test", sub: "সময় ধরে · সব প্রশ্ন এক পেজে",
-      icon: Target, cls: "bg-gradient-to-br from-[#322463] to-[#1a2145]", ring: "ring-[#7c5cff]/60",
+      icon: Target, cls: "bg-gradient-to-br from-[#3b2a7a] via-[#2a2358] to-[#17204a]", ring: "ring-[#8b7cff]/70",
       iconColor: "#c4b5fd", subColor: "text-[#c9cdf5]",
     },
     {
       m: "quick" as const, title: "Quick Test", sub: "একটা একটা · সাথে সাথে উত্তর",
-      icon: Zap, cls: "bg-gradient-to-br from-[#0a3f3a] to-[#0b2c42]", ring: "ring-[#14b8a6]/60",
+      icon: Zap, cls: "bg-gradient-to-br from-[#0b4a44] via-[#0a3f3a] to-[#0b2c42]", ring: "ring-[#2dd4bf]/60",
       iconColor: "#5eead4", subColor: "text-[#bfe9e2]",
     },
   ];
@@ -1198,7 +2169,7 @@ function ExamView({ mode, setMode, open }: { mode: "mock" | "quick"; setMode: (m
           })}
         </div>
       </section>
-      {mode === "mock" ? <MockView open={open} /> : <QuickView open={open} />}
+      <TestSetup subject={subject} setSubject={(id) => setSubject(id)} mode={mode} open={open} />
     </div>
   );
 }
@@ -1207,7 +2178,7 @@ function ExamView({ mode, setMode, open }: { mode: "mock" | "quick"; setMode: (m
 function BankView({ open, initialMode = "year" }: { open: (v: View) => void; initialMode?: "year" | "college" | "chapter" }) {
   const [mode, setMode] = useState<"year" | "college" | "chapter">(initialMode);
   const [query, setQuery] = useState("");
-  const idx = useQuery({ queryKey: ["bank-index"], queryFn: fetchBankIndex, staleTime: Infinity });
+  const idx = useQuery({ queryKey: ["bank-index", "ict"], queryFn: () => fetchBankIndex("ict") });
   const d = idx.data;
   return (
     <div className="space-y-4">
@@ -1282,7 +2253,7 @@ function BankView({ open, initialMode = "year" }: { open: (v: View) => void; ini
               onClick={() => open({ name: "set", title: `অধ্যায় ${bn(c.n)}: ${c.name}`, kind: "chapter", chapter: c.n })}
               className="card card-press p-4 text-left">
               <span className="inline-block rounded-full px-2.5 py-0.5 text-xs font-bold text-[#0b0e1a]" style={{ background: c.color }}>অধ্যায় {bn(c.n)}</span>
-              <span className="mt-2 block font-semibold leading-snug">{c.name}</span>
+              <span className="mt-2 block font-semibold leading-snug">{bn(c.name)}</span>
               <span className="mt-1 block text-sm text-[var(--dim)]">{bn(d.chapters.find((x) => x.chapter === c.n)?.total ?? 0)}টি প্রশ্ন</span>
             </button>
           ))}
@@ -1296,23 +2267,73 @@ function BankView({ open, initialMode = "year" }: { open: (v: View) => void; ini
 function SetView({ view, back, openExam }: {
   view: Extract<View, { name: "set" }>; back: () => void; openExam: (v: View) => void;
 }) {
-  const [limit, setLimit] = useState(30);
+  const [limit, setLimit] = useState(view.kind === "chapter" ? 2000 : 50);
   const [revealAll, setRevealAll] = useState(false);
+  const [chapTab, setChapTab] = useState<"board" | "college" | "important">("board");
+  const [chapShow, setChapShow] = useState(50);
   const [impChapters, setImpChapters] = useState<number[]>([1, 2, 3, 4, 5, 6]);
+  const impSubject = view.subject ?? "ict";
+  const impTwoPaper = view.kind === "important" && impSubject !== "ict";
+  const [impPaper, setImpPaper] = useState<1 | 2>(1);
+  const [impPaperChapters, setImpPaperChapters] = useState<number[] | null>(null);
+  const impIdx = useQuery({
+    queryKey: ["bank-index", impSubject],
+    queryFn: () => fetchBankIndex(impSubject),
+    enabled: impTwoPaper,
+  });
+  const impChapterList = (impIdx.data?.chapters ?? [])
+    .filter((c) => c.paper === impPaper)
+    .map((c, i) => ({ n: c.chapter, name: bn(c.name), color: CHAPTER_COLORS[i % CHAPTER_COLORS.length] ?? "#38bdf8" }));
+  const impSelected = impPaperChapters ?? impChapterList.map((c) => c.n);
   const isSpecial = view.kind === "bookmarks" || view.kind === "wrong" || view.kind === "important";
+  // আমার খাতা (ভুলের খাতা / সেভ করা): সব প্রশ্ন একসাথে, উপরে বিষয়
+  // ফিল্টার, দুই-পত্রের বিষয়ে 1ম/2য় পত্র ফিল্টার।
+  const isNotebook = view.kind === "wrong" || view.kind === "bookmarks";
+  const [nbSubject, setNbSubject] = useState<string>(view.subject ?? "all");
+  const [nbPaper, setNbPaper] = useState<0 | 1 | 2>(0);
   const homeQ = useHome();
   const q = useQuery({
-    queryKey: ["set", view.kind, view.source, view.year, view.chapter, view.query, limit, view.kind === "important" ? impChapters.join(",") : ""],
-    queryFn: () => fetchSet(view, limit, view.kind === "important" && impChapters.length < 6 ? impChapters : undefined),
-    staleTime: 30_000,
+    queryKey: ["set", view.subject, view.kind, view.source, view.year, view.chapter, view.paper, view.chapterName, view.query, limit,
+      view.kind === "important" ? (impTwoPaper ? `${impPaper}:${impSelected.join(",")}` : impChapters.join(",")) : ""],
+    queryFn: () => impTwoPaper
+      ? (impSelected.length === 0
+          ? Promise.resolve({ questions: [] as Question[], total: 0 })
+          : fetchSet({ ...view, paper: impPaper }, limit,
+          impSelected.length < impChapterList.length ? impSelected : undefined))
+      : fetchSet(view, limit, view.kind === "important" && impChapters.length < 6 ? impChapters : undefined),
   });
   const questions = q.data?.questions ?? [];
   const total = q.data?.total ?? 0;
+  // Chapter lists: বোর্ড | কলেজ | বারবার আসা tabs. Board first, then
+  // college; years descending (2026 → oldest) inside each group.
+  const byYearDesc = (a: Question, b: Question) => b.year - a.year || a.qno - b.qno || a.id - b.id;
+  const chapBoard = view.kind === "chapter" ? questions.filter((x) => x.kind === "board").sort(byYearDesc) : [];
+  const chapCollege = view.kind === "chapter" ? questions.filter((x) => x.kind === "college").sort(byYearDesc) : [];
+  const chapImportant = (() => {
+    if (view.kind !== "chapter") return [] as Question[];
+    const groups = new Map<string, Question[]>();
+    for (const x of questions) {
+      const k = x.question.trim();
+      const g = groups.get(k); if (g) g.push(x); else groups.set(k, [x]);
+    }
+    return [...groups.values()].flatMap((grp) => {
+      const count = Math.max(grp.length, ...grp.map((x) => x.occ));
+      if (count < 2) return [];
+      const rep = [...grp].sort(byYearDesc)[0];
+      return rep ? [{ ...rep, occ: count }] : [];
+    }).sort((a, b) => b.occ - a.occ || byYearDesc(a, b));
+  })();
+  const chapList = chapTab === "board" ? chapBoard : chapTab === "college" ? chapCollege : chapImportant;
+  const nbFiltered = isNotebook
+    ? questions.filter((x) => (nbSubject === "all" || x.subject === nbSubject) && (nbPaper === 0 || x.paper === nbPaper))
+    : questions;
+  const shown = view.kind === "chapter" ? chapList.slice(0, chapShow) : nbFiltered;
   const examArgs = (): Extract<View, { name: "exam" }> | null => {
-    if (view.kind === "board") return { name: "exam", title: `${view.title} — পরীক্ষা`, scopeLabel: view.title, minutes: Math.max(5, questions.length), fetchArgs: { scope: "set", setKind: "board", source: view.source, year: view.year, count: 30 } };
-    if (view.kind === "college") return { name: "exam", title: `${view.title} — পরীক্ষা`, scopeLabel: view.title, minutes: 25, fetchArgs: { scope: "set", setKind: "college", source: view.source, count: 25 } };
-    if (view.kind === "chapter") return { name: "exam", title: `${view.title} — পরীক্ষা`, scopeLabel: view.title, minutes: 25, fetchArgs: { scope: "chapter", chapter: view.chapter, count: 25 } };
-    if (view.kind === "important") return { name: "exam", title: "বারবার আসা প্রশ্ন — পরীক্ষা", scopeLabel: "বারবার আসা গুরুত্বপূর্ণ প্রশ্ন", minutes: 25, fetchArgs: { scope: "important", count: 25 } };
+    const subject = view.subject ?? "ict";
+    if (view.kind === "board") return { name: "exam", title: `${view.title} — পরীক্ষা`, scopeLabel: view.title, minutes: Math.max(5, questions.length), fetchArgs: { subject, scope: "set", setKind: "board", source: view.source, year: view.year, paper: view.paper, count: 30 } };
+    if (view.kind === "college") return { name: "exam", title: `${view.title} — পরীক্ষা`, scopeLabel: view.title, minutes: Math.max(5, Math.min(25, questions.length || 25)), fetchArgs: { subject, scope: "set", setKind: "college", source: view.source, paper: view.paper, year: view.year, count: 25 } };
+    if (view.kind === "chapter") return { name: "exam", title: `${view.title} — পরীক্ষা`, scopeLabel: view.title, minutes: 25, fetchArgs: { subject, scope: "chapters", chapters: view.chapter ? [view.chapter] : undefined, paper: view.paper, count: 25 } };
+    if (view.kind === "important") return { name: "exam", title: "বারবার আসা প্রশ্ন — পরীক্ষা", scopeLabel: `${subjectOf(subject).name} · বারবার আসা প্রশ্ন${impTwoPaper ? ` · ${paperLabel(impPaper)}` : ""}`, minutes: 25, fetchArgs: { subject, scope: "important", paper: impTwoPaper ? impPaper : view.paper, chapters: impTwoPaper && impSelected.length > 0 && impSelected.length < impChapterList.length ? impSelected : undefined, count: 25 } };
     return null;
   };
   const exam = examArgs();
@@ -1326,7 +2347,7 @@ function SetView({ view, back, openExam }: {
         <div className="min-w-0 flex-1">
           <h1 className="text-xl font-bold leading-snug">{view.title}</h1>
           <p className="text-sm text-[var(--dim)]">
-            {q.isPending ? "লোড হচ্ছে…" : `${bn(total)}টি প্রশ্ন`}
+            {q.isPending ? "লোড হচ্ছে…" : `${bn(view.kind === "chapter" ? chapList.length : isNotebook ? nbFiltered.length : total)}টি প্রশ্ন`}
           </p>
         </div>
         <button type="button" onClick={() => setRevealAll((v) => !v)} aria-pressed={revealAll}
@@ -1353,8 +2374,8 @@ function SetView({ view, back, openExam }: {
                   ? `${bn(homeQ.data?.revisionDue ?? 0)}টি বাকি`
                   : (homeQ.data?.revisionTotal ?? 0) > 0
                     ? homeQ.data?.revisionNextDue
-                      ? `আজ শেষ 🎉 পরেরটা ${new Date(homeQ.data.revisionNextDue).toLocaleDateString("bn-BD", { day: "numeric", month: "long" })}`
-                      : "আজ শেষ 🎉"
+                      ? `আজ শেষ। পরেরটা ${new Date(homeQ.data.revisionNextDue).toLocaleDateString("bn-BD-u-nu-latn", { day: "numeric", month: "long" })}`
+                      : "আজ শেষ।"
                     : "ভুল প্রশ্ন এখানে রিভিশনে আসবে"}
               </p>
             </div>
@@ -1367,13 +2388,90 @@ function SetView({ view, back, openExam }: {
         </section>
       )}
 
+      {isNotebook && (
+        <div className="space-y-2">
+          <div role="tablist" aria-label="বিষয় ফিল্টার" className="flex flex-wrap gap-1.5">
+            {[{ id: "all", name: "সব বিষয়", color: "#f472b6" }, ...SUBJECTS].map((x) => {
+              const active = nbSubject === x.id;
+              const count = x.id === "all" ? questions.length : questions.filter((qq) => qq.subject === x.id).length;
+              return (
+                <button key={x.id} type="button" role="tab" aria-selected={active}
+                  onClick={() => { setNbSubject(x.id); setNbPaper(0); }}
+                  aria-label={`${x.name} — ${bn(count)}টি প্রশ্ন`}
+                  className={`flex items-center gap-1.5 rounded-full border px-3 py-2 text-[13px] font-bold leading-none transition-all ${active ? "border-transparent text-[#0b0e1a]" : "border-[var(--card-border)] bg-[var(--surface2)] text-[var(--dim)]"}`}
+                  style={active ? { background: x.color } : undefined}>
+                  <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: active ? "#0b0e1a" : x.color }} />
+                  {x.name} · {bn(count)}
+                </button>
+              );
+            })}
+          </div>
+          {nbSubject !== "all" && subjectOf(nbSubject).papers && (
+            <div role="tablist" aria-label="পত্র ফিল্টার" className="card grid grid-cols-3 gap-1 p-1">
+              {([[0, "সব পত্র"], [1, "1ম পত্র"], [2, "2য় পত্র"]] as const).map(([pp, label]) => (
+                <button key={pp} type="button" role="tab" aria-selected={nbPaper === pp}
+                  onClick={() => setNbPaper(pp)}
+                  aria-label={`${label} দেখাও`}
+                  className={`rounded-2xl px-1 py-2.5 text-[15px] font-bold ${nbPaper === pp ? "btn-glow bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] text-white" : "text-[var(--dim)]"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {view.kind === "important" && (
         <>
-          <ChapterMultiSelect selected={impChapters} setSelected={setImpChapters} />
-          <p className="px-1 text-xs text-[var(--dim)]">
-            <b className="text-[#ff8fa5]">×৪</b> = ৪ বার এসেছে · + চাপলে সোর্সের পুরো নাম
-          </p>
+          {impTwoPaper ? (
+            <>
+              <ChapterMultiSelect chapters={impChapterList} selected={impSelected}
+                allLabel={`${paperLabel(impPaper)}ের সব অধ্যায়`}
+                setSelected={(next) => setImpPaperChapters(next)} />
+              <div role="tablist" aria-label="পত্র বাছো" className="card grid grid-cols-2 gap-1 p-1">
+                {([1, 2] as const).map((paper) => (
+                  <button key={paper} type="button" role="tab" aria-selected={impPaper === paper}
+                    onClick={() => { setImpPaper(paper); setImpPaperChapters(null); }}
+                    aria-label={`${paperLabel(paper)} বারবার আসা প্রশ্ন দেখাও`}
+                    className={`rounded-2xl px-1 py-3 text-[16px] font-bold ${impPaper === paper ? "btn-glow bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] text-white" : "text-[var(--dim)]"}`}>
+                    {paperLabel(paper)}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <ChapterMultiSelect selected={impChapters} setSelected={setImpChapters} />
+          )}
         </>
+      )}
+
+      {view.kind === "chapter" && (view.subject ?? "ict") !== "ict" && (
+        <div role="tablist" aria-label="MCQ নাকি CQ" className="card grid grid-cols-2 gap-1 p-1">
+          <button type="button" role="tab" aria-selected
+            className="btn-glow rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] px-1 py-3 text-[16px] font-bold text-white">
+            MCQ
+          </button>
+          <button type="button" role="tab" aria-selected={false}
+            onClick={() => openExam({ name: "cq", title: `${view.title} — CQ`, subject: view.subject ?? "ict", paper: view.paper, chapter: view.chapter })}
+            aria-label="এই অধ্যায়ের CQ দেখাও"
+            className="rounded-2xl px-1 py-3 text-[16px] font-bold text-[var(--dim)]">
+            CQ
+          </button>
+        </div>
+      )}
+
+      {view.kind === "chapter" && (
+        <div role="tablist" aria-label="প্রশ্নের ধরন বাছো" className="card grid grid-cols-3 gap-1 p-1">
+          {([["board", "বোর্ড", chapBoard.length], ["college", "কলেজ", chapCollege.length], ["important", "বারবার আসা", chapImportant.length]] as const).map(([tab, label, count]) => (
+            <button key={tab} type="button" role="tab" aria-selected={chapTab === tab}
+              onClick={() => { setChapTab(tab); setChapShow(50); }}
+              aria-label={`${label} প্রশ্ন দেখাও`}
+              className={`rounded-2xl px-1 py-3 text-[15px] font-bold leading-tight ${chapTab === tab ? "btn-glow bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] text-white" : "text-[var(--dim)]"}`}>
+              {label}
+              <span className={`block text-xs font-semibold ${chapTab === tab ? "text-white/85" : "text-[var(--dim)]"}`}>{bn(count)}টি</span>
+            </button>
+          ))}
+        </div>
       )}
 
       {exam && questions.length > 0 && (
@@ -1384,23 +2482,32 @@ function SetView({ view, back, openExam }: {
       )}
 
       {q.isError && <p className="py-8 text-center">প্রশ্ন লোড করা যায়নি। <button type="button" className="font-bold text-[#a78bfa]" onClick={() => q.refetch()}>আবার চেষ্টা করো</button></p>}
-      {!q.isPending && questions.length === 0 && (
+      {!q.isPending && shown.length === 0 && (
         <div className="card p-6 text-center text-[var(--dim)]">
-          {view.kind === "bookmarks" ? "সেভ করা প্রশ্ন নেই।"
-            : view.kind === "wrong" ? "ভুলের খাতা খালি 🎉"
-            : view.kind === "important" && impChapters.length === 0 ? "অন্তত একটা অধ্যায় বাছো।"
+          {view.kind === "bookmarks" ? (questions.length > 0 ? "এই ফিল্টারে সেভ করা প্রশ্ন নেই।" : "সেভ করা প্রশ্ন নেই।")
+            : view.kind === "wrong" ? (questions.length > 0 ? "এই ফিল্টারে ভুল প্রশ্ন নেই।" : "ভুলের খাতা খালি।")
+            : view.kind === "important" && (impTwoPaper ? impSelected.length === 0 : impChapters.length === 0) ? "অন্তত একটা অধ্যায় বাছো।"
+            : view.kind === "chapter" && chapTab === "important" ? "এই অধ্যায়ে বারবার আসা প্রশ্ন নেই।"
+            : view.kind === "chapter" && chapTab === "college" ? "এই অধ্যায়ে কলেজের প্রশ্ন নেই।"
             : "কোনো প্রশ্ন নেই।"}
         </div>
       )}
 
       <div className="space-y-3">
-        {questions.map((question, i) => (
+        {shown.map((question, i) => (
           <PracticeCard key={question.id} q={question} index={i} showAnswer={revealAll} bookmarked={view.kind === "bookmarks" || (homeQ.data?.bookmarkIds.includes(question.id) ?? false)} />
         ))}
       </div>
 
-      {!isSpecial && total > questions.length && (
-        <button type="button" onClick={() => setLimit((l) => l + 30)}
+      {view.kind === "chapter" ? (
+        chapList.length > shown.length && (
+          <button type="button" onClick={() => setChapShow((n) => n + 50)}
+            className="card card-press w-full py-3.5 font-bold">
+            আরো প্রশ্ন দেখাও ({bn(shown.length)}/{bn(chapList.length)})
+          </button>
+        )
+      ) : !isSpecial && total > questions.length && (
+        <button type="button" onClick={() => setLimit((l) => l + 50)}
           className="card card-press w-full py-3.5 font-bold">
           আরো প্রশ্ন দেখাও ({bn(questions.length)}/{bn(total)})
         </button>
@@ -1409,7 +2516,7 @@ function SetView({ view, back, openExam }: {
   );
 }
 
-const PracticeCard = memo(function PracticeCard({ q, index, bookmarked = false, showAnswer = false }: { q: Question; index: number; bookmarked?: boolean; showAnswer?: boolean }) {
+function PracticeCard({ q, index, bookmarked = false, showAnswer = false }: { q: Question; index: number; bookmarked?: boolean; showAnswer?: boolean }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [showExplain, setShowExplain] = useState(false);
   const [aiText, setAiText] = useState<string | null>(null);
@@ -1427,7 +2534,10 @@ const PracticeCard = memo(function PracticeCard({ q, index, bookmarked = false, 
       }
     },
     onError: () => {},
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["home"] }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["home"] });
+      void queryClient.invalidateQueries({ queryKey: ["progress-insights"] });
+    },
   });
   const bookmark = useMutation({
     mutationFn: async (next: boolean) => {
@@ -1439,8 +2549,8 @@ const PracticeCard = memo(function PracticeCard({ q, index, bookmarked = false, 
     },
     onError: () => {},
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["home"] });
-      queryClient.invalidateQueries({ queryKey: ["set", "bookmarks"] });
+      void queryClient.invalidateQueries({ queryKey: ["home"] });
+      void queryClient.invalidateQueries({ queryKey: ["set"] });
     },
   });
   const ai = useMutation({
@@ -1460,22 +2570,25 @@ const PracticeCard = memo(function PracticeCard({ q, index, bookmarked = false, 
   };
 
   return (
-    <article className="card practice-card p-4">
+    <article className="card p-4">
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
-        <span className="rounded-full px-2 py-0.5 font-bold text-[#0b0e1a]" style={{ background: chapterColor(q.chapter) }}>
-          অধ্যায় {bn(q.chapter)}
+        <span className="rounded-full px-2 py-0.5 font-bold text-[#0b0e1a]" style={{ background: q.subject === "ict" ? chapterColor(q.chapter) : subjectOf(q.subject).color }}>
+          {q.paper ? `${paperLabel(q.paper)} · ` : ""}অধ্যায় {bn(q.chapter)}
         </span>
         <SourceChips q={q} />
         {q.defective && <span className="rounded-full bg-[#ffb020]/15 px-2 py-0.5 font-bold text-[#ffb020]">ত্রুটিপূর্ণ প্রশ্ন</span>}
+        {q.doubtful && <span className="rounded-full bg-[#ff5c7a]/15 px-2 py-0.5 font-bold text-[#ff8fa5]">সন্দেহজনক</span>}
         <button type="button" aria-label={saved ? "বুকমার্ক সরাও" : "বুকমার্ক করো"}
           onClick={() => { const next = !saved; setSaved(next); bookmark.mutate(next); }}
           className="ml-auto grid h-9 w-9 place-items-center rounded-full bg-[var(--surface2)]">
           {saved ? <BookmarkCheck size={18} className="text-[#38bdf8]" aria-hidden /> : <Bookmark size={18} aria-hidden />}
         </button>
       </div>
-      <h3 className="mt-2.5 whitespace-pre-line text-[17px] font-semibold leading-relaxed">
+      {q.chapterName && <p className="mt-1.5 text-xs font-semibold text-[var(--dim)]">{bn(q.chapterName)}</p>}
+      <h3 className="mt-2 whitespace-pre-line text-[17px] font-semibold leading-relaxed">
         {bn(index + 1)}. {q.question}
       </h3>
+      <QuestionImages images={q.images} />
       <div className="mt-3 grid gap-2">
         {q.options.map((opt, i) => {
           const isAnswer = i === q.answer;
@@ -1535,103 +2648,6 @@ const PracticeCard = memo(function PracticeCard({ q, index, bookmarked = false, 
       )}
     </article>
   );
-});
-
-
-/* ---------------- Exam result hero (Mock + Quick) ----------------
-   Pass mark 33% of total (100-তে 33 = pass, same % any total).
-   Congratulations animation + score-based Bengali review. */
-function resultBand(pct: number): { pass: boolean; title: string; review: string; color: string } {
-  if (pct < 33) return { pass: false, title: "আফসোস! পাস হয়নি 😔", color: "#ff5c7a",
-    review: "পাস করতে ৩৩% লাগবে। ভুলগুলো মন দিয়ে দেখে আবার চেষ্টা করো — তুমি অবশ্যই পারবে!" };
-  if (pct < 50) return { pass: true, title: "অভিনন্দন! পাস করেছো 🎉", color: "#ffb020",
-    review: "পাস হয়ে গেছে! আরেকটু নিয়মিত প্র্যাকটিস করলেই স্কোর অনেক বেড়ে যাবে।" };
-  if (pct < 70) return { pass: true, title: "অভিনন্দন! ভালো ফলাফল 🎉", color: "#2ee6a8",
-    review: "ভালো হচ্ছে! ভুলগুলো ঝালিয়ে নিলে পরের বার আরো ভালো হবে।" };
-  if (pct < 80) return { pass: true, title: "অভিনন্দন! খুব ভালো 🎊", color: "#2ee6a8",
-    review: "খুব ভালো প্রস্তুতি! এভাবে চালিয়ে যাও, বোর্ড পরীক্ষায়ও এমনই হবে।" };
-  if (pct < 90) return { pass: true, title: "অসাধারণ! চমৎকার ফলাফল 🏆", color: "#2ee6a8",
-    review: "দারুণ! তুমি প্রায় পুরোপুরি প্রস্তুত। অল্প কিছু ভুল ঠিক করলেই পারফেক্ট।" };
-  return { pass: true, title: "অবিশ্বাস্য! প্রায় পারফেক্ট 👑", color: "#ffd166",
-    review: "অসাধারণ স্কোর! এই ধারাবাহিকতা ধরে রাখো — তুমি সেরাদের একজন।" };
-}
-
-const CONFETTI_COLORS = ["#2ee6a8", "#38bdf8", "#a78bfa", "#ffb020", "#ff5c7a", "#ffd166"];
-function ResultHero({ correct, total, scopeLabel, accuracy, timeTaken, wrongCount }: {
-  correct: number; total: number; scopeLabel: string;
-  accuracy: number; timeTaken: number; wrongCount: number;
-}) {
-  const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
-  const band = resultBand(pct);
-  const passNeed = Math.ceil(total * 0.33);
-  const [shown, setShown] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setShown(pct); return; }
-    const t0 = performance.now();
-    let raf = 0;
-    const step = (t: number) => {
-      const k = Math.min(1, (t - t0) / 900);
-      setShown(Math.round(pct * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [pct]);
-  const R = 52; const CIRC = 2 * Math.PI * R;
-  return (
-    <section className="hero-card relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-6 text-center text-white">
-      {band.pass && (
-        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-          {Array.from({ length: 30 }, (_, i) => (
-            <span key={i} className="confetti-piece" style={{
-              left: `${(i * 37) % 100}%`,
-              background: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-              animationDelay: `${(i % 10) * 0.12}s`,
-              animationDuration: `${1.6 + (i % 5) * 0.25}s`,
-              transform: `rotate(${(i * 53) % 360}deg)`,
-            }} />
-          ))}
-        </div>
-      )}
-      <div className="pop-in relative">
-        <p className="text-[26px] font-extrabold leading-tight">{band.title}</p>
-        <span className={`mt-2 inline-block rounded-full px-4 py-1 text-sm font-extrabold ${band.pass ? "bg-[#2ee6a8] text-[#06281c]" : "bg-[#ff5c7a] text-white"}`}>
-          {band.pass ? "✓ পাস" : "✗ ফেল"} · পাস মার্ক ৩৩% ({bn(passNeed)}টি সঠিক লাগবে)
-        </span>
-      </div>
-      <div className="relative mx-auto mt-4 h-32 w-32">
-        <svg viewBox="0 0 128 128" className="h-32 w-32 -rotate-90" role="img" aria-label={`স্কোর ${bn(correct)} এর মধ্যে ${bn(total)}, ${bn(pct)} শতাংশ, ${band.pass ? "পাস" : "ফেল"}`}>
-          <circle cx="64" cy="64" r={R} fill="none" stroke="#ffffff22" strokeWidth="11" />
-          <circle cx="64" cy="64" r={R} fill="none" stroke={band.color} strokeWidth="11"
-            strokeLinecap="round" strokeDasharray={CIRC}
-            strokeDashoffset={CIRC * (1 - shown / 100)}
-            style={{ transition: "stroke-dashoffset 0.1s linear" }} />
-        </svg>
-        <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <div>
-            <p className="display-num text-4xl font-extrabold">{bn(correct)}/{bn(total)}</p>
-            <p className="text-sm text-[#9aa3c7]">{bn(shown)}% সঠিক</p>
-          </div>
-        </div>
-      </div>
-      <p className="relative mt-2 font-semibold">{scopeLabel}</p>
-      <p className="relative mx-auto mt-2 max-w-md leading-relaxed text-[#dfe4ff]">{band.review}</p>
-      <div className="relative mx-auto mt-4 grid max-w-md grid-cols-3 gap-2 text-center">
-        <div className="rounded-2xl bg-white/5 px-1 py-2.5">
-          <p className="font-bold text-[#2ee6a8]">{bn(accuracy)}%</p>
-          <p className="text-[12px] text-[#9aa3c7]">অ্যাকুরেসি</p>
-        </div>
-        <div className="rounded-2xl bg-white/5 px-1 py-2.5">
-          <p className="font-bold">{bn(Math.floor(timeTaken / 60))}:{bn(String(timeTaken % 60).padStart(2, "0"))}</p>
-          <p className="text-[12px] text-[#9aa3c7]">সময় লেগেছে</p>
-        </div>
-        <div className="rounded-2xl bg-white/5 px-1 py-2.5">
-          <p className="font-bold text-[#ff8fa5]">{bn(wrongCount)}</p>
-          <p className="text-[12px] text-[#9aa3c7]">ভুল হয়েছে</p>
-        </div>
-      </div>
-    </section>
-  );
 }
 
 /* ---------------- Exam / Mock runner ---------------- */
@@ -1655,24 +2671,29 @@ function ExamRunner({ view, back, open }: {
   const [secondsLeft, setSecondsLeft] = useState(view.minutes * 60);
   const [submitted, setSubmitted] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [reviewFilter, setReviewFilter] = useState<"all" | "wrong" | "correct" | "flagged">("all");
+  const [reviewFilter, setReviewFilter] = useState<"all" | "correct" | "wrong" | "skip">("all");
+  const [showChapterBreak, setShowChapterBreak] = useState(false);
   const [timeTaken, setTimeTaken] = useState(0);
   const startedAt = useRef(Date.now());
   const deadlineRef = useRef<number | null>(null);
   const clockStarted = useRef(false);
   const savedRef = useRef(false);
   const [leaving, setLeaving] = useState(false);
-  // BACK inside an exam: close dialog first, then ask before leaving a
-  // started exam; on the result screen BACK goes to the previous page.
-  const examBackRef = useRef({ submitted, confirming, leaving, answered: Object.keys(answers).length });
-  examBackRef.current = { submitted, confirming, leaving, answered: Object.keys(answers).length };
-  useEffect(() => registerBackInterceptor(() => {
-    const st = examBackRef.current;
-    if (st.confirming) { setConfirming(false); return true; }
-    if (st.leaving) { setLeaving(false); return true; }
-    if (!st.submitted && st.answered > 0) { setLeaving(true); return true; }
-    return false;
-  }), []);
+  /* Quick Test mastery queue: wrong questions repeat later in the same
+     session until answered correctly (10 chosen can take 11+ attempts). */
+  const [queue, setQueue] = useState<number[]>([]);
+  const [mastered, setMastered] = useState<Set<number>>(new Set());
+  const [tries, setTries] = useState<Record<number, number>>({});
+  const [attemptLog, setAttemptLog] = useState<{ id: number; correct: boolean }[]>([]);
+  const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const [xp, setXp] = useState(0);
+  const [lastAnsweredId, setLastAnsweredId] = useState<number | null>(null);
+  useEffect(() => {
+    if (quick && questions.length > 0 && queue.length === 0) {
+      setQueue(questions.map((x) => x.id));
+    }
+  }, [quick, questions, queue.length]);
   useEffect(() => {
     if (questions.length > 0 && !clockStarted.current) {
       clockStarted.current = true;
@@ -1691,18 +2712,25 @@ function ExamRunner({ view, back, open }: {
       } catch {
         queueOutbox({ type: "mock", scope: view.scopeLabel, total: questions.length, correct: payload.correct, seconds: payload.seconds });
       }
-      for (const question of questions) {
-        const a = answers[question.id];
-        if (a === undefined) continue;
+      const rows = quick && attemptLog.length > 0
+        ? attemptLog.map((t) => ({ questionId: t.id, correct: t.correct }))
+        : questions.flatMap((question) => {
+            const a = answers[question.id];
+            return a === undefined ? [] : [{ questionId: question.id, correct: a === question.answer }];
+          });
+      for (const row of rows) {
         try {
-          await api.recordAttempt({ questionId: question.id, correct: a === question.answer });
+          await api.recordAttempt(row);
         } catch {
-          queueOutbox({ type: "attempt", questionId: question.id, correct: a === question.answer });
+          queueOutbox({ type: "attempt", ...row });
         }
       }
     },
     onError: () => {},
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["home"] }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["home"] });
+      void queryClient.invalidateQueries({ queryKey: ["progress-insights"] });
+    },
   });
 
   const submit = () => {
@@ -1714,7 +2742,9 @@ function ExamRunner({ view, back, open }: {
     setTimeTaken(secs);
     if (!savedRef.current) {
       savedRef.current = true;
-      const correct = questions.filter((x) => answers[x.id] === x.answer).length;
+      const correct = quick
+        ? questions.filter((x) => attemptLog.find((t) => t.id === x.id)?.correct).length
+        : questions.filter((x) => answers[x.id] === x.answer).length;
       save.mutate({ correct, seconds: secs });
     }
   };
@@ -1748,7 +2778,6 @@ function ExamRunner({ view, back, open }: {
 
   const correct = questions.filter((x) => answers[x.id] === x.answer).length;
   const answered = Object.keys(answers).length;
-  const wrongCount = answered - correct;
   const unanswered = questions.length - answered;
   const cur = questions[Math.min(current, questions.length - 1)] as Question;
   const mm = Math.floor(secondsLeft / 60);
@@ -1760,27 +2789,103 @@ function ExamRunner({ view, back, open }: {
   });
 
   if (submitted) {
-    const accuracy = answered > 0 ? Math.round((correct / answered) * 100) : 0;
-    const chapterBreak = [1, 2, 3, 4, 5, 6].map((c) => {
-      const qs = questions.filter((x) => x.chapter === c);
-      return { chapter: c, total: qs.length, correct: qs.filter((x) => answers[x.id] === x.answer).length };
-    }).filter((c) => c.total > 0);
-    const weakest = [...chapterBreak].sort((a, b) => a.correct / a.total - b.correct / b.total)[0];
-    const wrongQs = questions.filter((x) => answers[x.id] !== x.answer);
+    /* Quick score = first-try correct rate (mastery repeats don't inflate
+       it); Mock score = correct answers. */
+    const firstTryCorrect = quick
+      ? questions.filter((x) => attemptLog.find((t) => t.id === x.id)?.correct).length
+      : correct;
+    const scoreCorrect = quick ? firstTryCorrect : correct;
+    const pct = Math.round((scoreCorrect / questions.length) * 100);
+    const accuracy = quick
+      ? (attemptLog.length > 0 ? Math.round((attemptLog.filter((t) => t.correct).length / attemptLog.length) * 100) : 0)
+      : answered > 0 ? Math.round((correct / answered) * 100) : 0;
+    const mixedSubjects = new Set(questions.map((x) => x.subject)).size > 1;
+    const firstTry = new Map<number, boolean>();
+    for (const t of attemptLog) if (!firstTry.has(t.id)) firstTry.set(t.id, t.correct);
+    const isCorrect = (x: Question) => quick ? firstTry.get(x.id) === true : answers[x.id] === x.answer;
+    const resultWrong = questions.length - scoreCorrect - (quick ? 0 : unanswered);
+    const chapterMap = new Map<string, { key: string; label: string; chapter: number; total: number; correct: number }>();
+    for (const x of questions) {
+      const key = `${x.subject}-${x.paper}-${x.chapter}`;
+      const label = `${mixedSubjects ? `${subjectOf(x.subject).name} · ` : ""}${x.paper ? `${paperLabel(x.paper)} · ` : ""}${x.chapterName ? bn(x.chapterName) : `অধ্যায় ${bn(x.chapter)}`}`;
+      const row = chapterMap.get(key) ?? { key, label, chapter: x.chapter, total: 0, correct: 0 };
+      row.total += 1;
+      if (isCorrect(x)) row.correct += 1;
+      chapterMap.set(key, row);
+    }
+    const chapterBreak = [...chapterMap.values()];
+    const passed = pct >= 33;
+    const wrongQs = questions.filter((x) => !isCorrect(x) && (quick || answers[x.id] !== undefined));
     const prevMocks = (home.data?.mocks ?? []).slice(0, 6);
+    const R = 52; const CIRC = 2 * Math.PI * R;
     const reviewList = questions.map((question, i) => ({ question, i })).filter(({ question }) => {
       const a = answers[question.id];
-      if (reviewFilter === "wrong") return a !== question.answer;
-      if (reviewFilter === "correct") return a === question.answer;
-      if (reviewFilter === "flagged") return flags.has(question.id);
+      if (reviewFilter === "wrong") return quick ? !isCorrect(question) : a !== undefined && a !== question.answer;
+      if (reviewFilter === "correct") return isCorrect(question);
+      if (reviewFilter === "skip") return a === undefined;
       return true;
     });
     return (
       <div className="space-y-4">
-        <ResultHero correct={correct} total={questions.length} scopeLabel={view.scopeLabel}
-          accuracy={accuracy} timeTaken={timeTaken} wrongCount={wrongCount} />
-        <section className="hero-card rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-4 text-center text-white">
-          <div className="flex flex-wrap justify-center gap-2">
+        <section className="hero-card rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-6 text-center text-white">
+          {passed && (
+            <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+              {Array.from({ length: 42 }, (_, i) => (
+                <span key={i} className="confetti-piece" style={{
+                  left: `${(i * 37) % 100}%`,
+                  background: ["#2ee6a8", "#38bdf8", "#ffb020", "#f472b6", "#a78bfa"][i % 5],
+                  animationDelay: `${(i % 14) * 0.14}s`,
+                  width: i % 3 === 0 ? 7 : 9, height: i % 4 === 0 ? 7 : 13,
+                  borderRadius: i % 4 === 0 ? "50%" : 2,
+                }} />
+              ))}
+            </div>
+          )}
+          {passed ? (
+            <div className="congrats-pop relative mb-3">
+              <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#2ee6a8]/15"><Trophy size={28} className="text-[#2ee6a8]" aria-hidden /></span>
+              <h2 className="mt-1 text-[26px] font-extrabold leading-tight">Congratulations!</h2>
+              <p className="text-sm font-semibold text-[#c9cdf5]">
+                {pct >= 80 ? "অসাধারণ ফল! তুমি একদম টপ ফর্মে।" : pct >= 60 ? "দারুণ করেছো! এভাবেই এগিয়ে যাও।" : "পাস করেছো! আরেকটু চর্চায় আরো ভালো হবে।"}
+              </p>
+            </div>
+          ) : (
+            <div className="relative mb-3">
+              <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#ffb020]/15"><Target size={28} className="text-[#ffb020]" aria-hidden /></span>
+              <h2 className="mt-1 text-[22px] font-extrabold leading-tight">হাল ছেড়ো না!</h2>
+              <p className="text-sm font-semibold text-[#c9cdf5]">ভুলগুলো দেখে আবার চেষ্টা করলেই পাস নিশ্চিত।</p>
+            </div>
+          )}
+          <div className="relative mx-auto h-32 w-32">
+            <svg viewBox="0 0 128 128" className="h-32 w-32 -rotate-90" role="img" aria-label={`স্কোর ${bn(pct)} শতাংশ`}>
+              <circle cx="64" cy="64" r={R} fill="none" stroke="#ffffff22" strokeWidth="11" />
+              <circle cx="64" cy="64" r={R} fill="none" stroke={pct >= 60 ? "#2ee6a8" : "#ffb020"} strokeWidth="11"
+                strokeLinecap="round" strokeDasharray={CIRC} strokeDashoffset={CIRC * (1 - pct / 100)} />
+            </svg>
+            <div className="pointer-events-none absolute inset-0 grid place-items-center">
+              <div>
+                <p className="display-num text-4xl font-extrabold">{bn(scoreCorrect)}/{bn(questions.length)}</p>
+                <p className="text-sm text-[#9aa3c7]">{bn(pct)}% সঠিক</p>
+              </div>
+            </div>
+          </div>
+          <p className="mt-2 font-semibold">{view.scopeLabel}</p>
+          <div className="mx-auto mt-3 grid max-w-md grid-cols-3 gap-2 text-center">
+            <div className="rounded-2xl bg-white/5 px-1 py-2.5">
+              <p className="font-bold text-[#2ee6a8]">{bn(accuracy)}%</p>
+              <p className="text-[11px] text-[#9aa3c7]">অ্যাকুরেসি</p>
+            </div>
+            <div className="rounded-2xl bg-white/5 px-1 py-2.5">
+              <p className="font-bold">{bn(Math.floor(timeTaken / 60))}:{bn(String(timeTaken % 60).padStart(2, "0"))}</p>
+              <p className="text-[11px] text-[#9aa3c7]">সময় লেগেছে</p>
+            </div>
+            <div className="rounded-2xl bg-white/5 px-1 py-2.5">
+              <p className="font-bold text-[#ff8fa5]">{bn(resultWrong)}</p>
+              <p className="text-[11px] text-[#9aa3c7]">ভুল হয়েছে</p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
             {wrongQs.length > 0 && (
               <button type="button"
                 onClick={() => open({
@@ -1796,15 +2901,21 @@ function ExamRunner({ view, back, open }: {
           </div>
         </section>
 
-        <section className="card p-4">
-          <h2 className="font-bold">অধ্যায়ভিত্তিক ফল</h2>
-          <div className="mt-2.5 grid gap-2">
+        <section className="card overflow-hidden">
+          <button type="button" onClick={() => setShowChapterBreak((v) => !v)}
+            aria-expanded={showChapterBreak}
+            aria-label={`অধ্যায়ভিত্তিক ফল ${showChapterBreak ? "লুকাও" : "দেখাও"}`}
+            className="flex w-full items-center gap-2 px-4 py-3 text-left">
+            <span className="flex-1 font-bold">অধ্যায়ভিত্তিক ফল</span>
+            <span className="text-xs font-bold text-[var(--dim)]">{bn(chapterBreak.length)}টি অধ্যায়</span>
+            <ChevronDown size={18} aria-hidden className={`shrink-0 text-[var(--dim)] transition-transform ${showChapterBreak ? "rotate-180" : ""}`} />
+          </button>
+          {showChapterBreak && (
+          <div className="px-4 pb-4">
+          <div className="grid gap-2">
             {chapterBreak.map((c) => (
-              <div key={c.chapter} className="flex items-center gap-2.5 text-sm">
-                <span className="w-24 shrink-0 font-semibold">অধ্যায় {bn(c.chapter)}
-                  {weakest && c.chapter === weakest.chapter && chapterBreak.length > 1 && c.correct < c.total
-                    ? <span className="ml-1 rounded-full bg-[#ff5c7a]/15 px-1.5 py-0.5 text-[12px] font-bold text-[#ff8fa5]">দুর্বল</span> : null}
-                </span>
+              <div key={c.key} className="flex items-center gap-2.5 text-sm">
+                <span className="w-36 shrink-0 truncate font-semibold" title={c.label}>{c.label}</span>
                 <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--surface2)]">
                   <div className="h-full rounded-full" style={{ width: `${(c.correct / c.total) * 100}%`, background: chapterColor(c.chapter) }} />
                 </div>
@@ -1820,24 +2931,32 @@ function ExamRunner({ view, back, open }: {
                   const p = m.total > 0 ? Math.round((m.correct / m.total) * 100) : 0;
                   return (
                     <div key={m.id} className="flex flex-1 flex-col items-center gap-1">
-                      <span className="text-[12px] font-bold text-[var(--dim)]">{bn(p)}%</span>
+                      <span className="text-[11px] font-bold text-[var(--dim)]">{bn(p)}%</span>
                       <div className="w-full max-w-10 rounded-t-lg bg-[var(--accent)]/60" style={{ height: `${Math.max(8, p * 0.7)}px` }} />
-                      <span className="text-[12px] text-[var(--dim)]">{new Date(m.created_at).toLocaleDateString("bn-BD", { day: "numeric", month: "short" })}</span>
+                      <span className="text-[10px] text-[var(--dim)]">{new Date(m.created_at).toLocaleDateString("bn-BD-u-nu-latn", { day: "numeric", month: "short" })}</span>
                     </div>
                   );
                 })}
               </div>
             </>
           )}
+          </div>
+          )}
         </section>
 
         <div>
           <h2 className="text-lg font-bold">উত্তরপত্র ও ব্যাখ্যা</h2>
           <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="রিভিউ ফিল্টার">
-            {([["all", "সব"], ["wrong", "ভুল"], ["correct", "সঠিক"], ["flagged", "ফ্ল্যাগ করা"]] as const).map(([key, label]) => (
+            {([["all", "সব", questions.length], ["correct", "সঠিক", scoreCorrect], ["wrong", "ভুল", resultWrong], ["skip", "স্কিপ", quick ? 0 : unanswered]] as const).map(([key, label, n]) => (
               <button key={key} type="button" onClick={() => setReviewFilter(key)} aria-pressed={reviewFilter === key}
-                className={`rounded-full border px-4 py-2 text-sm font-bold ${reviewFilter === key ? "btn-glow border-transparent bg-gradient-to-r from-[#7c5cff] to-[#38bdf8] text-white" : "border-[var(--card-border)] bg-[var(--surface)] text-[var(--dim)]"}`}>
-                {label}
+                aria-label={`${label} প্রশ্ন ${bn(n)}টি${reviewFilter === key ? " (বাছা হয়েছে)" : ""}`}
+                className={`rounded-full border px-4 py-2 text-sm font-bold ${reviewFilter === key
+                  ? key === "correct" ? "border-transparent bg-gradient-to-r from-[#0d9488] to-[#2ee6a8] text-white"
+                    : key === "wrong" ? "border-transparent bg-gradient-to-r from-[#e11d48] to-[#ff5c7a] text-white"
+                    : key === "skip" ? "border-transparent bg-gradient-to-r from-[#d97706] to-[#ffb020] text-white"
+                    : "btn-glow border-transparent bg-gradient-to-r from-[#7c5cff] to-[#38bdf8] text-white"
+                  : "border-[var(--card-border)] bg-[var(--surface)] text-[var(--dim)]"}`}>
+                {label} · {bn(n)}
               </button>
             ))}
           </div>
@@ -1846,24 +2965,29 @@ function ExamRunner({ view, back, open }: {
         <div className="space-y-3">
           {reviewList.map(({ question, i }) => {
             const a = answers[question.id];
-            const ok = a === question.answer;
+            const ok = isCorrect(question);
+            const skipped = a === undefined;
             return (
-              <article key={question.id} className="card practice-card p-4">
+              <article key={question.id} className={`card p-4 ${skipped ? "ring-1 ring-[#ffb020]/50" : ok ? "ring-1 ring-[#2ee6a8]/40" : "ring-1 ring-[#ff5c7a]/40"}`}>
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span className={`rounded-full px-2 py-0.5 font-bold ${ok ? "bg-[#2ee6a8]/15 text-[#2ee6a8]" : "bg-[#ff5c7a]/15 text-[#ff8fa5]"}`}>
-                    {a === undefined ? "উত্তর দাওনি" : ok ? "ঠিক" : "ভুল"}
+                  <span className={`rounded-full px-2 py-0.5 font-bold ${skipped ? "bg-[#ffb020]/15 text-[#ffb020]" : ok ? "bg-[#2ee6a8]/15 text-[#2ee6a8]" : "bg-[#ff5c7a]/15 text-[#ff8fa5]"}`}>
+                    {skipped ? "স্কিপ করেছো" : ok ? "✓ সঠিক" : quick ? "✗ প্রথম চেষ্টায় ভুল" : "✗ ভুল"}
                   </span>
-                  {flags.has(question.id) && <span className="rounded-full bg-[#ffb020]/15 px-2 py-0.5 font-bold text-[#ffb020]">🚩 ফ্ল্যাগ করা</span>}
+                  {flags.has(question.id) && <span className="rounded-full bg-[#ffb020]/15 px-2 py-0.5 font-bold text-[#ffb020]">ফ্ল্যাগ করা</span>}
+                  {quick && (tries[question.id] ?? 0) > 1 && <span className="rounded-full bg-[#ffb020]/15 px-2 py-0.5 font-bold text-[#ffb020]">{bn(tries[question.id] ?? 0)} বার চেষ্টা</span>}
                   <span className="rounded-full px-2 py-0.5 font-bold text-[#0b0e1a]" style={{ background: chapterColor(question.chapter) }}>অধ্যায় {bn(question.chapter)}</span>
                   <SourceChips q={question} />
                 </div>
                 <h3 className="mt-2 whitespace-pre-line font-semibold leading-relaxed">{bn(i + 1)}. {question.question}</h3>
+                <QuestionImages images={question.images} />
                 <div className="mt-2 grid gap-1.5">
                   {question.options.map((opt, oi) => (
-                    <p key={oi} className={`rounded-lg px-3 py-2 ${
-                      oi === question.answer ? "bg-[#2ee6a8]/12 font-semibold"
-                      : oi === a ? "bg-[#ff5c7a]/12" : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
-                      {OPT[oi]}) {opt}{oi === question.answer ? " ✓" : oi === a ? " ✗ তোমার উত্তর" : ""}
+                    <p key={oi} className={`rounded-lg border px-3 py-2 ${
+                      oi === question.answer ? "border-[#2ee6a8]/60 bg-[#2ee6a8]/15 font-bold text-[#2ee6a8]"
+                      : oi === a ? "border-[#ff5c7a]/60 bg-[#ff5c7a]/15 font-bold text-[#ff8fa5]"
+                      : skipped ? "border-[#ffb020]/25 bg-[#ffb020]/5 text-[var(--dim)]"
+                      : "border-transparent bg-[var(--surface2)] text-[var(--dim)]"}`}>
+                      {OPT[oi]}) {opt}{oi === question.answer ? " ✓ সঠিক উত্তর" : oi === a ? " ✗ তোমার উত্তর" : ""}
                     </p>
                   ))}
                 </div>
@@ -1924,49 +3048,81 @@ function ExamRunner({ view, back, open }: {
     </button>
   );
 
-  /* Quick Test: one question at a time, everything on one screen —
-     question, options, explanation and the next button (sticky). */
+  /* Quick Test (teal, energetic): one question at a time, instant
+     feedback, wrong questions repeat later until mastered, consecutive-
+     correct streak + XP on the side. Distinct from Mock's exam feel. */
   if (quick) {
-    const picked = answers[cur.id];
-    const revealed = picked !== undefined;
+    const curId = queue[current];
+    const qcur = questions.find((x) => x.id === curId) ?? cur;
+    const picked = answers[qcur.id];
+    const revealed = picked !== undefined && (tries[qcur.id] ?? 0) > 0 && lastAnsweredId === qcur.id;
+    const done = mastered.size >= questions.length;
+    const answerQuick = (i: number) => {
+      if (revealed || done) return;
+      const ok = i === qcur.answer;
+      setAnswers((a) => ({ ...a, [qcur.id]: i }));
+      setLastAnsweredId(qcur.id);
+      setTries((t) => ({ ...t, [qcur.id]: (t[qcur.id] ?? 0) + 1 }));
+      setAttemptLog((log) => [...log, { id: qcur.id, correct: ok }]);
+      if (ok) {
+        setMastered((m) => new Set(m).add(qcur.id));
+        const ns = streak + 1;
+        setStreak(ns);
+        setBestStreak((b) => Math.max(b, ns));
+        setXp((x) => x + 10 + Math.min(ns, 5) * 2);
+      } else {
+        setStreak(0);
+        setQueue((qq) => [...qq, qcur.id]);
+      }
+    };
+    const nextQuick = () => {
+      setLastAnsweredId(null);
+      if (current < queue.length - 1) setCurrent((c) => c + 1);
+      else submit();
+    };
     return (
       <div className="flex min-h-[calc(100dvh-10.5rem)] flex-col gap-3">
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => (answered > 0 ? setLeaving(true) : back())} aria-label="পরীক্ষা ছেড়ে যাও" className="card card-press grid h-9 w-9 shrink-0 place-items-center rounded-full">
+          <button type="button" onClick={() => (attemptLog.length > 0 ? setLeaving(true) : back())} aria-label="পরীক্ষা ছেড়ে যাও" className="card card-press grid h-9 w-9 shrink-0 place-items-center rounded-full">
             <ChevronLeft size={19} aria-hidden />
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[17px] font-extrabold leading-tight">{view.title}</h1>
-            <p className="text-xs text-[var(--dim)]">প্রশ্ন {bn(current + 1)}/{bn(questions.length)}</p>
+            <h1 className="flex items-center gap-1.5 truncate text-[17px] font-extrabold leading-tight"><Zap size={17} className="shrink-0 text-[#2dd4bf]" aria-hidden /> {view.title}</h1>
+            <p className="text-xs text-[var(--dim)]">আয়ত্ত হয়েছে {bn(mastered.size)}/{bn(questions.length)} · চেষ্টা {bn(attemptLog.length)} বার</p>
           </div>
-          <div aria-label={`এখন পর্যন্ত স্কোর ${bn(correct)} সঠিক, ${bn(answered)}টির মধ্যে`}
-            className="flex shrink-0 items-center gap-1 rounded-full border border-[#0ea5a4]/40 bg-[#0ea5a4]/15 px-2.5 py-1.5 text-sm font-bold tabular-nums text-[#2dd4bf]">
-            <Zap size={14} aria-hidden /> {bn(correct)}/{bn(answered)}
+          <div aria-label={`টানা সঠিক ${bn(streak)}টি, সেরা স্ট্রিক ${bn(bestStreak)}টি`}
+            className={`flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1.5 text-sm font-extrabold tabular-nums transition-all ${streak >= 3 ? "border-[#ffb020]/60 bg-[#ffb020]/20 text-[#ffb020]" : "border-[var(--card-border)] bg-[var(--surface)] text-[var(--dim)]"}`}>
+            <Flame size={15} aria-hidden /> {bn(streak)}
+          </div>
+          <div aria-label={`XP ${bn(xp)}`}
+            className="flex shrink-0 items-center gap-1 rounded-full border border-[#0ea5a4]/40 bg-[#0ea5a4]/15 px-2.5 py-1.5 text-sm font-extrabold tabular-nums text-[#2dd4bf]">
+            <Star size={15} aria-hidden /> {bn(xp)}
           </div>
         </div>
 
-        <div className="h-1.5 overflow-hidden rounded-full bg-[var(--surface2)]" role="progressbar"
-          aria-valuenow={answered} aria-valuemin={0} aria-valuemax={questions.length} aria-label="উত্তর দেওয়ার অগ্রগতি">
-          <div className="h-full rounded-full bg-gradient-to-r from-[#0ea5a4] to-[#2ee6a8] transition-all" style={{ width: `${(answered / questions.length) * 100}%` }} />
+        <div className="h-2 overflow-hidden rounded-full bg-[var(--surface2)]" role="progressbar"
+          aria-valuenow={mastered.size} aria-valuemin={0} aria-valuemax={questions.length} aria-label="আয়ত্তের অগ্রগতি">
+          <div className="h-full rounded-full bg-gradient-to-r from-[#0ea5a4] via-[#2ee6a8] to-[#ffb020] transition-all duration-500" style={{ width: `${(mastered.size / questions.length) * 100}%` }} />
         </div>
 
-        <article className="card p-3.5">
+        <article key={`${qcur.id}-${current}`} className="card card-next p-3.5 ring-1 ring-[#14b8a6]/30">
           <div className="flex items-center gap-1.5 text-xs">
-            {flagBtn(cur)}
+            {(tries[qcur.id] ?? 0) > 0 && !revealed && (
+              <span className="flex items-center gap-1 rounded-full bg-[#ffb020]/15 px-2 py-0.5 font-bold text-[#ffb020]"><RotateCcw size={12} aria-hidden /> আবার এসেছে</span>
+            )}
+            {flagBtn(qcur)}
           </div>
           <h2 className="mt-2 whitespace-pre-line text-[16px] font-semibold leading-relaxed">
-            {bn(current + 1)}. {cur.question}
+            {qcur.question}
           </h2>
+          <QuestionImages images={qcur.images} />
           <div className="mt-2.5 grid gap-1.5">
-            {cur.options.map((opt, i) => {
-              const isAnswer = i === cur.answer;
+            {qcur.options.map((opt, i) => {
+              const isAnswer = i === qcur.answer;
               const isPicked = picked === i;
               return (
-                <button key={i} type="button" aria-label={`অপশন ${OPT[i]}: ${opt}`} aria-pressed={isPicked}
-                  onClick={() => {
-                    if (answers[cur.id] !== undefined) return;
-                    setAnswers((a) => ({ ...a, [cur.id]: i }));
-                  }}
+                <button key={i} type="button" aria-label={`অপশন ${OPT[i]}: ${opt}`} aria-pressed={revealed && isPicked}
+                  onClick={() => answerQuick(i)}
                   className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-[15px] font-medium transition-all ${
                     revealed && isAnswer ? "border-[#2ee6a8] bg-[#2ee6a8]/12"
                     : revealed && isPicked ? "border-[#ff5c7a] bg-[#ff5c7a]/12"
@@ -1984,25 +3140,24 @@ function ExamRunner({ view, back, open }: {
           </div>
           {revealed && (
             <div className="mt-2.5 max-h-36 overflow-y-auto rounded-xl border border-[var(--card-border)] bg-[var(--bg)]/60 p-3 text-sm">
-              <p className={`font-bold ${picked === cur.answer ? "text-[#2ee6a8]" : "text-[#ff8fa5]"}`}>
-                {picked === cur.answer ? "ঠিক উত্তর!" : `ভুল হয়েছে — সঠিক উত্তর: ${OPT[cur.answer]}) ${cur.options[cur.answer] ?? ""}`}
+              <p className={`font-bold ${picked === qcur.answer ? "text-[#2ee6a8]" : "text-[#ff8fa5]"}`}>
+                {picked === qcur.answer
+                  ? streak >= 5 ? `টানা ${bn(streak)}টি ঠিক! অসাধারণ!`
+                    : streak >= 3 ? `টানা ${bn(streak)}টি ঠিক!`
+                    : "ঠিক উত্তর!"
+                  : `ভুল হয়েছে — সঠিক উত্তর: ${OPT[qcur.answer]}) ${qcur.options[qcur.answer] ?? ""} · প্রশ্নটা আবার আসবে`}
               </p>
-              <p className="mt-0.5 leading-relaxed text-[var(--dim)]"><b className="text-[var(--text)]">ব্যাখ্যা:</b> {cur.explanation}</p>
-              <p className="mt-1.5 text-xs font-semibold text-[var(--dim)]">{cur.label} · অধ্যায় {bn(cur.chapter)}</p>
+              <p className="mt-0.5 leading-relaxed text-[var(--dim)]"><b className="text-[var(--text)]">ব্যাখ্যা:</b> {qcur.explanation}</p>
+              <p className="mt-1.5 text-xs font-semibold text-[var(--dim)]">{qcur.label} · অধ্যায় {bn(qcur.chapter)}{qcur.chapterName ? ` · ${bn(qcur.chapterName)}` : ""}</p>
             </div>
           )}
         </article>
 
-        <div className="sticky bottom-4 z-10 mt-auto flex gap-2 pb-safe">
-          <button type="button" disabled={current === 0} onClick={() => setCurrent((c) => c - 1)}
-            className="card card-press flex-1 py-3 font-bold disabled:opacity-40">আগের প্রশ্ন</button>
-          {current < questions.length - 1 ? (
-            <button type="button" onClick={() => setCurrent((c) => c + 1)}
-              className="btn-glow-teal flex-[2] rounded-2xl bg-gradient-to-r from-[#0ea5a4] to-[#2ee6a8] py-3 font-bold text-white">পরের প্রশ্ন</button>
-          ) : (
-            <button type="button" onClick={submit}
-              className="btn-glow-teal flex-[2] rounded-2xl bg-gradient-to-r from-[#0ea5a4] to-[#2ee6a8] py-3 font-bold text-white">রেজাল্ট দেখো</button>
-          )}
+        <div className="sticky bottom-24 z-10 mt-auto">
+          <button type="button" disabled={!revealed} onClick={nextQuick}
+            className="btn-glow-teal w-full rounded-2xl bg-gradient-to-r from-[#0d9488] via-[#14b8a6] to-[#2ee6a8] py-3.5 text-base font-bold text-white disabled:opacity-40">
+            {done ? "রেজাল্ট দেখো" : revealed ? "পরের প্রশ্ন →" : "আগে উত্তর দাও"}
+          </button>
         </div>
         {dialogs}
       </div>
@@ -2032,7 +3187,7 @@ function ExamRunner({ view, back, open }: {
             <Clock size={14} aria-hidden /> {bn(String(mm).padStart(2, "0"))}:{bn(String(ss).padStart(2, "0"))}
           </div>
           <button type="button" onClick={() => setConfirming(true)}
-            className="btn-glow-teal shrink-0 rounded-full bg-gradient-to-r from-[#0ea5a4] to-[#2ee6a8] px-3.5 py-2 text-sm font-bold text-white">
+            className="btn-glow shrink-0 rounded-full bg-gradient-to-r from-[#6650d8] to-[#4f6fd8] px-3.5 py-2 text-sm font-bold text-white">
             জমা দাও
           </button>
         </div>
@@ -2045,7 +3200,7 @@ function ExamRunner({ view, back, open }: {
       {questions.map((question, i) => {
         const picked = answers[question.id];
         return (
-          <article key={question.id} className="card practice-card p-3.5">
+          <article key={question.id} className="card p-3.5">
             <div className="flex items-center gap-1.5 text-xs">
               {picked !== undefined && <span className="rounded-full bg-[#2ee6a8]/15 px-2 py-0.5 font-bold text-[#2ee6a8]">উত্তর দেওয়া</span>}
               {flagBtn(question)}
@@ -2053,6 +3208,7 @@ function ExamRunner({ view, back, open }: {
             <h2 className="mt-2 whitespace-pre-line text-[16px] font-semibold leading-relaxed">
               {bn(i + 1)}. {question.question}
             </h2>
+            <QuestionImages images={question.images} />
             <div className="mt-2.5 grid gap-1.5">
               {question.options.map((opt, oi) => {
                 const isPicked = picked === oi;
@@ -2075,7 +3231,7 @@ function ExamRunner({ view, back, open }: {
       })}
 
       <button type="button" onClick={() => setConfirming(true)}
-        className="btn-glow-teal w-full rounded-2xl bg-gradient-to-r from-[#0ea5a4] to-[#2ee6a8] py-3.5 font-bold text-white">
+        className="btn-glow w-full rounded-2xl bg-gradient-to-r from-[#6650d8] to-[#4f6fd8] py-3.5 font-bold text-white">
         জমা দাও ({bn(answered)}/{bn(questions.length)} উত্তর দেওয়া)
       </button>
       {dialogs}
@@ -2088,178 +3244,9 @@ function ExamRunner({ view, back, open }: {
    Clean preset + stepper layout (inspired by popular exam apps):
    preset chips set count+time together, stepper rows fine-tune, the
    number itself is tap-to-type for any custom value (e.g. 53 / 52). */
-function MockCountTime({ count, setCount, minutes, setMinutes }: {
-  count: number; setCount: (n: number) => void;
-  minutes: number; setMinutes: (n: number) => void;
-}) {
-  // Time is automatic (1 minute per question) unless the student quietly
-  // customizes it via the small "বদলাও" link — no prominent toggle.
-  const [custom, setCustom] = useState(false);
-  const [editingTime, setEditingTime] = useState(false);
-  const applyCount = (n: number) => {
-    setCount(n);
-    if (!custom && Number.isFinite(n)) setMinutes(n);
-  };
-  const applyMinutes = (n: number) => {
-    setMinutes(n);
-    setCustom(Number.isFinite(n) && n !== count);
-  };
-  const numInput = (value: number, set: (n: number) => void, aria: string, color: string, size: string) => (
-    <input type="number" inputMode="numeric" aria-label={aria}
-      value={Number.isFinite(value) ? value : ""} placeholder="—"
-      onFocus={(e) => e.target.select()}
-      onChange={(e) => set(e.target.value === "" ? NaN : Number(e.target.value))}
-      className={`display-num bg-transparent text-center font-extrabold leading-none outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${size}`}
-      style={{ width: `${Math.max(2, String(Number.isFinite(value) ? value : "").length) + 0.4}ch`, color }} />
-  );
-  return (
-    <div className="card px-4 py-3.5">
-      <div className="flex items-center gap-3">
-        <p className="min-w-0 flex-1 text-sm font-bold">প্রশ্ন</p>
-        <label className="num-field flex shrink-0 cursor-text items-center gap-1.5 rounded-xl border border-[#7c5cff]/40 bg-[var(--surface2)] px-3 py-2">
-          <input type="number" inputMode="numeric" aria-label="কয়টা প্রশ্ন, সংখ্যা লেখো"
-            value={Number.isFinite(count) ? count : ""} placeholder="৩০"
-            onFocus={(e) => e.target.select()}
-            onChange={(e) => applyCount(e.target.value === "" ? NaN : Number(e.target.value))}
-            onBlur={() => {
-              if (!Number.isFinite(count) || count < 1) applyCount(30);
-              else if (count > 200) applyCount(200);
-            }}
-            className="display-num w-[3ch] bg-transparent text-center text-lg font-extrabold leading-none text-[#a78bfa] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
-          <span className="text-sm font-bold text-[var(--dim)]">টি</span>
-          <Pencil size={14} className="shrink-0 text-[var(--dim)]" aria-hidden />
-        </label>
-      </div>
-      <div className="mt-2.5 flex items-center gap-1.5 text-[13px] text-[var(--dim)]">
-        <Clock size={14} aria-hidden />
-        <span>সময় <b className="font-bold text-[var(--text)]">{Number.isFinite(minutes) ? bn(minutes) : "—"} মিনিট</b></span>
-        {!editingTime && (
-          <button type="button" onClick={() => setEditingTime(true)} aria-label="সময় বদলাও"
-            className="ml-1 font-semibold text-[#a78bfa]">বদলাও</button>
-        )}
-        {editingTime && (
-          <span className="ml-auto flex items-center gap-1">
-            <button type="button" aria-label="সময় এক কমাও"
-              onClick={() => applyMinutes(Math.max(1, (Number.isFinite(minutes) ? minutes : 1) - 1))}
-              className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--surface2)] text-[var(--text)]">
-              <Minus size={13} aria-hidden />
-            </button>
-            {numInput(minutes, applyMinutes, "সময় মিনিটে লেখো", "#2dd4bf", "text-[15px]")}
-            <button type="button" aria-label="সময় এক বাড়াও"
-              onClick={() => applyMinutes(Math.min(600, (Number.isFinite(minutes) ? minutes : 1) + 1))}
-              className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--surface2)] text-[var(--text)]">
-              <Plus size={13} aria-hidden />
-            </button>
-            {custom && (
-              <button type="button" aria-label="সময় অটো করো"
-                onClick={() => { setCustom(false); if (Number.isFinite(count)) setMinutes(count); }}
-                className="ml-1 font-semibold text-[#a78bfa]">অটো</button>
-            )}
-            <button type="button" onClick={() => setEditingTime(false)} aria-label="সময় বদলানো শেষ"
-              className="ml-1 font-semibold text-[var(--dim)]">হয়ে গেছে</button>
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/* ---------------- Mock setup ---------------- */
-function MockView({ open }: { open: (v: View) => void }) {
-  const [selectedChapters, setSelectedChapters] = useState<number[]>([]);
-  const [promptKey, setPromptKey] = useState(0);
-  const [scope, setScope] = useState<"all" | "board" | "college" | "important" | "analysis">("all");
-  const [count, setCount] = useState(30);
-  const [minutes, setMinutes] = useState(30);
-  const home = useHome();
-
-  const chapterPool = home.data
-    ? home.data.chapters.filter((c) => selectedChapters.includes(c.chapter))
-        .reduce((sum, c) => sum + (scope === "board" ? c.board : scope === "college" ? c.college : scope === "important" ? c.important : c.total), 0)
-    : null;
-  const countValid = Number.isInteger(count) && count >= 1 && count <= 200;
-  const minutesValid = Number.isInteger(minutes) && minutes >= 1 && minutes <= 600;
-  const chaptersValid = selectedChapters.length > 0;
-  const overPool = chaptersValid && chapterPool !== null && count > chapterPool;
-
-  const sourceLabel =
-    scope === "all" ? "মিশ্র প্রশ্ন"
-    : scope === "board" ? "বোর্ড প্রশ্ন"
-    : scope === "college" ? "কলেজভিত্তিক প্রশ্ন"
-    : scope === "important" ? "বারবার আসা প্রশ্ন"
-    : "বই থেকে বিশ্লেষণ";
-  const scopeLabel = `মক টেস্ট — ${sourceLabel} · ${chapterSummary(selectedChapters)}`;
-
-  type LastMock = { chapters: number[]; scope: typeof scope; count: number; minutes: number; label: string };
-  const startExam = (cfg: LastMock) => {
-    open({
-      name: "exam", title: cfg.label, scopeLabel: cfg.label, minutes: cfg.minutes,
-      fetchArgs: { scope: cfg.scope, chapters: cfg.chapters.length < 6 ? cfg.chapters : undefined, count: cfg.count },
-    });
-  };
-
-  const sourceOptions = [
-    { value: "all", label: "মিশ্র", icon: Shuffle, color: "#a78bfa" },
-    { value: "board", label: "বোর্ড প্রশ্ন", icon: CalendarDays, color: "#38bdf8" },
-    { value: "college", label: "কলেজভিত্তিক", icon: GraduationCap, color: "#34d399" },
-    { value: "important", label: "বারবার আসা প্রশ্ন", icon: Flame, color: "#ff5c7a" },
-    { value: "analysis", label: "বই থেকে বিশ্লেষণ", icon: Sparkles, color: "#ffb020" },
-  ] as const;
-
-  return (
-    <div className="flex flex-1 flex-col gap-3">
-      <div className="flex flex-1 flex-col justify-center gap-3.5">
-      <ChapterMultiSelect prominent selected={selectedChapters} setSelected={setSelectedChapters} promptKey={promptKey} />
-
-      <section aria-label="কোন প্রশ্ন থেকে আসবে" className="card px-4 py-4">
-        <p className="mb-2.5 flex items-center gap-1.5 text-sm font-bold">
-          <Library size={15} className="shrink-0 text-[#38bdf8]" aria-hidden /> প্রশ্নের ধরন
-        </p>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="প্রশ্নের ধরন বাছো">
-          {sourceOptions.map(({ value, label, icon: Icon, color }) => {
-            const active = scope === value;
-            return (
-              <button key={value} type="button" aria-pressed={active}
-                aria-label={`প্রশ্নের ধরন: ${label}${active ? " (বাছা হয়েছে)" : ""}`}
-                onClick={() => setScope(value)}
-                className={`flex items-center gap-1.5 rounded-full border px-3 py-2 text-[13px] font-bold leading-none transition-all ${active ? "border-transparent bg-gradient-to-br from-[#6650d8] to-[#4f6fd8] text-white" : "border-[var(--card-border)] bg-[var(--surface2)] text-[var(--dim)]"}`}>
-                <Icon size={14} aria-hidden className="shrink-0" style={{ color: active ? "#ffffff" : color }} />
-                {label}
-                {active && <Check size={13} aria-hidden className="shrink-0" />}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <div>
-        <MockCountTime count={count} setCount={setCount} minutes={minutes} setMinutes={setMinutes} />
-        {chapterPool !== null && overPool && (
-          <p className="mt-1.5 px-1 text-xs text-[var(--dim)]">
-            মোট {bn(chapterPool)}টি প্রশ্ন আছে — যতগুলো আছে ততগুলোই আসবে।
-          </p>
-        )}
-        {!countValid && <p className="mt-1.5 px-1 text-sm font-semibold text-[#ff8fa5]">প্রশ্নের সংখ্যা ১ থেকে ২০০-এর মধ্যে লেখো।</p>}
-        {!minutesValid && <p className="mt-1.5 px-1 text-sm font-semibold text-[#ff8fa5]">সময় অন্তত ১ মিনিট লেখো।</p>}
-      </div>
-      </div>
-
-      <button type="button" disabled={!countValid || !minutesValid}
-        onClick={() => {
-          if (!chaptersValid) { setPromptKey((k) => k + 1); return; }
-          startExam({ chapters: selectedChapters, scope, count, minutes, label: scopeLabel });
-        }}
-        className="sticky bottom-24 z-10 mt-auto flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#6650d8] to-[#4f6fd8] py-4 text-lg font-bold text-white disabled:opacity-40">
-        <Play size={20} aria-hidden /> এক্সাম শুরু করো
-      </button>
-
-    </div>
-  );
-}
-
 /* ---------------- HTML Runner ---------------- */
 const HTML_EXAMPLES: { name: string; code: string }[] = [
-  { name: "হেডিং ও প্যারাগ্রাফ", code: `<!DOCTYPE html>\n<html>\n<head><title>Miskatul Miskat</title></head>\n<body>\n  <h1>আসসালামু আলাইকুম!</h1>\n  <h2>আমি Miskatul Miskat</h2>\n  <p>এটা আমার প্রথম <b>HTML</b> পেজ।</p>\n  <p>HSC ICT অধ্যায় ৪ প্র্যাকটিস করছি।</p>\n</body>\n</html>` },
+  { name: "হেডিং ও প্যারাগ্রাফ", code: `<!DOCTYPE html>\n<html>\n<head><title>Miskatul Miskat</title></head>\n<body>\n  <h1>আসসালামু আলাইকুম!</h1>\n  <h2>আমি Miskatul Miskat</h2>\n  <p>এটা আমার প্রথম <b>HTML</b> পেজ।</p>\n  <p>HSC ICT অধ্যায় 4 প্র্যাকটিস করছি।</p>\n</body>\n</html>` },
   { name: "টেবিল", code: `<!DOCTYPE html>\n<html>\n<body>\n  <h2>Miskatul Miskat-এর রেজাল্ট শিট</h2>\n  <table border="1" cellpadding="8">\n    <tr><th>বিষয়</th><th>নম্বর</th></tr>\n    <tr><td>ICT</td><td>95</td></tr>\n    <tr><td>বাংলা</td><td>88</td></tr>\n  </table>\n</body>\n</html>` },
   { name: "লিস্ট", code: `<!DOCTYPE html>\n<html>\n<body>\n  <h2>ICT অধ্যায়সমূহ</h2>\n  <ol>\n    <li>বিশ্ব ও বাংলাদেশ প্রেক্ষিত</li>\n    <li>কমিউনিকেশন ও নেটওয়ার্কিং</li>\n    <li>সংখ্যা পদ্ধতি ও ডিজিটাল ডিভাইস</li>\n  </ol>\n  <ul>\n    <li>HTML ট্যাগ</li>\n    <li>হাইপারলিংক</li>\n  </ul>\n</body>\n</html>` },
   { name: "লিংক ও ছবি", code: `<!DOCTYPE html>\n<html>\n<body>\n  <h2>Miskatul Miskat-এর কলেজ</h2>\n  <a href="https://www.google.com" target="_blank">Google-এ যাও</a>\n  <br><br>\n  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='150'%3E%3Crect width='300' height='150' fill='%2338bdf8'/%3E%3Ctext x='150' y='80' font-size='20' text-anchor='middle' fill='white'%3EMy College%3C/text%3E%3C/svg%3E" alt="নমুনা ছবি" width="300">\n</body>\n</html>` },
@@ -2267,40 +3254,37 @@ const HTML_EXAMPLES: { name: string; code: string }[] = [
 ];
 
 function HtmlRunner() {
-  const [code, setCode] = useState(() => {
-    try { return localStorage.getItem("ict-kaj-playground-html") || (HTML_EXAMPLES[0]?.code ?? ""); }
-    catch { return HTML_EXAMPLES[0]?.code ?? ""; }
-  });
-  const [preview, setPreview] = useState(code);
-  useEffect(() => {
-    try { localStorage.setItem("ict-kaj-playground-html", code); } catch { /* ignore */ }
-  }, [code]);
+  const [code, setCode] = useState(HTML_EXAMPLES[0]?.code ?? "");
+  const [preview, setPreview] = useState(HTML_EXAMPLES[0]?.code ?? "");
+  const [active, setActive] = useState(HTML_EXAMPLES[0]?.name ?? "");
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold"><Code2 className="text-[#34d399]" aria-hidden /> HTML রানার</h1>
-              </div>
-      <div className="flex flex-wrap gap-2" aria-label="নমুনা কোড">
-        {HTML_EXAMPLES.map((ex) => (
-          <button key={ex.name} type="button"
-            onClick={() => { setCode(ex.code); setPreview(ex.code); }}
-            className="card card-press rounded-full px-3.5 py-2 text-sm font-bold text-[var(--dim)]">
+      <div className="grid grid-cols-2 gap-1.5" aria-label="নমুনা কোড">
+        {HTML_EXAMPLES.map((ex, i) => (
+          <button key={ex.name} type="button" aria-pressed={active === ex.name}
+            onClick={() => { setCode(ex.code); setPreview(ex.code); setActive(ex.name); }}
+            className={`h-9 truncate rounded-xl px-2 text-[13px] font-bold ${i === HTML_EXAMPLES.length - 1 ? "col-span-2 " : ""}${active === ex.name
+              ? "bg-[#059669] text-white"
+              : "bg-[var(--surface)] text-[var(--dim)]"}`}>
             {ex.name}
           </button>
         ))}
       </div>
       <label className="block">
-        <span className="mb-1.5 block font-bold">তোমার HTML কোড</span>
-        <textarea value={code} onChange={(e) => setCode(e.target.value)} rows={12} spellCheck={false}
+        <span className="mb-1.5 block text-sm font-bold">কোড</span>
+        <textarea value={code} onChange={(e) => setCode(e.target.value)} rows={10} spellCheck={false}
           aria-label="HTML কোড এডিটর"
           className="w-full rounded-2xl border border-[var(--border)] bg-[#0d1226] p-4 font-mono text-[13px] leading-relaxed text-[#a5f3c4] outline-none focus:border-[#34d399]" />
       </label>
-      <button type="button" onClick={() => setPreview(code)}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#059669] py-3.5 text-lg font-bold text-white shadow-lg shadow-[#059669]/25">
+      <button type="button"
+        onClick={() => setPreview(code)}
+        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#059669] py-3 font-bold text-white shadow-lg shadow-[#059669]/25">
         <Play aria-hidden /> রান করো
       </button>
       <div>
-        <h2 className="mb-1.5 font-bold">আউটপুট</h2>
+        <h2 className="mb-1.5 flex items-center gap-2 font-extrabold">
+          <Eye size={18} className="text-[#34d399]" aria-hidden /> আউটপুট
+        </h2>
         <iframe title="HTML আউটপুট প্রিভিউ" sandbox="" srcDoc={preview}
           className="h-80 w-full rounded-2xl border border-[var(--border)] bg-white" />
       </div>
@@ -2345,71 +3329,82 @@ function LogicGate() {
 
   const toggleBtn = (label: string, val: number, set: (v: number) => void) => (
     <button type="button" onClick={() => set(val ? 0 : 1)} aria-label={`ইনপুট ${label} এখন ${bn(val)}, ট্যাপ করে বদলাও`}
-      className={`flex-1 rounded-2xl border-2 py-4 text-center transition-colors ${val ? "border-[#2ee6a8] bg-[#2ee6a8]/12" : "border-[var(--border)] bg-[var(--surface)]"}`}>
-      <span className="block text-sm font-bold text-[var(--dim)]">ইনপুট {label}</span>
-      <span className={`text-4xl font-bold ${val ? "text-[#2ee6a8]" : "text-[var(--dim)]"}`}>{bn(val)}</span>
-      <span className="block text-xs text-[var(--dim)]">ট্যাপ করে বদলাও</span>
+      className={`flex flex-col items-center justify-center rounded-2xl border-2 px-1 py-3 text-center transition-colors ${val ? "border-[#2ee6a8] bg-[#2ee6a8]/12" : "border-[var(--border)] bg-[var(--surface)]"}`}>
+      <span className="block text-[13px] font-bold text-[var(--dim)]">ইনপুট {label}</span>
+      <span className={`display-num my-1 block text-[32px] font-bold leading-none ${val ? "text-[#2ee6a8]" : "text-[var(--dim)]"}`}>{bn(val)}</span>
+      <span className="block text-[11px] leading-tight text-[var(--dim)]">ট্যাপ করে বদলাও</span>
     </button>
   );
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold"><CircuitBoard className="text-[#f472b6]" aria-hidden /> লজিক গেট সিমুলেটর</h1>
-              </div>
-
-      <div className="flex flex-wrap gap-2" aria-label="গেট বেছে নাও">
-        {GATES.map((g) => (
-          <button key={g} type="button" onClick={() => setGate(g)} aria-pressed={gate === g}
-            className={`rounded-full px-4 py-2.5 font-mono font-bold ${gate === g ? "bg-[#db2777] text-white" : "bg-[var(--surface)] text-[var(--dim)]"}`}>
+    <div className="space-y-4">
+      <div className="grid grid-cols-12 gap-1.5" aria-label="গেট বেছে নাও">
+        {GATES.map((g, i) => (
+          <button key={g} type="button" aria-pressed={gate === g}
+            onClick={() => setGate(g)}
+            className={`h-9 truncate rounded-xl px-0.5 font-mono text-sm font-bold ${i < 4 ? "col-span-3" : "col-span-4"} ${gate === g
+              ? "bg-[#db2777] text-white"
+              : "bg-[var(--surface)] text-[var(--dim)]"}`}>
             {g}
           </button>
         ))}
       </div>
       <p className="card p-3.5 font-medium">{GATE_INFO[gate]}</p>
 
-      <div className="flex items-stretch gap-3">
+      <div className={`grid items-stretch gap-2 ${gate === "NOT" ? "grid-cols-3" : "grid-cols-4"}`}>
         {toggleBtn("A", a, setA)}
         {gate !== "NOT" && toggleBtn("B", b, setB)}
-        <div className="flex flex-col items-center justify-center" aria-hidden>
-          <ChevronRight className="text-[var(--dim)]" />
-          <span className="rounded-md bg-[#db2777] px-2 py-0.5 font-mono text-xs font-bold text-white">{gate}</span>
-          <ChevronRight className="text-[var(--dim)]" />
+        <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-[#db2777]/60 bg-[#db2777]/12 px-1 py-3 text-center" aria-hidden>
+          <span className="block text-[13px] font-bold text-[var(--dim)]">গেট</span>
+          <span className="my-1 block font-mono text-[19px] font-bold leading-none text-[#f472b6]">{gate}</span>
+          <ChevronRight size={15} className="text-[var(--dim)]" />
         </div>
         <div aria-label={`আউটপুট Y এখন ${bn(out)}`}
-          className={`flex-1 rounded-2xl border-2 py-4 text-center ${out ? "border-[#ffb020] bg-[#ffb020]/15" : "border-[var(--border)] bg-[var(--surface)]"}`}>
-          <span className="block text-sm font-bold text-[var(--dim)]">আউটপুট Y</span>
-          <span className={`text-4xl font-bold ${out ? "text-[#ffb020]" : "text-[var(--dim)]"}`}>{bn(out)}</span>
-          <span className="block text-xs text-[var(--dim)]">{out ? "বাতি জ্বলছে" : "বাতি নিভে আছে"}</span>
+          className={`flex flex-col items-center justify-center rounded-2xl border-2 px-1 py-3 text-center ${out ? "border-[#ffb020] bg-[#ffb020]/15" : "border-[var(--border)] bg-[var(--surface)]"}`}>
+          <span className="block text-[13px] font-bold text-[var(--dim)]">আউটপুট Y</span>
+          <span className={`display-num my-1 block text-[32px] font-bold leading-none ${out ? "text-[#ffb020]" : "text-[var(--dim)]"}`}>{bn(out)}</span>
+          <span className="block text-[11px] leading-tight text-[var(--dim)]">{out ? "বাতি জ্বলছে" : "বাতি নিভে আছে"}</span>
         </div>
       </div>
 
-      <section>
-        <h2 className="mb-2 font-bold">সত্যক সারণি (Truth Table)</h2>
-        <table className="w-full overflow-hidden rounded-2xl bg-[var(--surface)] text-center">
-          <thead>
-            <tr className="bg-[var(--surface2)] text-[var(--dim)]">
-              <th className="py-2.5">A</th>{gate !== "NOT" && <th>B</th>}<th>Y = {gate}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([ra, rb]) => {
-              const active = ra === a && (gate === "NOT" || rb === b);
-              return (
-                <tr key={`${ra}-${rb}`} className={active ? "bg-[#ffb020]/15 font-bold" : ""}>
-                  <td className="py-2.5">{bn(ra ?? 0)}</td>
-                  {gate !== "NOT" && <td>{bn(rb ?? 0)}</td>}
-                  <td>{bn(gateOut(gate, ra ?? 0, rb ?? 0))}{active ? " ← এখন" : ""}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </section>
+      <CollapsibleBar title="সত্যক সারণি (Truth Table)">
+        <div className="overflow-hidden rounded-2xl border border-[var(--card-border)] bg-[var(--bg)]">
+          <table className="display-num w-full table-fixed border-collapse text-center">
+            <colgroup>
+              <col className={gate === "NOT" ? "w-[40%]" : "w-[26%]"} />
+              {gate !== "NOT" && <col className="w-[26%]" />}
+              <col />
+            </colgroup>
+            <thead>
+              <tr className="bg-[var(--surface2)] text-sm text-[var(--dim)]">
+                <th className="px-2 py-2.5 align-middle font-bold">A</th>
+                {gate !== "NOT" && <th className="px-2 py-2.5 align-middle font-bold">B</th>}
+                <th className="px-2 py-2.5 align-middle font-bold">Y = {gate}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(([ra, rb]) => {
+                const active = ra === a && (gate === "NOT" || rb === b);
+                return (
+                  <tr key={`${ra}-${rb}`} className={`border-t border-[var(--border)]/60 ${active ? "bg-[#ffb020]/15 font-bold" : ""}`}>
+                    <td className="px-2 py-2.5 align-middle">{bn(ra ?? 0)}</td>
+                    {gate !== "NOT" && <td className="px-2 py-2.5 align-middle">{bn(rb ?? 0)}</td>}
+                    <td className="px-2 py-2.5 align-middle">
+                      <span className="inline-flex items-center justify-center gap-1.5">
+                        {bn(gateOut(gate, ra ?? 0, rb ?? 0))}
+                        {active && <span className="rounded-full bg-[#ffb020] px-1.5 py-px text-[10px] font-bold leading-tight text-[#0b0e1a]">এখন</span>}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </CollapsibleBar>
 
-      <section className="card p-4">
-        <h2 className="flex items-center gap-2 font-bold"><Layers size={18} className="text-[#38bdf8]" aria-hidden /> অ্যাডার (যোগকারী বর্তনী)</h2>
-        <div className="mt-3 flex gap-2">
+      <CollapsibleBar title="অ্যাডার (যোগকারী বর্তনী)" summary={`Sum ${bn(sum)} · Carry ${bn(carry)}`}>
+        <div className="flex gap-2">
           {(["half", "full"] as const).map((t) => (
             <button key={t} type="button" onClick={() => setAdder(t)} aria-pressed={adder === t}
               className={`flex-1 rounded-xl py-2.5 font-bold ${adder === t ? "bg-[#0284c7] text-white" : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
@@ -2437,7 +3432,7 @@ function LogicGate() {
             <p className="text-3xl font-bold text-[#ffb020]">{bn(carry)}</p>
           </div>
         </div>
-      </section>
+      </CollapsibleBar>
     </div>
   );
 }
@@ -2445,84 +3440,127 @@ function LogicGate() {
 
 /* ---------------- Playground ---------------- */
 function PlaygroundView({ open }: { open: (v: View) => void }) {
-  const tools = [
+  const groups: { chapter: number; tools: { tool: Tool; title: string; icon: typeof Code2; color: string; bg: string }[] }[] = [
     {
-      tool: "html" as Tool, title: "HTML রানার", chapter: "অধ্যায় ৪",
-      desc: "কোড লিখে আউটপুট দেখো",
-      icon: Code2, color: "#34d399", bg: "from-[#0a3527] to-[#1a2145]",
+      chapter: 2,
+      tools: [{
+        tool: "topology", title: "Topology Playground",
+        icon: Network, color: "#a78bfa", bg: "from-[#241447] to-[#1a2145]",
+      }],
     },
     {
-      tool: "gate" as Tool, title: "লজিক গেট সিমুলেটর", chapter: "অধ্যায় ৩.২",
-      desc: "গেট · সত্যক সারণি · অ্যাডার",
-      icon: CircuitBoard, color: "#f472b6", bg: "from-[#3a1028] to-[#1a2145]",
+      chapter: 3,
+      tools: [{
+        tool: "gate", title: "লজিক গেট সিমুলেটর",
+        icon: CircuitBoard, color: "#f472b6", bg: "from-[#3a1028] to-[#1a2145]",
+      }],
     },
     {
-      tool: "c" as Tool, title: "C প্রোগ্রামিং রানার", chapter: "অধ্যায় ৫",
-      desc: "C কোড রান করো",
-      icon: Terminal, color: "#fbbf24", bg: "from-[#382a0c] to-[#1a2145]",
+      chapter: 4,
+      tools: [{
+        tool: "html", title: "HTML রানার",
+        icon: Code2, color: "#34d399", bg: "from-[#0a3527] to-[#1a2145]",
+      }],
+    },
+    {
+      chapter: 5,
+      tools: [{
+        tool: "c", title: "C প্রোগ্রামিং রানার",
+        icon: Terminal, color: "#fbbf24", bg: "from-[#382a0c] to-[#1a2145]",
+      }],
+    },
+    {
+      chapter: 6,
+      tools: [{
+        tool: "sql", title: "SQLite Playground",
+        icon: Database, color: "#fb7185", bg: "from-[#3a0f1e] to-[#1a2145]",
+      }],
     },
   ];
   return (
-    <div className="stagger space-y-4">
+    <div className="stagger space-y-5">
       <h1 className="flex items-center gap-2.5 text-xl font-extrabold"><LogoMark size={30} /> Playground</h1>
-      <div className="grid gap-3">
-        {tools.map((t) => (
-          <button key={t.tool} type="button" onClick={() => open({ name: "tool", tool: t.tool })}
-            className={`hero-card card-press rounded-[24px] bg-gradient-to-br ${t.bg} p-4 text-left text-white`}>
-            <span className="flex items-center gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10">
-                <t.icon size={21} style={{ color: t.color }} aria-hidden />
+      {groups.map((g) => {
+        const ch = CHAPTERS[g.chapter - 1];
+        return (
+          <section key={g.chapter} aria-label={`অধ্যায় ${bn(g.chapter)} ${ch?.name ?? ""}`}>
+            <h2 className="mb-2 flex items-center gap-2 px-0.5 text-[15px] font-bold">
+              <span className="rounded-full px-2.5 py-0.5 text-xs font-bold text-[#0b0e1a]" style={{ background: ch?.color ?? "#7c5cff" }}>
+                অধ্যায় {bn(g.chapter)}
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-lg font-bold">{t.title}</span>
-                  <span className="rounded-full px-2 py-0.5 text-xs font-bold text-[#0b0e1a]" style={{ background: t.color }}>{t.chapter}</span>
-                </span>
-                <span className="mt-0.5 block text-sm leading-relaxed text-[#aab4d8]">{t.desc}</span>
-              </span>
-              <ChevronRight className="shrink-0 text-[#aab4d8]" aria-hidden />
-            </span>
-          </button>
-        ))}
-      </div>
+              {ch?.name}
+            </h2>
+            <div className="grid gap-3">
+              {g.tools.map((t) => (
+                <button key={t.tool} type="button" onClick={() => open({ name: "tool", tool: t.tool })}
+                  aria-label={`${t.title} খোলো`}
+                  className={`hero-card card-press rounded-[24px] bg-gradient-to-br ${t.bg} p-4 text-left text-white`}>
+                  <span className="flex items-center gap-3">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10">
+                      <t.icon size={21} style={{ color: t.color }} aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1 text-lg font-bold">{t.title}</span>
+                    <ChevronRight className="shrink-0 text-[#aab4d8]" aria-hidden />
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }
 
+const TOOL_META: Record<Tool, { title: string; sub: string; color: string; bg: string; icon: typeof Code2 }> = {
+  topology: { title: "Topology Playground", sub: "অধ্যায় 2 · নেটওয়ার্কিং", color: "#a78bfa", bg: "from-[#241447] via-[#1a2145] to-[#0b2c42]", icon: Network },
+  gate: { title: "লজিক গেট সিমুলেটর", sub: "অধ্যায় 3 · ডিজিটাল ডিভাইস", color: "#f472b6", bg: "from-[#3a1028] via-[#1a2145] to-[#0b2c42]", icon: CircuitBoard },
+  html: { title: "HTML রানার", sub: "অধ্যায় 4 · ওয়েব ডিজাইন ও HTML", color: "#34d399", bg: "from-[#0a3527] via-[#1a2145] to-[#0b2c42]", icon: Code2 },
+  c: { title: "C প্রোগ্রামিং রানার", sub: "অধ্যায় 5 · প্রোগ্রামিং ভাষা", color: "#fbbf24", bg: "from-[#382a0c] via-[#1a2145] to-[#0b2c42]", icon: Terminal },
+  sql: { title: "SQLite Playground", sub: "অধ্যায় 6 · ডেটাবেজ", color: "#fb7185", bg: "from-[#3a0f1e] via-[#1a2145] to-[#0b2c42]", icon: Database },
+};
+
 function ToolView({ tool, back }: { tool: Tool; back: () => void }) {
+  const meta = TOOL_META[tool];
+  const Icon = meta.icon;
   return (
-    <div className="space-y-4">
-      <button type="button" onClick={back} className="card card-press flex items-center gap-1 rounded-full py-2 pl-2 pr-4 font-bold">
-        <ChevronLeft aria-hidden /> Playground
-      </button>
-      {tool === "html" ? <HtmlRunner /> : tool === "gate" ? <LogicGate /> : <CRunner />}
+    <div className="view-enter space-y-4">
+      <div className="flex items-stretch gap-2">
+        <button type="button" onClick={back} aria-label="Playground-এ ফিরে যাও"
+          className="card card-press grid w-11 shrink-0 place-items-center rounded-[20px]">
+          <ChevronLeft size={21} aria-hidden />
+        </button>
+        <header className={`hero-card flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden rounded-[20px] bg-gradient-to-br ${meta.bg} px-3 py-2.5 text-white`}>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-white/10">
+            <Icon size={19} style={{ color: meta.color }} aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <h1 className="truncate text-[15px] font-bold leading-tight">{meta.title}</h1>
+            <span className="mt-0.5 block truncate text-[11px] font-semibold leading-tight" style={{ color: meta.color }}>
+              {meta.sub}
+            </span>
+          </span>
+          <NoteButton tool={tool} color={meta.color} sub={meta.sub} />
+        </header>
+      </div>
+      {tool === "html" ? <HtmlRunner /> : tool === "gate" ? <LogicGate /> : tool === "c" ? <CRunner /> : tool === "sql" ? (
+        <Suspense fallback={<LoadingSkeleton label="SQLite লোড হচ্ছে…" />}><SqlPlayground /></Suspense>
+      ) : (
+        <Suspense fallback={<LoadingSkeleton label="Topology লোড হচ্ছে…" />}><TopologyPlayground /></Suspense>
+      )}
     </div>
   );
 }
 
 /* ---------------- C programming runner ---------------- */
 function CRunner() {
-  const [code, setCode] = useState(() => {
-    try { return localStorage.getItem("ict-kaj-playground-c") || (C_EXAMPLES[0]?.code ?? ""); }
-    catch { return C_EXAMPLES[0]?.code ?? ""; }
-  });
-  const [input, setInput] = useState(() => {
-    try { return localStorage.getItem("ict-kaj-playground-c-input") ?? (C_EXAMPLES[0]?.input ?? ""); }
-    catch { return C_EXAMPLES[0]?.input ?? ""; }
-  });
-  useEffect(() => {
-    try {
-      localStorage.setItem("ict-kaj-playground-c", code);
-      localStorage.setItem("ict-kaj-playground-c-input", input);
-    } catch { /* ignore */ }
-  }, [code, input]);
+  const [code, setCode] = useState(C_EXAMPLES[0]?.code ?? "");
+  const [input, setInput] = useState(C_EXAMPLES[0]?.input ?? "");
   const [output, setOutput] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeExample, setActiveExample] = useState(C_EXAMPLES[0]?.name ?? "");
 
-  const run = async () => {
-    // Interpreter is a lazy chunk: only C-tool users download/parse it.
-    const { runC } = await import("./cRunner");
+  const run = () => {
     const r = runC(code, input);
     setOutput(r.output);
     setError(r.error);
@@ -2530,35 +3568,31 @@ function CRunner() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold"><Terminal className="text-[#fbbf24]" aria-hidden /> C প্রোগ্রামিং রানার</h1>
-        <p className="mt-1 text-sm text-[var(--dim)]">scanf ইনপুট নিচে দাও।</p>
-      </div>
-      <div className="flex flex-wrap gap-2" aria-label="নমুনা C প্রোগ্রাম">
+      <div className="grid grid-cols-2 gap-1.5" aria-label="নমুনা C প্রোগ্রাম">
         {C_EXAMPLES.map((ex) => (
           <button key={ex.name} type="button"
             onClick={() => { setCode(ex.code); setInput(ex.input); setActiveExample(ex.name); setOutput(null); setError(null); }}
             aria-pressed={activeExample === ex.name}
-            className={`rounded-full px-3.5 py-2 text-sm font-bold ${activeExample === ex.name ? "bg-[#d97706] text-white" : "bg-[var(--surface)] text-[var(--dim)]"}`}>
+            className={`h-9 truncate rounded-xl px-2 text-[13px] font-bold ${activeExample === ex.name ? "bg-[#d97706] text-white" : "bg-[var(--surface)] text-[var(--dim)]"}`}>
             {ex.name}
           </button>
         ))}
       </div>
       <label className="block">
-        <span className="mb-1.5 block font-bold">তোমার C কোড</span>
-        <textarea value={code} onChange={(e) => setCode(e.target.value)} rows={14} spellCheck={false}
+        <span className="mb-1.5 block text-sm font-bold">কোড</span>
+        <textarea value={code} onChange={(e) => setCode(e.target.value)} rows={11} spellCheck={false}
           aria-label="C কোড এডিটর"
           className="w-full rounded-2xl border border-[var(--border)] bg-[#0d1226] p-4 font-mono text-[13px] leading-relaxed text-[#fde68a] outline-none focus:border-[#fbbf24]" />
       </label>
       <label className="block">
-        <span className="mb-1.5 block font-bold">ইনপুট (scanf-এর জন্য)</span>
+        <span className="mb-1.5 block text-sm font-bold">ইনপুট</span>
         <input value={input} onChange={(e) => setInput(e.target.value)}
           aria-label="scanf ইনপুট"
-          placeholder="যেমন: 15 7 — একাধিক মান স্পেস দিয়ে আলাদা করো"
+          placeholder="যেমন: 15 7"
           className="w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-mono outline-none focus:border-[#fbbf24]" />
       </label>
-      <button type="button" onClick={() => void run()}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#d97706] py-3.5 text-lg font-bold text-white shadow-lg shadow-[#d97706]/25">
+      <button type="button" onClick={run}
+        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#d97706] py-3 font-bold text-white shadow-lg shadow-[#d97706]/25">
         <Play aria-hidden /> রান করো
       </button>
       {(output !== null || error) && (
@@ -2589,6 +3623,32 @@ const BOOK_PAGE_KEY = "ict-kaj-book-page";
 type HlStroke = { color: string; points: { x: number; y: number }[] };
 const HL_KEY = "ict-kaj-book-highlights";
 const HL_COLORS = ["#facc15", "#4ade80", "#f472b6", "#38bdf8"];
+
+/* v1.5.0: duplicate book page removed (old p144 = p145, 520 -> 519).
+   One-time shift of saved page/marks/highlights so nothing is lost:
+   old 144/145 -> 144, old >145 -> -1. */
+try {
+  if (!localStorage.getItem("ict-kaj-book-dedup-v15")) {
+    const shift = (n: number) => (n > 145 ? n - 1 : n === 145 ? 144 : n);
+    const savedPage = parseInt(localStorage.getItem(BOOK_PAGE_KEY) ?? "", 10);
+    if (Number.isFinite(savedPage)) localStorage.setItem(BOOK_PAGE_KEY, String(shift(savedPage)));
+    const rawMarks = JSON.parse(localStorage.getItem("ict-kaj-book-marks") ?? "[]") as number[];
+    if (Array.isArray(rawMarks)) {
+      localStorage.setItem("ict-kaj-book-marks",
+        JSON.stringify([...new Set(rawMarks.map(shift))].sort((a, b) => a - b)));
+    }
+    const rawHl = JSON.parse(localStorage.getItem(HL_KEY) ?? "{}") as Record<string, HlStroke[]>;
+    const outHl: Record<number, HlStroke[]> = {};
+    for (const [k, v] of Object.entries(rawHl)) {
+      const page = parseInt(k, 10);
+      if (!Number.isFinite(page) || !Array.isArray(v)) continue;
+      const np = shift(page);
+      outHl[np] = [...(outHl[np] ?? []), ...v];
+    }
+    localStorage.setItem(HL_KEY, JSON.stringify(outHl));
+    localStorage.setItem("ict-kaj-book-dedup-v15", "1");
+  }
+} catch { /* fresh install */ }
 
 function loadHighlights(): Record<number, HlStroke[]> {
   try {
@@ -2632,7 +3692,7 @@ function BookPageImg({ src, alt, filter }: { src: string; alt: string; filter?: 
           io.disconnect();
         }
       },
-      { rootMargin: "60% 0px" },
+      { rootMargin: "150% 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -2640,7 +3700,7 @@ function BookPageImg({ src, alt, filter }: { src: string; alt: string; filter?: 
   return (
     <div ref={ref} className="absolute inset-0 bg-white">
       {show && (
-        <img src={src} alt={alt} draggable={false} loading="lazy" decoding="async" style={{ filter }}
+        <img src={src} alt={alt} draggable={false} style={{ filter }}
           className="block h-full w-full select-none" />
       )}
     </div>
@@ -2666,6 +3726,13 @@ function BookView({ back }: { back: () => void }) {
   const [strokes, setStrokes] = useState<Record<number, HlStroke[]>>(loadHighlights);
   const [current, setCurrent] = useState<{ page: number; stroke: HlStroke } | null>(null);
   const [zoom, setZoom] = useState(1);
+  useEffect(() => registerBackInterceptor(() => {
+    if (showGrid) { setShowGrid(false); return true; }
+    if (jumpOpen) { setJumpOpen(false); return true; }
+    if (highlight) { setHighlight(false); return true; }
+    if (zoomRef.current > 1) { setZoom(1); zoomRef.current = 1; return true; }
+    return false;
+  }), [showGrid, jumpOpen, highlight]);
   const [marks, setMarks] = useState<number[]>(() => {
     try {
       const raw = JSON.parse(localStorage.getItem("ict-kaj-book-marks") ?? "[]") as number[];
@@ -2673,17 +3740,6 @@ function BookView({ back }: { back: () => void }) {
     } catch { return []; }
   });
   const rootRef = useRef<HTMLDivElement | null>(null);
-  // BACK in the reader: close grid/jump/highlight first, then exit book.
-  const bookBackRef = useRef({ showGrid, jumpOpen, highlight, zoom });
-  bookBackRef.current = { showGrid, jumpOpen, highlight, zoom };
-  useEffect(() => registerBackInterceptor(() => {
-    const st = bookBackRef.current;
-    if (st.showGrid) { setShowGrid(false); return true; }
-    if (st.jumpOpen) { setJumpOpen(false); return true; }
-    if (st.highlight) { setHighlight(false); return true; }
-    if (st.zoom > 1) { setZoom(1); zoomRef.current = 1; return true; }
-    return false;
-  }), []);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
   const zoomRef = useRef(1);
@@ -3141,9 +4197,9 @@ function BookView({ back }: { back: () => void }) {
                     aria-label={`পৃষ্ঠা ${bn(p)}${marks.includes(p) ? " (বুকমার্ক করা)" : ""}`}
                     aria-current={p === page ? "page" : undefined}
                     className={`relative overflow-hidden rounded-lg bg-white ${p === page ? "ring-2 ring-[#ffb020]" : ""}`}>
-                    <img src={src} alt="" loading="lazy" decoding="async" draggable={false}
+                    <img src={src} alt="" loading="lazy" draggable={false}
                       className="block aspect-[820/1159] w-full object-contain" />
-                    <span className="absolute bottom-1 left-1 rounded bg-black/65 px-1.5 py-0.5 text-[12px] font-bold text-white">
+                    <span className="absolute bottom-1 left-1 rounded bg-black/65 px-1.5 py-0.5 text-[10px] font-bold text-white">
                       {bn(p)}
                     </span>
                     {marks.includes(p) && (
@@ -3195,8 +4251,12 @@ function RevisionView({ back }: { back: () => void }) {
     },
     staleTime: Infinity,
   });
-  const questions = q.data?.questions ?? [];
-  const stages = q.data?.stages ?? [];
+  const [subjectFilter, setSubjectFilter] = useState<string>("all");
+  const allQuestions = q.data?.questions ?? [];
+  const allStages = q.data?.stages ?? [];
+  const keep = allQuestions.map((_, i) => i).filter((i) => subjectFilter === "all" || allQuestions[i]?.subject === subjectFilter);
+  const questions = keep.map((i) => allQuestions[i] as Question);
+  const stages = keep.map((i) => allStages[i] ?? 0);
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [results, setResults] = useState<boolean[]>([]);
@@ -3238,16 +4298,29 @@ function RevisionView({ back }: { back: () => void }) {
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="বিষয় বাছো">
+        {[{ id: "all", name: "সব বিষয়" }, ...SUBJECTS].map((sub) => {
+          const active = subjectFilter === sub.id;
+          return (
+            <button key={sub.id} type="button" aria-pressed={active}
+              aria-label={`রিভিশন বিষয়: ${sub.name}`}
+              onClick={() => { setSubjectFilter(sub.id); setIdx(0); setPicked(null); setResults([]); setDone(false); }}
+              className={`rounded-full border px-3.5 py-2.5 text-sm font-bold leading-none transition-all ${active ? "border-transparent bg-gradient-to-br from-[#6650d8] to-[#4f6fd8] text-white" : "border-[var(--card-border)] bg-[var(--surface2)] text-[var(--dim)]"}`}>
+              {sub.name}
+            </button>
+          );
+        })}
+      </div>
       {q.isPending && <LoadingSkeleton label="রিভিশনের প্রশ্ন লোড হচ্ছে…" />}
       {q.isError && <p className="py-10 text-center">লোড করা যায়নি। <button type="button" className="font-bold text-[#a78bfa]" onClick={() => q.refetch()}>আবার চেষ্টা করো</button></p>}
 
       {!q.isPending && !done && questions.length === 0 && (
         <div className="card p-6 text-center">
-          <p className="text-lg font-bold">{(q.data?.total ?? 0) > 0 ? "আজকের রিভিশন শেষ! 🎉" : "রিভিশনের লাইনে এখনো কিছু নেই"}</p>
+          <p className="text-lg font-bold">{(q.data?.total ?? 0) > 0 ? "আজকের রিভিশন শেষ!" : "রিভিশনের লাইনে এখনো কিছু নেই"}</p>
           <p className="mt-1.5 text-sm leading-relaxed text-[var(--dim)]">
             {(q.data?.total ?? 0) > 0
               ? q.data?.nextDue
-                ? `পরের রিভিশন ${new Date(q.data.nextDue).toLocaleDateString("bn-BD", { day: "numeric", month: "long" })}`
+                ? `পরের রিভিশন ${new Date(q.data.nextDue).toLocaleDateString("bn-BD-u-nu-latn", { day: "numeric", month: "long" })}`
                 : "সব প্রশ্ন আয়ত্তে এসেছে।"
               : "ভুল প্রশ্ন এখানে রিভিশনে আসবে।"}
           </p>
@@ -3284,6 +4357,7 @@ function RevisionView({ back }: { back: () => void }) {
               </span>
             </div>
             <h2 className="mt-2.5 whitespace-pre-line text-[17px] font-semibold leading-relaxed">{current.question}</h2>
+            <QuestionImages images={current.images} />
             <div className="mt-3 grid gap-2">
               {current.options.map((opt, i) => {
                 const isAnswer = i === current.answer;
@@ -3312,7 +4386,7 @@ function RevisionView({ back }: { back: () => void }) {
               <div className="mt-3 rounded-2xl border border-[var(--card-border)] bg-[var(--bg)]/60 p-3.5">
                 <p className={`font-bold ${picked === current.answer ? "text-[#2ee6a8]" : "text-[#ff8fa5]"}`}>
                   {picked === current.answer
-                    ? (stages[idx] ?? 0) >= 2 ? "ঠিক উত্তর — এই প্রশ্নটা আয়ত্তে এসেছে! 🎉" : "ঠিক উত্তর! পরের রিভিশন আরো পরে আসবে।"
+                    ? (stages[idx] ?? 0) >= 2 ? "ঠিক উত্তর — এই প্রশ্নটা আয়ত্তে এসেছে!" : "ঠিক উত্তর! পরের রিভিশন আরো পরে আসবে।"
                     : `ভুল হয়েছে — সঠিক উত্তর: ${OPT[current.answer]}) ${current.options[current.answer] ?? ""}। কাল আবার আসবে।`}
                 </p>
                 <p className="mt-1 leading-relaxed text-[var(--dim)]"><b className="text-[var(--text)]">ব্যাখ্যা:</b> {current.explanation}</p>
@@ -3334,19 +4408,19 @@ function RevisionView({ back }: { back: () => void }) {
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-2xl bg-[var(--bg)] px-1 py-3.5">
               <p className="text-xl font-bold text-[#2ee6a8]">{bn(correctCount)}/{bn(results.length)}</p>
-              <p className="text-[12px] text-[var(--dim)]">ঠিক হয়েছে</p>
+              <p className="text-[11px] text-[var(--dim)]">ঠিক হয়েছে</p>
             </div>
             <div className="rounded-2xl bg-[var(--bg)] px-1 py-3.5">
               <p className="text-xl font-bold text-[#ffb020]">{bn(masteredCount)}টি</p>
-              <p className="text-[12px] text-[var(--dim)]">আয়ত্তে এসেছে</p>
+              <p className="text-[11px] text-[var(--dim)]">আয়ত্তে এসেছে</p>
             </div>
             <div className="rounded-2xl bg-[var(--bg)] px-1 py-3.5">
               <p className="text-xl font-bold text-[#ff8fa5]">{bn(returnCount)}টি</p>
-              <p className="text-[12px] text-[var(--dim)]">আবার আসবে</p>
+              <p className="text-[11px] text-[var(--dim)]">আবার আসবে</p>
             </div>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-[var(--dim)]">
-            {returnCount === 0 ? "সব প্রশ্ন আয়ত্তে! 💪" : "বাকিগুলো আবার রিভিশনে আসবে।"}
+            {returnCount === 0 ? "সব প্রশ্ন আয়ত্তে!" : "বাকিগুলো আবার রিভিশনে আসবে।"}
           </p>
           <button type="button" onClick={back}
             className="btn-glow mt-4 rounded-full bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] px-6 py-3 font-bold text-white">
@@ -3359,42 +4433,94 @@ function RevisionView({ back }: { back: () => void }) {
 }
 
 /* ---------------- Notifications ---------------- */
-function NotificationsView({ back, reminderDue, open }: {
-  back: () => void; reminderDue: boolean; open: (v: View) => void;
+function NotificationBody({ text }: { text: string }) {
+  const parts = text.split(/(https?:\/\/[^\s]+)/g);
+  return (
+    <p className="whitespace-pre-line leading-relaxed text-[var(--dim)]">
+      {parts.map((part, i) =>
+        /^https?:\/\//.test(part) ? (
+          <a key={i} href={part} target="_blank" rel="noreferrer" className="break-all font-bold text-[#38bdf8] underline">{part}</a>
+        ) : <span key={i}>{part}</span>)}
+    </p>
+  );
+}
+
+function NotificationsView({ back, open }: {
+  back: () => void; open: (v: View) => void;
 }) {
+  const { items, unread, readIds } = useNotifications();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = items.find((n) => n.id === selectedId) ?? null;
+  useEffect(() => {
+    if (!selected) return;
+    return registerBackInterceptor(() => { setSelectedId(null); return true; });
+  }, [selected]);
+  void open;
+  if (selected) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setSelectedId(null)} aria-label="পেছনে যাও" className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
+            <ChevronLeft aria-hidden />
+          </button>
+          <h1 className="flex items-center gap-2 text-2xl font-bold"><Bell className="text-[#ffb020]" aria-hidden /> নোটিফিকেশন</h1>
+        </div>
+        <article className="card space-y-3 p-5">
+          <div className="flex items-start gap-3">
+            <LogoMark size={44} />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg font-extrabold leading-snug">{selected.title}</h2>
+              <p className="text-xs font-semibold text-[var(--dim)]">{selected.date}</p>
+            </div>
+          </div>
+          <NotificationBody text={selected.body} />
+          {selected.link && (
+            <a href={selected.link} target="_blank" rel="noreferrer"
+              className="btn-glow flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#38bdf8] py-3.5 font-bold text-white">
+              {selected.linkText ?? "লিংক খোলো"}
+            </a>
+          )}
+        </article>
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <button type="button" onClick={back} aria-label="পেছনে যাও" className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
           <ChevronLeft aria-hidden />
         </button>
-        <h1 className="flex items-center gap-2 text-2xl font-bold"><Bell className="text-[#ffb020]" aria-hidden /> নোটিফিকেশন</h1>
+        <h1 className="flex flex-1 items-center gap-2 text-2xl font-bold"><Bell className="text-[#ffb020]" aria-hidden /> নোটিফিকেশন</h1>
+        {unread > 0 && (
+          <button type="button" onClick={() => markAllNotificationsRead(items.map((n) => n.id))}
+            className="card card-press rounded-full px-3.5 py-2 text-sm font-bold">
+            সব পড়েছি
+          </button>
+        )}
       </div>
-
-      {reminderDue && (
-        <button type="button"
-          onClick={() => open({ name: "exam", title: "আজকের চ্যালেঞ্জ", scopeLabel: "ডেইলি চ্যালেঞ্জ", minutes: 10, fetchArgs: { scope: "daily", count: 10 } })}
-          className="flex w-full items-start gap-3 rounded-2xl border border-[#ffb020]/50 bg-[#ffb020]/10 p-4 text-left">
-          <BellRing className="mt-0.5 shrink-0 text-[#ffb020]" aria-hidden />
-          <span className="min-w-0 flex-1">
-            <span className="block font-bold">আজকের প্র্যাকটিস এখনো বাকি!</span>
-            <span className="block text-sm text-[var(--dim)]">ডেইলি চ্যালেঞ্জ দিয়ে শুরু করো।</span>
-          </span>
-          <ChevronRight className="shrink-0" aria-hidden />
-        </button>
-      )}
-
-      <article className="card flex items-center gap-3 p-4">
-        <LogoMark size={44} />
-        <div className="min-w-0 flex-1">
-          <h2 className="font-bold">স্বাগতম MCQix-এ! 🎉</h2>
-          <p className="mt-0.5 text-sm text-[var(--dim)]">{APP_NAME} · {APP_TAGLINE}</p>
-        </div>
-      </article>
-
-      {!reminderDue && (
-        <p className="px-1 text-center text-sm text-[var(--dim)]">আর কোনো নোটিফিকেশন নেই।</p>
-      )}
+      <div className="grid gap-2.5">
+        {items.map((n) => {
+          const isRead = readIds.has(n.id);
+          return (
+            <button key={n.id} type="button"
+              onClick={() => { markNotificationRead(n.id); setSelectedId(n.id); }}
+              aria-label={`${n.title}${isRead ? "" : " — নতুন"}`}
+              className="card card-press flex items-start gap-3 p-4 text-left">
+              <LogoMark size={40} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate font-bold">{n.title}</span>
+                  {!isRead && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#ff5c7a]" />}
+                </span>
+                <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-[var(--dim)]">{n.body}</span>
+                <span className="mt-1 block text-xs font-semibold text-[var(--dim)]">{n.date}</span>
+              </span>
+              <ChevronRight className="mt-1 shrink-0 text-[var(--dim)]" aria-hidden />
+            </button>
+          );
+        })}
+      </div>
+      {items.length === 0 && <p className="px-1 text-center text-sm text-[var(--dim)]">কোনো নোটিফিকেশন নেই।</p>}
     </div>
   );
 }
@@ -3441,7 +4567,7 @@ function StreakView({ back }: { back: () => void }) {
       </div>
 
       <section className="rounded-3xl bg-gradient-to-br from-[#3a2a05] via-[#1c2340] to-[#0e2a3a] p-5 text-center text-white">
-        <p className="text-5xl font-bold">🔥 {bn(d?.streak ?? 0)}</p>
+        <p className="flex items-center justify-center gap-2 text-5xl font-bold"><Flame size={40} className="text-[#ffb020]" aria-hidden /> {bn(d?.streak ?? 0)}</p>
         <p className="mt-1 text-sm text-[#9aa3c7]">
           দিনের ধারাবাহিক প্র্যাকটিস{d && d.todayCount > 0 ? ` · আজ ${bn(d.todayCount)}টি প্রশ্ন হয়েছে` : " · আজ এখনো প্র্যাকটিস হয়নি"}
         </p>
@@ -3481,7 +4607,7 @@ function StreakView({ back }: { back: () => void }) {
                 } ${isToday ? "ring-2 ring-[#7c5cff]" : ""}`}>
                 {count > 0 ? <Flame size={15} aria-hidden /> : null}
                 <span className="leading-none">{bn(day)}</span>
-                {count > 0 && <span className="text-[12px] leading-none opacity-80">{bn(count)}টি</span>}
+                {count > 0 && <span className="text-[10px] leading-none opacity-80">{bn(count)}টি</span>}
               </div>
             );
           })}
@@ -3508,10 +4634,10 @@ async function runOfflineDownload(
   onProgress("অফলাইন রেজাল্ট সিঙ্ক হচ্ছে…", 2);
   const sent = await flushOutbox();
   onProgress("প্রশ্ন ব্যাংক ডাউনলোড হচ্ছে…", 5);
-  const bank = await downloadBank(true, (done, totalCh) =>
+  const bank = await downloadBank(true, (done, totalSub) =>
     onProgress(
-      `প্রশ্ন ব্যাংক ডাউনলোড হচ্ছে — অধ্যায় ${bn(done)}/${bn(totalCh)}`,
-      full ? 5 + Math.round((done / totalCh) * 15) : 5 + Math.round((done / totalCh) * 90),
+      `প্রশ্ন ব্যাংক ডাউনলোড হচ্ছে — বিষয় ${bn(done)}/${bn(totalSub)}`,
+      full ? 5 + Math.round((done / totalSub) * 15) : 5 + Math.round((done / totalSub) * 90),
     ));
   if (!bank || bank.length === 0) throw new Error("bank");
   markOfflineReady(false);
@@ -3525,7 +4651,17 @@ async function runOfflineDownload(
       failed += results.filter((r) => r === null).length;
       const done = Math.min(pages, i + 8);
       onProgress(`দাগানো বই ডাউনলোড হচ্ছে — পৃষ্ঠা ${bn(done)}/${bn(pages)}`,
-        20 + Math.round((done / pages) * 80));
+        20 + Math.round((done / pages) * 60));
+    }
+    // Warm the browser cache with every question picture (MCQ/CQ figures).
+    const pics = Object.values(Q_IMAGES);
+    for (let i = 0; i < pics.length; i += 12) {
+      const results = await Promise.all(pics.slice(i, i + 12).map((src) =>
+        fetch(src).then((r) => (r.ok ? r.blob() : null)).catch(() => null)));
+      failed += results.filter((r) => r === null).length;
+      const done = Math.min(pics.length, i + 12);
+      onProgress(`প্রশ্নের ছবি ডাউনলোড হচ্ছে — ${bn(done)}/${bn(pics.length)}`,
+        80 + Math.round((done / pics.length) * 20));
     }
     if (failed > 0) throw new Error("book");
     markOfflineReady(true);
@@ -3583,8 +4719,8 @@ function OfflineDownloadCard() {
             <span className="block text-[17px] font-bold">Download for Offline</span>
             <span className="block text-sm text-[var(--dim)]">
               {done
-                ? `ডাউনলোড করা আছে · ${new Date(ready.fullAt as number).toLocaleDateString("bn-BD")}`
-                : online ? "সবকিছু · বইসহ · প্রায় ৪৭ MB" : "অফলাইনে আছো"}
+                ? `ডাউনলোড করা আছে · ${new Date(ready.fullAt as number).toLocaleDateString("bn-BD-u-nu-latn")}`
+                : online ? "ইন্টারনেট ছাড়া পড়তে সব ডাউনলোড করো · প্রায় 75 MB" : "অফলাইনে আছো"}
             </span>
           </span>
           {done && !busy
@@ -3594,7 +4730,8 @@ function OfflineDownloadCard() {
 
         {confirming && !busy && (
           <div className="pop-in mt-3 rounded-2xl bg-[var(--bg)] p-3.5" role="alertdialog" aria-label="ডাউনলোড নিশ্চিতকরণ">
-            <p className="font-semibold">আপনি কি সত্যিই ডাউনলোড করতে চান? বইসহ প্রায় ৪৭ MB ডেটা লাগবে — Wi-Fi-তে ডাউনলোড করা ভালো।</p>
+            <p className="font-semibold">আপনি কি সত্যিই ডাউনলোড করতে চান?</p>
+            <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">সব MCQ, CQ, দাগানো বই আর প্রশ্নের ছবিসহ প্রায় 75 MB ডাউনলোড হবে। Wi-Fi-তে ডাউনলোড করাই ভালো।</p>
             <div className="mt-2.5 flex gap-2">
               <button type="button" onClick={() => void start()}
                 className="btn-glow-teal flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-[#0ea5a4] to-[#2ee6a8] px-4 py-3 font-bold text-white">
@@ -3640,12 +4777,14 @@ function ProfileView({ open, settings, updateSettings }: {
   const [classDraft, setClassDraft] = useState(settings.classLevel);
   const [batchDraft, setBatchDraft] = useState(settings.batch);
   const fileRef = useRef<HTMLInputElement>(null);
-  const acc = d && d.practiced > 0 ? Math.round((d.practiceCorrect / d.practiced) * 100) : null;
+  const allPracticed = d?.allPracticed ?? d?.practiced ?? 0;
+  const allCorrect = d?.allPracticeCorrect ?? d?.practiceCorrect ?? 0;
+  const acc = allPracticed > 0 ? Math.round((allCorrect / allPracticed) * 100) : null;
   // Guest-first: profile editing (name/photo/class/batch/bio) works without
   // login; sign-in is optional (bottom of Profile) and only adds account
   // sync at publish (Supabase Auth) — see DATA-PLAN.
-  const signedIn = settings.email.trim().length > 0;
-  const xp = d ? d.practiceCorrect * 10 + d.mockCount * 25 + d.streak * 5 : 0;
+  const signedIn = settings.authChoice === "google" && settings.email.trim().length > 0;
+  const notif = useNotifications();
 
   const startEdit = () => {
     setNameDraft(settings.name);
@@ -3670,7 +4809,7 @@ function ProfileView({ open, settings, updateSettings }: {
       return;
     }
     if (file.size > 20 * 1024 * 1024) {
-      setPhotoError("ছবিটা অনেক বড় (২০ MB-র বেশি) — ছোট ছবি বেছে নাও।");
+      setPhotoError("ছবিটা অনেক বড় (20 MB-র বেশি) — ছোট ছবি বেছে নাও।");
       return;
     }
     setPhotoError(null);
@@ -3700,13 +4839,21 @@ function ProfileView({ open, settings, updateSettings }: {
       <div className="flex items-center gap-2.5">
         <LogoMark size={30} />
         <h1 className="flex-1 text-xl font-extrabold">প্রোফাইল</h1>
+        <button type="button" onClick={() => open({ name: "notifications" })}
+          aria-label={notif.unread > 0 ? `নোটিফিকেশন, ${bn(notif.unread)}টি নতুন` : "নোটিফিকেশন"}
+          className="card card-press relative grid h-10 w-10 place-items-center rounded-full">
+          <Bell size={19} aria-hidden />
+          {notif.unread > 0 && (
+            <span aria-hidden className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#ff5c7a] px-1 text-[11px] font-extrabold text-white">{bn(notif.unread)}</span>
+          )}
+        </button>
         <button type="button" onClick={() => open({ name: "settings" })} aria-label="সেটিংস"
           className="card card-press grid h-10 w-10 place-items-center rounded-full">
           <SettingsIcon size={19} aria-hidden />
         </button>
       </div>
 
-      {/* Section 1 — the user's own account and collections */}
+      {/* Section 1 — the user's own account, history and collections */}
       <section aria-label="আমার অ্যাকাউন্ট" className="space-y-4">
       <ProfileSectionHeading>আমার অ্যাকাউন্ট</ProfileSectionHeading>
       <section className="hero-card relative rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-5 text-white">
@@ -3714,7 +4861,7 @@ function ProfileView({ open, settings, updateSettings }: {
           {/* Display only — photo/name change lives inside Edit */}
           <span className="dev-border shrink-0 rounded-full p-[2.5px] shadow-[0_10px_28px_rgba(56,189,248,0.18)]">
             {settings.photo ? (
-              <img src={settings.photo} alt="তোমার প্রোফাইলের ছবি" decoding="async" className="h-24 w-24 rounded-full object-cover ring-2 ring-[#1a2145]" />
+              <img src={settings.photo} alt="তোমার প্রোফাইলের ছবি" className="h-24 w-24 rounded-full object-cover ring-2 ring-[#1a2145]" />
             ) : (
               <span aria-hidden className="grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-[#7c5cff] to-[#38bdf8] text-white ring-2 ring-[#1a2145]">
                 <GraduationCap size={44} />
@@ -3726,6 +4873,12 @@ function ProfileView({ open, settings, updateSettings }: {
           <div className="mt-3.5 min-w-0 max-w-full">
             <h2 className="flex items-center justify-center gap-1.5 text-[28px] font-extrabold leading-tight">
               <span className="truncate">{settings.name || "HSC শিক্ষার্থী"}</span>
+              {signedIn && (
+                <span role="img" aria-label="ভেরিফাইড অ্যাকাউন্ট" title="ভেরিফাইড"
+                  className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#38bdf8] text-white shadow-[0_4px_12px_rgba(56,189,248,0.35)]">
+                  <Check size={14} strokeWidth={3.2} aria-hidden />
+                </span>
+              )}
             </h2>
             <p className="mt-1.5">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1 text-[13px] font-semibold text-[#b9c2e4] ring-1 ring-white/10">
@@ -3738,7 +4891,13 @@ function ProfileView({ open, settings, updateSettings }: {
                 )}
               </span>
             </p>
-            {settings.bio ? (
+            {!signedIn && !editing ? (
+              <button type="button" onClick={() => open({ name: "account" })}
+                aria-label="Login — Google দিয়ে সাইন আপ করো"
+                className="btn-glow mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#7c5cff] to-[#38bdf8] px-4 py-1.5 text-sm font-extrabold text-white">
+                <User size={14} aria-hidden /> Login
+              </button>
+            ) : settings.bio ? (
               <p className="mt-2 text-[15px] leading-snug text-[#dfe4ff]">{settings.bio}</p>
             ) : !editing ? (
               <button type="button" onClick={startEdit} className="mt-1.5 text-sm font-semibold text-[#a78bfa]">
@@ -3746,21 +4905,13 @@ function ProfileView({ open, settings, updateSettings }: {
               </button>
             ) : null}
           </div>
-          {/* Edit unlocks after the login/guest choice; before that the
-              same spot offers login instead. */}
-          {!editing && (settings.authChoice || settings.email || settings.name || settings.photo ? (
+          {!editing && (
             <button type="button" onClick={startEdit}
               aria-label="প্রোফাইল এডিট করো"
               className="absolute right-4 top-4 z-10 flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-2 text-sm font-bold text-white ring-1 ring-white/15">
               <Pencil size={14} aria-hidden /> এডিট
             </button>
-          ) : (
-            <button type="button" onClick={() => open({ name: "signin" })}
-              aria-label="লগইন অথবা গেস্ট মোড বাছো"
-              className="absolute right-4 top-4 z-10 flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-2 text-sm font-bold text-white ring-1 ring-white/15">
-              <User size={14} aria-hidden /> লগইন
-            </button>
-          ))}
+          )}
         </div>
 
         {/* Quick stats chips */}
@@ -3769,21 +4920,21 @@ function ProfileView({ open, settings, updateSettings }: {
             aria-label="স্ট্রিক ক্যালেন্ডার দেখো"
             className="rounded-2xl bg-white/[0.06] px-1 py-2.5 ring-1 ring-white/10">
             <span className="display-num flex items-center justify-center gap-1 text-lg font-extrabold text-[#ffb020]">
-              <Flame size={17} aria-hidden />{bn(d?.streak ?? 0)}
+              <Flame size={17} aria-hidden fill="#ffb020" className="text-[#ffb020] drop-shadow-[0_0_6px_rgba(255,176,32,0.9)]" />{bn(d?.streak ?? 0)}
             </span>
             <span className="block text-[12px] text-[#9aa3c7]">দিনের স্ট্রিক</span>
           </button>
-          <div className="rounded-2xl bg-white/[0.06] px-1 py-2.5 ring-1 ring-white/10">
-            <span className="display-num flex items-center justify-center gap-1 text-lg font-extrabold text-[#a78bfa]">
-              <Zap size={17} aria-hidden />{bn(xp)}
-            </span>
-            <span className="block text-[12px] text-[#9aa3c7]">XP পয়েন্ট</span>
-          </div>
           <div className="rounded-2xl bg-white/[0.06] px-1 py-2.5 ring-1 ring-white/10">
             <span className="display-num flex items-center justify-center gap-1 text-lg font-extrabold text-[#2ee6a8]">
               <Target size={17} aria-hidden />{acc === null ? "—" : `${bn(acc)}%`}
             </span>
             <span className="block text-[12px] text-[#9aa3c7]">সঠিক হার</span>
+          </div>
+          <div className="rounded-2xl bg-white/[0.06] px-1 py-2.5 ring-1 ring-white/10">
+            <span className="display-num flex items-center justify-center gap-1 text-lg font-extrabold text-[#38bdf8]">
+              <BookOpen size={17} aria-hidden />{bn(allPracticed)}
+            </span>
+            <span className="block text-[12px] text-[#9aa3c7]">মোট প্র্যাকটিস</span>
           </div>
         </div>
 
@@ -3860,30 +5011,16 @@ function ProfileView({ open, settings, updateSettings }: {
       </section>
 
       {home.isPending && <LoadingSkeleton />}
-      {d && (
-        <section aria-label="তোমার পরিসংখ্যান" className="grid grid-cols-3 gap-2 text-center">
-          {[
-            [bn(d.mockCount), "মোট পরীক্ষা"],
-            [bn(d.practiced), "মোট প্র্যাকটিস"],
-            [d.mockCount > 0 ? `${bn(d.mockBestPct)}%` : "—", "সেরা স্কোর"],
-          ].map(([v, l]) => (
-            <div key={l} className="card px-1 py-3.5">
-              <p className="display-num text-lg font-extrabold">{v}</p>
-              <p className="text-[12px] text-[var(--dim)]">{l}</p>
-            </div>
-          ))}
-        </section>
-      )}
 
       <section className="grid gap-2" aria-label="আমার সংগ্রহ">
         {[
           {
             label: "সেভ করা প্রশ্ন", sub: d ? `${bn(d.bookmarkCount)}টি` : "বুকমার্ক",
             icon: Bookmark, color: "#38bdf8",
-            onClick: () => open({ name: "set", title: "সেভ করা প্রশ্ন (বুকমার্ক)", kind: "bookmarks" }),
+            onClick: () => open({ name: "set", title: "সেভ করা প্রশ্ন", kind: "bookmarks" }),
           },
           {
-            label: "ভুলের খাতা", sub: d ? (d.revisionDue > 0 ? `${bn(d.wrongCount)}টি ভুল · রিভিশন ${bn(d.revisionDue)}টি বাকি` : `${bn(d.wrongCount)}টি ভুল`) : "ভুল ও রিভিশন",
+            label: "ভুলের খাতা", sub: d ? `${bn(d.allWrongCount ?? d.wrongCount)}টি ভুল` : "ভুল প্রশ্ন",
             icon: RotateCcw, color: "#ffb020",
             onClick: () => open({ name: "set", title: "ভুলের খাতা", kind: "wrong" }),
           },
@@ -3901,20 +5038,6 @@ function ProfileView({ open, settings, updateSettings }: {
 
       </section>
 
-      {/* Optional sign-in, kept small — guest mode runs everything */}
-      <button type="button" onClick={() => open({ name: "signin" })}
-        className="card card-press flex w-full items-center gap-3 px-4 py-3 text-left">
-        <span className="icon-tile h-9 w-9 shrink-0">
-          <Mail size={17} className="text-[#a78bfa]" aria-hidden />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-bold">{signedIn ? "অ্যাকাউন্ট" : "সাইন ইন"}</span>
-          <span className="block truncate text-xs text-[var(--dim)]">
-            {signedIn ? settings.email : "ঐচ্ছিক — গেস্ট মোডেই সব চলবে"}
-          </span>
-        </span>
-        <ChevronRight size={18} className="shrink-0 text-[var(--dim)]" aria-hidden />
-      </button>
       </section>
 
       {/* Section 2 — updates & downloads */}
@@ -3931,12 +5054,11 @@ function ProfileView({ open, settings, updateSettings }: {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block font-bold">WhatsApp চ্যানেল</span>
-              <span className="block text-sm text-[var(--dim)]">Miskatul Miskat⚡ · আপডেট পেতে ফলো করো</span>
+              <span className="block text-sm text-[var(--dim)]">Miskatul Miskat · আপডেট পেতে ফলো করো</span>
             </span>
             <ChevronRight className="shrink-0 text-[var(--dim)]" aria-hidden />
           </span>
         </a>
-        <OfflineDownloadCard />
       </section>
 
       {/* Section 3 — About Developer: compact entry; tapping opens the
@@ -3947,7 +5069,7 @@ function ProfileView({ open, settings, updateSettings }: {
           aria-label="About Developer — Miskatul Miskat সম্পর্কে জানো"
           className="card card-press flex w-full items-center gap-3.5 p-4 text-left">
           <span className="dev-border shrink-0 rounded-full p-[2px]">
-            <img src={developerPhoto} alt="" aria-hidden loading="lazy" decoding="async"
+            <img src={developerPhoto} alt="" aria-hidden
               className="h-12 w-12 rounded-full object-cover object-[50%_18%]" />
           </span>
           <span className="min-w-0 flex-1">
@@ -3963,7 +5085,7 @@ function ProfileView({ open, settings, updateSettings }: {
         <ProfileSectionHeading>Install our other apps</ProfileSectionHeading>
         <div className="hero-card relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0a3527] via-[#14213d] to-[#1a2145] p-5 text-white">
           <div className="flex items-center gap-3.5">
-            <img src={studyCrackerLogo} alt="Study Cracker লোগো" loading="lazy" decoding="async"
+            <img src={studyCrackerLogo} alt="Study Cracker লোগো"
               className="h-12 w-12 shrink-0 rounded-2xl bg-white object-cover ring-1 ring-white/25" />
             <div className="min-w-0 flex-1">
               <h3 className="text-lg font-extrabold leading-tight">Study Cracker</h3>
@@ -4004,7 +5126,7 @@ function DeveloperView({ back }: { back: () => void }) {
       <div className="dev-border rounded-[29px] p-[1.5px] shadow-[0_18px_44px_rgba(4,6,26,0.45)]">
         <div className="hero-card relative overflow-hidden rounded-[28px] bg-gradient-to-b from-[#141a38] to-[#0b1026] text-white">
           <div className="relative aspect-[4/5] overflow-hidden sm:aspect-[16/10]">
-            <img src={developerPhoto} alt="Miskatul Miskat-এর ছবি" decoding="async"
+            <img src={developerPhoto} alt="Miskatul Miskat-এর ছবি"
               className="dev-photo absolute inset-0 h-full w-full object-cover object-[50%_18%]" />
             <div aria-hidden className="absolute inset-0"
               style={{ backgroundImage: "linear-gradient(to top, rgba(9,12,30,0.94) 0%, rgba(9,12,30,0.45) 34%, transparent 58%)" }} />
@@ -4058,7 +5180,7 @@ function DeveloperView({ back }: { back: () => void }) {
         <LogoMark size={42} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-bold">{APP_NAME}</p>
-          <p className="text-sm text-[var(--dim)]">{APP_TAGLINE} · সংস্করণ ৩.২</p>
+          <p className="text-sm text-[var(--dim)]">{APP_TAGLINE} · {APP_VERSION}</p>
         </div>
       </section>
     </div>
@@ -4105,18 +5227,29 @@ const DEVELOPER_SOCIALS = [
 ];
 
 
-/* ---------------- Sign in (guest-first) ----------------
-   Real auth ships at Cloudflare publish with Supabase Auth (free tier,
-   Google OAuth + email). Until then nothing here fakes a login: the app
-   runs fully as guest and an email is only saved on this device. */
-/* First-entry gate: a new user is asked to log in (recommended) or
-   continue as guest before anything else. Either choice unlocks the
-   whole app and is remembered; existing profiles never see it. */
+/* ---------------- Account (Google + Guest only) ----------------
+   Real Google login via Supabase; guest mode unlocks everything.
+   No email option (user decision 2026-12-20 — do not re-add). */
+function GoogleButton({ label, onNotice }: { label: string; onNotice: (m: string) => void }) {
+  return (
+    <button type="button"
+      onClick={() => { void signInWithGoogle().then((r) => { if (!r.ok) onNotice(r.message); }); }}
+      className="flex w-full items-center justify-center gap-3 rounded-2xl bg-white py-3.5 text-[17px] font-bold text-[#1f1f1f] shadow-md">
+      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden>
+        <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/>
+        <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+        <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+        <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/>
+      </svg>
+      {label}
+    </button>
+  );
+}
+
 function AuthGate({ updateSettings }: {
   updateSettings: (patch: Partial<Settings>) => void;
 }) {
   const [notice, setNotice] = useState<string | null>(null);
-  // Guest step: name (required) + profile picture (optional) before unlock.
   const [step, setStep] = useState<"login" | "guest">("login");
   const [guestName, setGuestName] = useState("");
   const [guestPhoto, setGuestPhoto] = useState("");
@@ -4146,8 +5279,6 @@ function AuthGate({ updateSettings }: {
     };
     reader.readAsDataURL(file);
   };
-  // Name and photo are optional: saving empty (or skipping) still
-  // unlocks every feature.
   const saveGuest = () => {
     const name = guestName.trim();
     updateSettings({
@@ -4166,33 +5297,14 @@ function AuthGate({ updateSettings }: {
             <div className="flex justify-center"><LogoMark size={72} /></div>
             <h1 className="mt-3 text-[26px] font-extrabold leading-tight">MCQix-এ স্বাগতম</h1>
             <p className="mt-0.5 text-sm font-bold tracking-wide text-[#c4b5fd]">{APP_TAGLINE}</p>
-            <p className="mx-auto mt-3 max-w-[300px] text-[15px] leading-relaxed text-[#dfe4ff]">
-              গেস্ট মোডেই সব ফিচার চলবে। প্রোগ্রেস এই ফোনেই সেভ থাকে।
-            </p>
           </section>
-
           <div className="space-y-3">
-            <button type="button"
-              onClick={() => { void signInWithGoogle().then((r) => { if (!r.ok) setNotice(r.message); }); }}
-              className="flex w-full items-center justify-center gap-3 rounded-2xl bg-white py-3.5 text-[17px] font-bold text-[#1f1f1f] shadow-md">
-              <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden>
-                <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/>
-                <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
-                <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
-                <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/>
-              </svg>
-              Google দিয়ে লগইন
-            </button>
-
-
+            <GoogleButton label="Google দিয়ে লগইন" onNotice={setNotice} />
             {notice && (
               <p role="status" className="card pop-in p-4 text-sm leading-relaxed text-[var(--dim)]">{notice}</p>
             )}
-
-            <p className="px-1 pt-1 text-center text-[13.5px] leading-relaxed text-[var(--dim)]">
-              Gmail দিয়ে লগইন করতে না চাইলে
-              <span className="font-bold text-[var(--text)]"> গেস্ট হিসেবে চালু করুন</span> —
-              গেস্ট মোডেও সব ফিচার চলবে, কোনো ফিচার বন্ধ থাকবে না।
+            <p className="px-1 text-center text-sm leading-relaxed text-[var(--dim)]">
+              Gmail দিয়ে লগইন করতে না চাইলে <span className="font-bold text-[var(--text)]">গেস্ট হিসেবে চালু করুন</span> — গেস্ট মোডেও সব ফিচার চলবে, কোনো ফিচার বন্ধ থাকবে না।
             </p>
             <button type="button"
               onClick={() => { setNotice(null); setStep("guest"); }}
@@ -4223,27 +5335,21 @@ function AuthGate({ updateSettings }: {
                 onChange={(e) => { onGuestPhoto(e.target.files?.[0]); e.target.value = ""; }} />
             </div>
             <h1 className="mt-3 text-[24px] font-extrabold leading-tight">গেস্ট মোড</h1>
-            <p className="mt-1 text-[15px] text-[#dfe4ff]">নাম আর ছবি দিলে প্রোফাইলটা সুন্দর হবে — না দিলেও সব ফিচার চলবে।</p>
           </section>
-
           <form onSubmit={(e) => { e.preventDefault(); saveGuest(); }} className="space-y-3">
             <label className="sr-only" htmlFor="guest-name">তোমার নাম</label>
             <div className="relative">
               <User size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--dim)]" aria-hidden />
               <input id="guest-name" type="text" autoComplete="name" maxLength={60}
                 value={guestName} onChange={(e) => setGuestName(e.target.value)}
-                placeholder="তোমার নাম লেখো"
+                placeholder="তোমার নাম লেখো (ঐচ্ছিক)"
                 className="field w-full rounded-2xl py-3.5 pl-11 pr-3 outline-none" />
             </div>
             {notice && (
               <p role="status" className="card pop-in p-4 text-sm leading-relaxed text-[var(--dim)]">{notice}</p>
             )}
             <button type="submit" className="btn-glow w-full rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] py-3.5 text-[17px] font-bold text-white">
-              সেভ করে শুরু করো
-            </button>
-            <button type="button" onClick={saveGuest}
-              className="card card-press w-full py-3.5 text-[16px] font-bold">
-              নাম/ছবি ছাড়াই শুরু করো
+              শুরু করো
             </button>
             <button type="button" onClick={() => { setNotice(null); setStep("login"); }}
               className="w-full py-2 text-sm font-semibold text-[var(--dim)]">
@@ -4257,100 +5363,107 @@ function AuthGate({ updateSettings }: {
   );
 }
 
-function SignInView({ back, settings, updateSettings }: {
+function AccountView({ back, settings, updateSettings }: {
   back: () => void; settings: Settings; updateSettings: (patch: Partial<Settings>) => void;
 }) {
   const [notice, setNotice] = useState<string | null>(null);
-
-
+  const signedIn = settings.authChoice === "google" && settings.email.trim().length > 0;
   return (
     <div className="stagger space-y-5">
       <div className="flex items-center gap-2">
         <button type="button" onClick={back} aria-label="ফিরে যাও" className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
           <ChevronLeft aria-hidden />
         </button>
-        <h1 className="text-[28px] font-extrabold">সাইন ইন</h1>
+        <h1 className="text-[28px] font-extrabold">Account</h1>
       </div>
-
-      <section className="hero-card rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-6 text-center text-white">
-        <div className="flex justify-center"><LogoMark size={64} /></div>
-        <h2 className="mt-3 text-2xl font-extrabold">MCQix-এ স্বাগতম</h2>
-        <p className="mt-0.5 text-sm font-bold tracking-wide text-[#c4b5fd]">{APP_TAGLINE}</p>
-        <p className="mt-3 inline-block max-w-full truncate rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-[#c4b5fd]">
-          {settings.email ? settings.email : "গেস্ট মোড"}
-        </p>
-      </section>
-
-      <div className="space-y-3">
-        <button type="button"
-          onClick={() => { void signInWithGoogle().then((r) => { if (!r.ok) setNotice(r.message); }); }}
-          className="flex w-full items-center justify-center gap-3 rounded-2xl bg-white py-3.5 text-[17px] font-bold text-[#1f1f1f] shadow-md">
-          <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden>
-            <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/>
-            <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
-            <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
-            <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/>
-          </svg>
-          Google দিয়ে সাইন ইন
-        </button>
-
-
-        {notice && (
-          <p role="status" className="card pop-in p-4 text-sm leading-relaxed text-[var(--dim)]">{notice}</p>
-        )}
-
-        <p className="px-1 text-center text-[13.5px] leading-relaxed text-[var(--dim)]">
-          Gmail দিয়ে লগইন করতে না চাইলে গেস্ট হিসেবে চালু করুন — সব ফিচারই চলবে।
-        </p>
-        <button type="button"
-          onClick={() => { updateSettings({ email: "", authChoice: "guest" }); back(); }}
-          className="card card-press w-full py-3.5 text-[17px] font-bold">
-          গেস্ট হিসেবে চালু করুন
-        </button>
-      </div>
+      {signedIn ? (
+        <>
+          <section className="hero-card rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-6 text-center text-white">
+            {settings.photo ? (
+              <img src={settings.photo} alt="তোমার প্রোফাইলের ছবি" className="mx-auto h-20 w-20 rounded-full object-cover ring-2 ring-white/30" />
+            ) : (
+              <div className="flex justify-center"><LogoMark size={64} /></div>
+            )}
+            <h2 className="mt-3 text-2xl font-extrabold">{settings.googleName || settings.name || "MCQix শিক্ষার্থী"}</h2>
+            <p className="mt-1 text-sm font-semibold text-[#c4b5fd]">You signed in with Gmail</p>
+            <p className="mt-2 inline-block max-w-full truncate rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-[#c4b5fd]">
+              {settings.email}
+            </p>
+          </section>
+          {notice && <p role="status" className="card pop-in p-4 text-sm text-[var(--dim)]">{notice}</p>}
+          <button type="button"
+            onClick={() => {
+              void signOutGoogle().finally(() => {
+                updateSettings({ email: "", googleName: "", authChoice: "guest" });
+                setNotice("Sign out হয়েছে — গেস্ট মোডে সব ফিচার চলবে।");
+              });
+            }}
+            className="card card-press w-full py-3.5 text-[17px] font-bold text-[#ff8fa5]">
+            Sign out
+          </button>
+        </>
+      ) : (
+        <>
+          <section className="hero-card rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-6 text-center text-white">
+            <div className="flex justify-center"><LogoMark size={64} /></div>
+            <h2 className="mt-3 text-2xl font-extrabold">You are a guest, please sign up</h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-[#c9cdf5]">
+              Google দিয়ে sign up করলে তোমার নাম আর ছবি Profile-এ অটো-সেট হয়ে যাবে। গেস্ট মোডেও সব ফিচার চলবে।
+            </p>
+          </section>
+          <GoogleButton label="Sign up with Google" onNotice={setNotice} />
+          {notice && <p role="status" className="card pop-in p-4 text-sm leading-relaxed text-[var(--dim)]">{notice}</p>}
+          <button type="button" onClick={back}
+            className="card card-press w-full py-3.5 text-[17px] font-bold">
+            গেস্ট হিসেবে চালু করুন
+          </button>
+        </>
+      )}
     </div>
   );
 }
 
-/* ---------------- Settings ---------------- */
-function SettingsView({ back, settings, updateSettings }: {
+/* ---------------- Settings ----------------
+   Order (user, 2026-12-22): ডার্ক মোড → পরীক্ষার কাউন্টডাউন (click =
+   live preview) → Download for Offline → ছোট ডেটা রিসেট → Account
+   (highlighted, last) → plain text version. No About section, no
+   reminder option. Icon + label + subtext show what is inside. */
+function SettingsView({ back, settings, updateSettings, open }: {
   back: () => void;
   settings: Settings;
   updateSettings: (patch: Partial<Settings>) => void;
+  open: (v: View) => void;
 }) {
   const queryClient = useQueryClient();
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetMsg, setResetMsg] = useState<string | null>(null);
-  const [notifPerm, setNotifPerm] = useState<string>(
-    typeof Notification !== "undefined" ? Notification.permission : "unsupported",
-  );
+  const [countdownOpen, setCountdownOpen] = useState(false);
   const [examNameDraft, setExamNameDraft] = useState(settings.examName);
   const [examDateDraft, setExamDateDraft] = useState(settings.examDate);
-
-  const requestNotification = async () => {
-    if (typeof Notification === "undefined") { setNotifPerm("unsupported"); return; }
-    try {
-      const perm = await Notification.requestPermission();
-      setNotifPerm(perm);
-      if (perm === "granted") {
-        try {
-          new Notification(APP_NAME, { body: "রিমাইন্ডার চালু হয়েছে।" });
-        } catch { /* shell may block */ }
-      }
-    } catch {
-      setNotifPerm(Notification.permission);
-    }
-  };
+  const signedIn = settings.authChoice === "google" && settings.email.trim().length > 0;
 
   const reset = useMutation({
     mutationFn: () => api.resetProgress({}),
     onSuccess: async () => {
-      try { localStorage.removeItem("ict-kaj-outbox"); } catch { /* ignore */ }
+      const keys = [
+        "ict-kaj-outbox", "ict-kaj-last-mock", "ict-kaj-vocab-progress",
+        "mcqix-exam-seen", "ict-kaj-book-page", "ict-kaj-book-marks",
+        "ict-kaj-book-highlights", "ict-kaj-notifications-read",
+      ];
+      for (const k of keys) { try { localStorage.removeItem(k); } catch { /* ignore */ } }
+      try {
+        for (const k of Object.keys(localStorage)) {
+          if (k.startsWith("ict-kaj-qbank") || k.startsWith("ict-kaj-vocab") || k.startsWith("mcqix-rotation")) {
+            localStorage.removeItem(k);
+          }
+        }
+      } catch { /* ignore */ }
       await idbSet("home", null);
       await idbSet("wrong", []);
       await idbSet("bookmarks", []);
       await idbSet("revision", null);
-      try { localStorage.removeItem("ict-kaj-last-mock"); } catch { /* ignore */ }
+      await idbSet("progress-insights", null);
+      window.dispatchEvent(new Event("vocab-progress-changed"));
       setConfirmReset(false);
       setResetMsg("সব ডেটা মুছে ফেলা হয়েছে।");
       void queryClient.invalidateQueries();
@@ -4358,15 +5471,14 @@ function SettingsView({ back, settings, updateSettings }: {
     onError: () => setResetMsg("মুছতে পারিনি — আবার চেষ্টা করো।"),
   });
 
-  const toggle = (on: boolean, label: string, onClick: () => void) => (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onClick}
-      className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${on ? "bg-[#2ee6a8]" : "bg-[var(--surface2)]"}`}>
-      <span aria-hidden className={`absolute top-1 h-6 w-6 rounded-full bg-white transition-all ${on ? "left-7" : "left-1"}`} />
-    </button>
+  const rowIcon = (bg: string, node: ReactNode) => (
+    <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl" style={{ background: bg }}>
+      {node}
+    </span>
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="flex items-center gap-2">
         <button type="button" onClick={back} aria-label="পেছনে যাও" className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
           <ChevronLeft aria-hidden />
@@ -4374,84 +5486,88 @@ function SettingsView({ back, settings, updateSettings }: {
         <h1 className="flex items-center gap-2 text-2xl font-bold"><SettingsIcon className="text-[var(--dim)]" aria-hidden /> সেটিংস</h1>
       </div>
 
-      {/* Appearance */}
-      <section className="card p-4">
-        <h2 className="flex items-center gap-2 text-lg font-bold">
-          {settings.theme === "dark" ? <Moon className="text-[#a78bfa]" aria-hidden /> : <Sun className="text-[#ffb020]" aria-hidden />}
-          থিম
-        </h2>
-        <div className="mt-3 flex items-center gap-3">
-          <p className="min-w-0 flex-1 font-semibold">ডার্ক মোড</p>
-          {toggle(settings.theme === "dark", "ডার্ক মোড চালু/বন্ধ",
-            () => updateSettings({ theme: settings.theme === "dark" ? "light" : "dark" }))}
-        </div>
+      {/* ডার্ক মোড */}
+      <section className="card flex items-center gap-3 p-4" aria-label="ডার্ক মোড">
+        {rowIcon("rgba(124,92,255,0.18)", settings.theme === "dark"
+          ? <Moon size={21} className="text-[#a78bfa]" aria-hidden />
+          : <Sun size={21} className="text-[#ffb020]" aria-hidden />)}
+        <span className="min-w-0 flex-1">
+          <span className="block text-[17px] font-bold">ডার্ক মোড</span>
+          <span className="block text-sm text-[var(--dim)]">{settings.theme === "dark" ? "চালু আছে · অন্ধকার থিম" : "বন্ধ আছে · হালকা থিম"}</span>
+        </span>
+        <button type="button" role="switch" aria-checked={settings.theme === "dark"}
+          aria-label="ডার্ক মোড চালু/বন্ধ"
+          onClick={() => updateSettings({ theme: settings.theme === "dark" ? "light" : "dark" })}
+          className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${settings.theme === "dark" ? "bg-[#2ee6a8]" : "bg-[var(--surface2)]"}`}>
+          <span aria-hidden className={`absolute top-1 h-6 w-6 rounded-full bg-white transition-all ${settings.theme === "dark" ? "left-7" : "left-1"}`} />
+        </button>
       </section>
 
-      {/* Exam countdown */}
-      <section className="card p-4">
-        <h2 className="flex items-center gap-2 text-lg font-bold"><CalendarDays className="text-[#38bdf8]" aria-hidden /> পরীক্ষার কাউন্টডাউন</h2>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            updateSettings({ examName: examNameDraft.trim() || "পরীক্ষা", examDate: examDateDraft || settings.examDate });
-          }}
-          className="mt-3 space-y-2">
-          <label className="block">
-            <span className="mb-1 block text-sm font-bold">পরীক্ষার নাম</span>
-            <input value={examNameDraft} onChange={(e) => setExamNameDraft(e.target.value)} aria-label="পরীক্ষার নাম"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-3.5 py-2.5 outline-none focus:border-[var(--accent)]" />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-sm font-bold">পরীক্ষার তারিখ</span>
-            <input type="date" value={examDateDraft} onChange={(e) => setExamDateDraft(e.target.value)} aria-label="পরীক্ষার তারিখ"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-3.5 py-2.5 outline-none focus:border-[var(--accent)]" />
-          </label>
-          <button type="submit" className="btn-glow w-full rounded-xl bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] py-2.5 font-bold text-white">
-            সেভ করো
-          </button>
-        </form>
-      </section>
-
-      {/* Reminder */}
-      <section className="card p-4">
-        <h2 className="flex items-center gap-2 text-lg font-bold"><Bell className="text-[#ffb020]" aria-hidden /> প্র্যাকটিস রিমাইন্ডার</h2>
-        <div className="mt-3 flex items-center gap-3">
-          <p className="min-w-0 flex-1 font-semibold">প্রতিদিনের রিমাইন্ডার</p>
-          {toggle(settings.reminderEnabled, "প্রতিদিনের রিমাইন্ডার চালু/বন্ধ",
-            () => updateSettings({ reminderEnabled: !settings.reminderEnabled }))}
-        </div>
-        <p className="mt-2 text-sm text-[var(--dim)]">রিমাইন্ডার শুধু অ্যাপ খোলা থাকলেই কাজ করে।</p>
-        <label className="mt-4 flex items-center gap-3">
-          <span className="flex-1 font-semibold">রিমাইন্ডারের সময়</span>
-          <input type="time" value={settings.reminderTime} aria-label="রিমাইন্ডারের সময়"
-            onChange={(e) => updateSettings({ reminderTime: e.target.value || "20:00" })}
-            className="rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-3 py-2 font-bold outline-none" />
-        </label>
-        {notifPerm === "default" ? (
-          <button type="button" onClick={requestNotification}
-            className="mt-4 flex items-center gap-2 rounded-full bg-[#ffb020] px-4 py-2 font-bold text-[#431407]">
-            <BellRing size={16} aria-hidden /> ব্রাউজার নোটিফিকেশন চালু করো
-          </button>
-        ) : (
-          <p className="mt-3 text-sm text-[var(--dim)]">
-            {notifPerm === "granted" ? "ব্রাউজার নোটিফিকেশন চালু আছে ✓"
-              : notifPerm === "denied" ? "ব্রাউজার নোটিফিকেশন বন্ধ আছে"
-              : "ব্রাউজার নোটিফিকেশন সাপোর্ট করে না"}
-          </p>
+      {/* পরীক্ষার কাউন্টডাউন — click করলে live preview */}
+      <section className="card overflow-hidden" aria-label="পরীক্ষার কাউন্টডাউন">
+        <button type="button" aria-expanded={countdownOpen}
+          aria-label={`পরীক্ষার কাউন্টডাউন — ${settings.examName}, ${bn(daysToExam(settings.examDate))} দিন বাকি`}
+          onClick={() => { setExamNameDraft(settings.examName); setExamDateDraft(settings.examDate); setCountdownOpen((o) => !o); }}
+          className="flex w-full items-center gap-3 p-4 text-left">
+          {rowIcon("rgba(56,189,248,0.16)", <Timer size={21} className="text-[#38bdf8]" aria-hidden />)}
+          <span className="min-w-0 flex-1">
+            <span className="block text-[17px] font-bold">পরীক্ষার কাউন্টডাউন</span>
+            <span className="block truncate text-sm text-[var(--dim)]">
+              {settings.examName} · {bn(daysToExam(settings.examDate))} দিন বাকি · {formatBnDate(settings.examDate)}
+            </span>
+          </span>
+          <ChevronDown size={19} aria-hidden className={`shrink-0 text-[var(--dim)] transition-transform ${countdownOpen ? "rotate-180" : ""}`} />
+        </button>
+        {countdownOpen && (
+          <div className="space-y-3 border-t border-[var(--card-border)] p-4">
+            <div className="hero-card rounded-[24px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-5 text-white" aria-label="কাউন্টডাউন প্রিভিউ">
+              <CountdownFace examName={examNameDraft.trim() || "পরীক্ষা"} examDate={examDateDraft || settings.examDate} />
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                updateSettings({ examName: examNameDraft.trim() || "পরীক্ষা", examDate: examDateDraft || settings.examDate });
+                setCountdownOpen(false);
+              }}
+              className="space-y-2">
+              <label className="block">
+                <span className="mb-1 block text-sm font-bold">পরীক্ষার নাম</span>
+                <input value={examNameDraft} onChange={(e) => setExamNameDraft(e.target.value)} aria-label="পরীক্ষার নাম"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-3.5 py-2.5 outline-none focus:border-[var(--accent)]" />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-sm font-bold">পরীক্ষার তারিখ</span>
+                <input type="date" value={examDateDraft} onChange={(e) => setExamDateDraft(e.target.value)} aria-label="পরীক্ষার তারিখ"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-3.5 py-2.5 outline-none focus:border-[var(--accent)]" />
+              </label>
+              <div className="flex gap-2">
+                <button type="submit" className="btn-glow flex-1 rounded-xl bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] py-2.5 font-bold text-white">সেভ করো</button>
+                <button type="button" onClick={() => setCountdownOpen(false)} className="card card-press flex-1 rounded-xl py-2.5 font-bold">বাতিল</button>
+              </div>
+            </form>
+          </div>
         )}
       </section>
 
-      {/* Reset */}
-      <section className="rounded-2xl border border-[#ff5c7a]/40 bg-[#ff5c7a]/5 p-4">
-        <h2 className="flex items-center gap-2 font-bold text-[#ff8fa5]"><Trash2 size={18} aria-hidden /> ডেটা রিসেট</h2>
-        <p className="mt-1.5 text-sm text-[var(--dim)]">সব প্র্যাকটিস ডেটা মুছে যাবে।</p>
+      <OfflineDownloadCard />
+
+      {/* ছোট ডেটা রিসেট */}
+      <section className="card p-4" aria-label="ডেটা রিসেট">
+        <div className="flex items-center gap-3">
+          {rowIcon("rgba(255,92,122,0.14)", <Trash2 size={20} className="text-[#ff8fa5]" aria-hidden />)}
+          <span className="min-w-0 flex-1">
+            <span className="block text-[17px] font-bold">ডেটা রিসেট</span>
+            <span className="block text-sm text-[var(--dim)]">প্র্যাকটিস, স্ট্রিক, Memorizing, বইয়ের দাগ — সব মুছে যাবে</span>
+          </span>
+          {!confirmReset && (
+            <button type="button" onClick={() => setConfirmReset(true)}
+              className="shrink-0 rounded-full border border-[#ff5c7a]/60 px-3.5 py-1.5 text-sm font-bold text-[#ff8fa5]">
+              মুছো
+            </button>
+          )}
+        </div>
         {resetMsg && <p className="mt-2 text-sm font-medium">{resetMsg}</p>}
-        {!confirmReset ? (
-          <button type="button" onClick={() => setConfirmReset(true)}
-            className="mt-3 rounded-full border border-[#ff5c7a]/60 px-4 py-2.5 font-bold text-[#ff8fa5]">
-            সব প্র্যাকটিস ডেটা মুছো
-          </button>
-        ) : (
+        {confirmReset && (
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" disabled={reset.isPending} onClick={() => reset.mutate()}
               className="rounded-full bg-[#ff5c7a] px-4 py-2.5 font-bold text-white disabled:opacity-60">
@@ -4464,6 +5580,28 @@ function SettingsView({ back, settings, updateSettings }: {
           </div>
         )}
       </section>
+
+      {/* Account — highlighted, সবার শেষে */}
+      <button type="button" onClick={() => open({ name: "account" })}
+        aria-label={signedIn ? `Account — ${settings.googleName || settings.name}` : "Account — You are a guest, sign up করো"}
+        className="card-press relative flex w-full items-center gap-3 overflow-hidden rounded-[24px] p-4 text-left ring-1 ring-[#7c5cff]/60"
+        style={{ backgroundImage: "linear-gradient(120deg, rgba(124,92,255,0.28), rgba(56,189,248,0.16) 60%, transparent)", boxShadow: "0 10px 28px rgba(124,92,255,0.28)" }}>
+        <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#38bdf8] text-white">
+          <User size={21} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[17px] font-extrabold">Account</span>
+          <span className="block truncate text-sm text-[var(--dim)]">
+            {signedIn ? `You signed in with Gmail · ${settings.googleName || settings.name}` : "You are a guest — sign up করো"}
+          </span>
+        </span>
+        {!signedIn && (
+          <span aria-hidden className="shrink-0 rounded-full bg-gradient-to-r from-[#7c5cff] to-[#38bdf8] px-3 py-1.5 text-[13px] font-extrabold text-white">Sign up</span>
+        )}
+        <ChevronRight className="shrink-0 text-[var(--dim)]" aria-hidden />
+      </button>
+
+      <p className="pt-1 text-center text-[13px] font-semibold text-[var(--dim)]">MCQix {APP_VERSION}</p>
     </div>
   );
 }

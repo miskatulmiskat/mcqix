@@ -66,3 +66,35 @@ export async function currentSupabaseEmail(): Promise<string | null> {
     return null;
   }
 }
+
+/** Google account identity (name/photo/email) for Profile auto-set. */
+export async function currentGoogleUser(): Promise<{ email: string; name: string; photo: string } | null> {
+  if (!supabaseConfigured()) return null;
+  try {
+    const hasToken = window.location.hash.includes("access_token");
+    const hasSession = Object.keys(localStorage).some((k) => k.startsWith("sb-") && k.endsWith("-auth-token"));
+    if (!hasToken && !hasSession) return null;
+  } catch { return null; }
+  try {
+    const supabase = await client();
+    const { data } = await supabase.auth.getSession();
+    const user = data.session?.user;
+    if (!user?.email) return null;
+    const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+    const name = typeof meta.full_name === "string" ? meta.full_name
+      : typeof meta.name === "string" ? meta.name : "";
+    const photo = typeof meta.avatar_url === "string" ? meta.avatar_url
+      : typeof meta.picture === "string" ? meta.picture : "";
+    return { email: user.email, name, photo };
+  } catch {
+    return null;
+  }
+}
+
+export async function signOutGoogle(): Promise<void> {
+  if (!supabaseConfigured()) return;
+  try {
+    const supabase = await client();
+    await supabase.auth.signOut();
+  } catch { /* local sign-out still applies */ }
+}
