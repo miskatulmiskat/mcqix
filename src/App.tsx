@@ -72,7 +72,7 @@ const paperLabel = (paper: number) => (paper === 1 ? "1ম পত্র" : paper
 // "ict-kaj-*" names so saved progress/settings survive the rename).
 const APP_NAME = "MCQix – HSC Prep App";
 const APP_TAGLINE = "Learn & Practice";
-const APP_VERSION = "v1.8.5";
+const APP_VERSION = "v1.9.0";
 
 /* Never a black blank screen: any view crash shows retry/home. */
 class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: string; onHome: () => void }, { failed: boolean }> {
@@ -769,7 +769,7 @@ export function App() {
           it overlapped the reader controls / invited accidental exits. */}
       {view.name !== "book" && view.name !== "exam" && !vocabImmersive && !keyboardOpen && (
       <nav aria-label="প্রধান মেনু" className="fixed inset-x-0 bottom-0 z-20 px-3 pb-safe">
-        <div className="glass mx-auto mb-3 grid w-[296px] max-w-[296px] grid-cols-5 gap-0 rounded-[26px] border border-[var(--card-border)] p-1.5 shadow-[0_12px_32px_rgba(2,4,18,0.38)]">
+        <div className="glass mx-auto mb-3 grid w-full max-w-[430px] grid-cols-5 gap-1 rounded-[26px] border border-[var(--card-border)] p-1.5 shadow-[0_12px_32px_rgba(2,4,18,0.38)]">
           {navItems.map(([t, label, Icon]) => {
             const isMemo = t === "memorizing";
             const active = isMemo ? view.name === "vocab" : tab === t && view.name === "tab";
@@ -778,7 +778,7 @@ export function App() {
                 onClick={() => (isMemo ? open({ name: "vocab" }) : go(t))}
                 aria-label={isMemo ? "Memorizing — Flashcard, Quick Test, Matching, Spelling" : label}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-w-0 flex-col items-center gap-0.5 rounded-[20px] px-0.5 leading-tight transition-all ${isMemo ? `-mt-5 py-1 text-[12px] font-extrabold ${active ? "text-[#c4b5fd]" : "text-[var(--dim)]"}` : `py-2 text-[12px] font-bold ${active ? "btn-glow bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] text-white" : "text-[var(--dim)]"}`}`}>
+                className={`flex min-w-0 flex-col items-center gap-0.5 overflow-hidden rounded-[20px] px-0.5 leading-tight transition-all ${isMemo ? `-mt-5 py-1 text-[10px] font-extrabold ${active ? "text-[#c4b5fd]" : "text-[var(--dim)]"}` : `py-2 text-[11px] font-bold ${active ? "btn-glow bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] text-white" : "text-[var(--dim)]"}`}`}>
                 {isMemo ? (
                   <span className={`grid h-12 w-12 place-items-center rounded-full border-4 border-[var(--bg)] ${active ? "btn-glow bg-gradient-to-br from-[#7c5cff] via-[#6366f1] to-[#38bdf8] text-white ring-2 ring-[#a78bfa]" : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
                     <Icon size={24} aria-hidden strokeWidth={2.4} />
@@ -786,7 +786,7 @@ export function App() {
                 ) : (
                   <Icon size={20} aria-hidden strokeWidth={active ? 2.4 : 2} />
                 )}
-                {label}
+                <span className="block w-full truncate text-center">{label}</span>
               </button>
             );
           })}
@@ -896,7 +896,7 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
       {/* 1) Daily challenge first */}
       <button type="button"
         onClick={() => open({ name: "exam", title: "আজকের চ্যালেঞ্জ", scopeLabel: "সব বিষয় মিশিয়ে", minutes: 10, fetchArgs: { scope: "daily", count: 10 } })}
-        className="hero-card card-press flex w-full items-center gap-3 rounded-[20px] border border-[#ffb020]/40 bg-gradient-to-r from-[#382a0c] via-[#2a2110] to-[#1a2145] p-3.5 text-left text-white">
+        className="hero-card card-press flex min-h-[58px] w-full items-center gap-3 rounded-[18px] border border-[#ffb020]/40 bg-gradient-to-r from-[#382a0c] via-[#2a2110] to-[#1a2145] px-3 py-2 text-left text-white">
         <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#ffb020] to-[#ff7a45] shadow-md shadow-[#ffb020]/20 ring-1 ring-white/25">
           <Zap className="text-white" size={26} />
         </span>
@@ -916,37 +916,37 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
           <button type="button"
             onClick={() => openExamTab("mock")}
             aria-label="Mock Test"
-            className="card-press hero-card rounded-[20px] bg-gradient-to-br from-[#3b2a7a] to-[#1a2145] p-3.5 text-left text-white ring-1 ring-[#7c5cff]/50">
-            <span className="mb-2 grid h-9 w-9 place-items-center rounded-xl bg-white/10">
+            className="card-press hero-card flex h-[58px] items-center gap-2.5 rounded-[18px] bg-gradient-to-br from-[#3b2a7a] to-[#1a2145] px-3 text-left text-white ring-1 ring-[#7c5cff]/50">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10">
               <Target size={22} className="text-[#c4b5fd]" aria-hidden />
             </span>
             <span className="block text-lg font-extrabold leading-snug">Mock Test</span>
-            <span className="mt-1 block text-[13px] leading-snug text-[#c9cdf5]">সময় ধরে · টাইমারসহ</span>
+            
           </button>
           <button type="button"
             onClick={() => openExamTab("quick")}
             aria-label="Quick Test"
-            className="card-press hero-card rounded-[20px] bg-gradient-to-br from-[#0b4a44] to-[#0b2c42] p-3.5 text-left text-white ring-1 ring-[#0ea5a4]/50">
-            <span className="mb-2 grid h-9 w-9 place-items-center rounded-xl bg-white/10">
+            className="card-press hero-card flex h-[58px] items-center gap-2.5 rounded-[18px] bg-gradient-to-br from-[#0b4a44] to-[#0b2c42] px-3 text-left text-white ring-1 ring-[#0ea5a4]/50">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10">
               <Zap size={22} className="text-[#5eead4]" aria-hidden />
             </span>
             <span className="block text-lg font-extrabold leading-snug">Quick Test</span>
-            <span className="mt-1 block text-[13px] leading-snug text-[#bfe9e2]">সাথে সাথে উত্তর · টাইমার ছাড়া</span>
+            
           </button>
           <button type="button"
             onClick={() => open({ name: "pick", action: "important" })}
             aria-label="বারবার আসা প্রশ্ন — বিষয় বাছো"
-            className="card card-press p-3.5 text-left">
-            <span className="icon-tile mb-2 h-9 w-9"><Flame size={22} className="text-[#ff5c7a]" aria-hidden /></span>
+            className="card card-press flex h-[58px] items-center gap-2.5 px-3 text-left">
+            <span className="icon-tile h-9 w-9 shrink-0"><Flame size={22} className="text-[#ff5c7a]" aria-hidden /></span>
             <span className="block text-lg font-extrabold leading-snug">বারবার আসা প্রশ্ন</span>
-            <span className="mt-1 block text-[13px] leading-snug text-[var(--dim)]">গুরুত্বপূর্ণ MCQ</span>
+            
           </button>
           <button type="button" onClick={() => open({ name: "book" })}
             aria-label="দাগানো বই"
-            className="card card-press p-3.5 text-left">
-            <span className="icon-tile mb-2 h-9 w-9"><BookOpen size={22} className="text-[#34d399]" aria-hidden /></span>
+            className="card card-press flex h-[58px] items-center gap-2.5 px-3 text-left">
+            <span className="icon-tile h-9 w-9 shrink-0"><BookOpen size={22} className="text-[#34d399]" aria-hidden /></span>
             <span className="block text-lg font-extrabold leading-snug">দাগানো বই</span>
-            <span className="mt-1 block text-[13px] leading-snug text-[var(--dim)]">{bn(BOOK_PAGES.length)} পৃষ্ঠা</span>
+            <span className="ml-auto shrink-0 text-[12px] font-bold text-[var(--dim)]">{bn(BOOK_PAGES.length)} পৃষ্ঠা</span>
           </button>
         </div>
       </section>
@@ -1456,12 +1456,12 @@ function SubjectCards({ open }: { open: (v: View) => void }) {
             <button key={sub.id} type="button"
               onClick={() => open({ name: "subject", subject: sub.id })}
               aria-label={`${sub.fullName}${st ? ` — ${bn(st.mcq)}টি MCQ${st.cq ? `, ${bn(st.cq)}টি CQ` : ""}` : ""}`}
-              className={`card-press hero-card rounded-3xl bg-gradient-to-br ${sub.grad} p-4 text-left text-white ring-1 ${sub.ring} ${i === SUBJECTS.length - 1 ? "col-span-2" : ""}`}>
-              <span className="mb-2 grid h-9 w-9 place-items-center rounded-xl bg-white/10">
+              className={`card-press hero-card flex h-[58px] items-center gap-2.5 rounded-[18px] bg-gradient-to-br ${sub.grad} px-3 text-left text-white ring-1 ${sub.ring} ${i === SUBJECTS.length - 1 ? "col-span-2" : ""}`}>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10">
                 <sub.icon size={22} style={{ color: sub.color }} aria-hidden />
               </span>
               <span className="block text-lg font-extrabold leading-snug">{sub.name}</span>
-              <span className="mt-1 block text-[13px] leading-snug text-[#c9cdf5]">
+              <span className="ml-auto shrink-0 text-right text-[11px] font-bold leading-tight text-[#c9cdf5]">
                 {st
                   ? `${bn(st.mcq)} MCQ${st.cq ? ` · ${bn(st.cq)} CQ` : ""}${st.college ? ` · কলেজ ${bn(st.college + st.collegeCq)}` : ""}`
                   : "লোড হচ্ছে…"}
@@ -2348,7 +2348,7 @@ function SetView({ view, back, openExam }: {
                   onClick={() => setNbPaper(pp)}
                   aria-label={`${label} দেখাও`}
                   className={`rounded-2xl px-1 py-2.5 text-[15px] font-bold ${nbPaper === pp ? "btn-glow bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] text-white" : "text-[var(--dim)]"}`}>
-                  {label}
+                  <span className="block w-full truncate text-center">{label}</span>
                 </button>
               ))}
             </div>
@@ -3427,7 +3427,7 @@ function PlaygroundView({ open }: { open: (v: View) => void }) {
               {g.tools.map((t) => (
                 <button key={t.tool} type="button" onClick={() => open({ name: "tool", tool: t.tool })}
                   aria-label={`${t.title} খোলো`}
-                  className={`hero-card card-press rounded-[24px] bg-gradient-to-br ${t.bg} p-3.5 text-left text-white`}>
+                  className="card card-press flex h-[58px] w-full items-center px-3 text-left">
                   <span className="flex items-center gap-3">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10">
                       <t.icon size={21} style={{ color: t.color }} aria-hidden />

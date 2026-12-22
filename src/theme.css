@@ -363,3 +363,10 @@ select option {
   .confetti-piece, .congrats-pop { animation: none; }
   .confetti-piece { display: none; }
 }
+
+/* v1.9.0 Android-app feel: no text copy/selection, no tap highlight,
+   no pull/zoom gestures on UI. Inputs/textareas/code stay selectable. */
+html, body { overscroll-behavior-y: none; touch-action: pan-x pan-y; }
+body, button, a, [role="button"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea, [contenteditable="true"], pre, code { -webkit-user-select: text; user-select: text; }
+img { -webkit-user-drag: none; user-select: none; }

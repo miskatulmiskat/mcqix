@@ -15,7 +15,7 @@ export default defineConfig({
         // Cache generation bump (2026-12-20 perf/keyboard update):
         // new cacheId + skipWaiting/clientsClaim so installed users
         // pick up this build immediately instead of a stale shell.
-        cacheId: "mcqix-v185",
+        cacheId: "mcqix-v190",
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
