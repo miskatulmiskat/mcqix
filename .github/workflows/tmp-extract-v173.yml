@@ -1,0 +1,24 @@
+name: tmp-extract-v173
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/tmp-extract-v173.yml"]
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract v1.7.3
+        run: |
+          curl -fL "https://muse.ai/files/1418532864686161/1575141221160507/gepr8p0opyjuzzyite71i9bh/mcqix-v173.zip" -o /tmp/v173.zip
+          unzip -oq /tmp/v173.zip
+          rm -f .github/workflows/tmp-extract-v173.yml public/book/p144.webp
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "MCQix v1.7.3: Google login persistence fix, brighter logo, compact Home"
+          git push
