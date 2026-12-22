@@ -72,7 +72,7 @@ const paperLabel = (paper: number) => (paper === 1 ? "1ম পত্র" : paper
 // "ict-kaj-*" names so saved progress/settings survive the rename).
 const APP_NAME = "MCQix – HSC Prep App";
 const APP_TAGLINE = "Learn & Practice";
-const APP_VERSION = "v1.8.1";
+const APP_VERSION = "v1.8.5";
 
 /* Never a black blank screen: any view crash shows retry/home. */
 class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: string; onHome: () => void }, { failed: boolean }> {
@@ -769,7 +769,7 @@ export function App() {
           it overlapped the reader controls / invited accidental exits. */}
       {view.name !== "book" && view.name !== "exam" && !vocabImmersive && !keyboardOpen && (
       <nav aria-label="প্রধান মেনু" className="fixed inset-x-0 bottom-0 z-20 px-3 pb-safe">
-        <div className="glass mx-auto mb-3 grid max-w-3xl grid-cols-5 gap-1 rounded-[26px] border border-[var(--card-border)] p-1.5 shadow-[0_12px_32px_rgba(2,4,18,0.38)]">
+        <div className="glass mx-auto mb-3 grid w-[296px] max-w-[296px] grid-cols-5 gap-0 rounded-[26px] border border-[var(--card-border)] p-1.5 shadow-[0_12px_32px_rgba(2,4,18,0.38)]">
           {navItems.map(([t, label, Icon]) => {
             const isMemo = t === "memorizing";
             const active = isMemo ? view.name === "vocab" : tab === t && view.name === "tab";
@@ -820,145 +820,9 @@ function UpdateBanner() {
 }
 
 /* ---------------- Home ---------------- */
-function useInsights() {
-  return useQuery({
-    queryKey: ["progress-insights"],
-    queryFn: async () => {
-      try {
-        const data = await api.getProgressInsights({});
-        void idbSet("progress-insights", data);
-        return data;
-      } catch (e) {
-        const cached = await idbGet<Awaited<ReturnType<typeof api.getProgressInsights>>>("progress-insights");
-        if (cached) return cached;
-        throw e;
-      }
-    },
-  });
-}
 
 /* Home bottom report card: fully visible premium summary — overall %
    ring, totals, streak, best subject, grade and per-subject bars. */
-function ReportCard({ streak }: { streak: number }) {
-  const insights = useInsights();
-  const overall = insights.data?.overall ?? { attempted: 0, correct: 0, pct: 0 };
-  const subjects = insights.data?.subjects ?? SUBJECTS.map((sub) => ({
-    subject: sub.id, attempted: 0, correct: 0, pct: 0,
-  }));
-  const wrong = Math.max(0, overall.attempted - overall.correct);
-  const best = subjects
-    .filter((row) => row.attempted > 0)
-    .sort((a, b) => b.pct - a.pct || b.attempted - a.attempted)[0];
-  const grade = overall.attempted === 0 ? "প্র্যাকটিস শুরু করো"
-    : overall.attempted < 10 ? "প্র্যাকটিস চলছে"
-    : overall.pct >= 80 ? "A+ লেভেল"
-    : overall.pct >= 70 ? "A লেভেল"
-    : overall.pct >= 60 ? "A- লেভেল"
-    : overall.pct >= 50 ? "B লেভেল"
-    : overall.pct >= 40 ? "C লেভেল"
-    : overall.pct >= 33 ? "পাস লেভেল"
-    : "আরো প্র্যাকটিস দরকার";
-  const ringR = 34;
-  const ringC = 2 * Math.PI * ringR;
-  const stats = [
-    { label: "মোট প্র্যাকটিস", value: `${bn(overall.attempted)}টি`, color: "#e8ebfa" },
-    { label: "সঠিক", value: `${bn(overall.correct)}টি`, color: "#2ee6a8" },
-    { label: "ভুল", value: `${bn(wrong)}টি`, color: "#ff8fa5" },
-    { label: "দিনের স্ট্রিক", value: bn(streak), color: "#ffb020" },
-  ];
-  return (
-    <section aria-label="রিপোর্ট"
-      className="hero-card overflow-hidden rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#16204a] to-[#0b2c42] p-4 text-white ring-1 ring-[#7c5cff]/40">
-      <div className="mb-4 flex items-center gap-2">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/10">
-          <Trophy size={18} className="text-[#ffb020]" aria-hidden />
-        </span>
-        <h2 className="flex-1 text-lg font-extrabold">রিপোর্ট</h2>
-        <span className="rounded-full bg-gradient-to-r from-[#7c5cff] to-[#38bdf8] px-3 py-1 text-[13px] font-extrabold shadow-md shadow-[#7c5cff]/30">
-          {grade}
-        </span>
-      </div>
-
-      <div className="flex items-center gap-3.5">
-        <div className="relative h-[92px] w-[92px] shrink-0" role="img"
-          aria-label={`সামগ্রিক সঠিক হার ${bn(overall.pct)}%`}>
-          <svg viewBox="0 0 84 84" className="h-full w-full -rotate-90">
-            <defs>
-              <linearGradient id="report-ring" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#7c5cff" />
-                <stop offset="55%" stopColor="#38bdf8" />
-                <stop offset="100%" stopColor="#2ee6a8" />
-              </linearGradient>
-            </defs>
-            <circle cx="42" cy="42" r={ringR} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="8" />
-            <circle cx="42" cy="42" r={ringR} fill="none" stroke="url(#report-ring)" strokeWidth="8"
-              strokeLinecap="round" strokeDasharray={ringC}
-              strokeDashoffset={ringC - (ringC * Math.min(100, overall.pct)) / 100}
-              style={{ transition: "stroke-dashoffset 0.8s cubic-bezier(0.22,0.9,0.3,1)" }} />
-          </svg>
-          <span className="absolute inset-0 grid place-items-center text-center">
-            <span>
-              <span className="display-num block text-[26px] font-extrabold leading-none">{bn(overall.pct)}%</span>
-              <span className="mt-1 block text-[11px] font-semibold text-[#9aa6cf]">সঠিক হার</span>
-            </span>
-          </span>
-        </div>
-
-        <div className="grid flex-1 grid-cols-2 gap-2">
-          {stats.map((stat) => (
-            <div key={stat.label} className="rounded-2xl bg-white/[0.07] px-3 py-2.5 ring-1 ring-white/10">
-              <p className="display-num flex items-center gap-1 text-lg font-extrabold leading-tight" style={{ color: stat.color }}>
-                {stat.label === "দিনের স্ট্রিক" && <Flame size={16} aria-hidden />}
-                {stat.value}
-              </p>
-              <p className="text-[11px] font-semibold text-[#9aa6cf]">{stat.label}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {best && (
-        <p className="mt-4 flex items-center gap-2 rounded-2xl bg-[#2ee6a8]/10 px-3.5 py-2.5 text-sm ring-1 ring-[#2ee6a8]/25">
-          <Star size={16} className="shrink-0 text-[#2ee6a8]" aria-hidden />
-          <span className="min-w-0 flex-1 truncate">
-            সেরা বিষয়: <strong>{subjectOf(best.subject).name}</strong>
-          </span>
-          <span className="display-num shrink-0 font-extrabold text-[#2ee6a8]">{bn(best.pct)}%</span>
-        </p>
-      )}
-
-      <div className="mt-4 space-y-3 border-t border-white/10 pt-4">
-        {subjects.map((row) => {
-          const sub = subjectOf(row.subject);
-          const Icon = sub.icon;
-          return (
-            <div key={row.subject} className="flex items-center gap-2.5 text-[13px]">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg"
-                style={{ background: `${sub.color}26`, color: sub.color }}>
-                <Icon size={15} aria-hidden />
-              </span>
-              <span className="w-[110px] shrink-0 truncate text-[12.5px] font-semibold">{sub.name}</span>
-              <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/10" role="img"
-                aria-label={`${sub.name}: ${bn(row.attempted)}টির মধ্যে ${bn(row.correct)}টি সঠিক, ${bn(row.pct)}%`}>
-                <span className="block h-full rounded-full"
-                  style={{
-                    width: `${row.pct}%`,
-                    background: `linear-gradient(90deg, ${sub.color}99, ${sub.color})`,
-                    boxShadow: row.pct > 0 ? `0 0 10px ${sub.color}66` : undefined,
-                    transition: "width 0.7s cubic-bezier(0.22,0.9,0.3,1)",
-                  }} />
-              </span>
-              <span className="display-num w-[68px] shrink-0 text-right font-bold text-[#c9cdf5]">
-                {row.attempted > 0 ? `${bn(row.pct)}% · ${bn(row.attempted)}টি` : "—"}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
 function CountdownFace({ examName, examDate }: { examName: string; examDate: string }) {
   return (
     <>
@@ -968,7 +832,7 @@ function CountdownFace({ examName, examDate }: { examName: string; examDate: str
       </p>
       <div className="mt-1 flex flex-wrap items-end gap-x-4 gap-y-1">
         {daysToExam(examDate) > 0 ? (
-          <p className="display-num text-[52px] font-extrabold leading-none">{bn(daysToExam(examDate))} <span className="text-xl font-semibold">দিন বাকি</span></p>
+          <p className="display-num text-[36px] font-extrabold leading-none">{bn(daysToExam(examDate))} <span className="text-xl font-semibold">দিন বাকি</span></p>
         ) : (
           <p className="display-num text-[32px] font-extrabold leading-tight">পরীক্ষার দিন এসে গেছে</p>
         )}
@@ -988,7 +852,7 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
   const [examNameDraft, setExamNameDraft] = useState(settings.examName);
   const [examDateDraft, setExamDateDraft] = useState(settings.examDate);
   return (
-    <div className="stagger space-y-3.5">
+    <div className="stagger space-y-3 pt-2">
       {/* Exam countdown — tap to customize */}
       <section className="overflow-hidden hero-card rounded-[24px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-3.5 text-white">
         <button type="button" onClick={() => { setExamNameDraft(settings.examName); setExamDateDraft(settings.examDate); setEditingExam((e) => !e); }}
@@ -1091,7 +955,6 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
       <SubjectCards open={open} />
 
 
-      <ReportCard streak={d?.streak ?? 0} />
     </div>
   );
 }
@@ -1983,7 +1846,7 @@ function TestSetup({ subject, setSubject, mode, open }: {
           },
           });
         }}
-        className={`sticky bottom-24 z-10 mt-auto flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-lg font-bold text-white disabled:opacity-40 ${quick ? "btn-glow-teal bg-gradient-to-r from-[#0d9488] to-[#14b8a6]" : "btn-glow bg-gradient-to-r from-[#7c5cff] to-[#38bdf8]"}`}>
+        className={`sticky bottom-24 z-10 mt-auto flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-base font-bold text-white disabled:opacity-40 ${quick ? "btn-glow-teal bg-gradient-to-r from-[#0d9488] to-[#14b8a6]" : "btn-glow bg-gradient-to-r from-[#7c5cff] to-[#38bdf8]"}`}>
         <Play size={20} aria-hidden /> {quick ? "কুইক টেস্ট শুরু করো" : "Mock Test শুরু করো"}
       </button>
     </div>

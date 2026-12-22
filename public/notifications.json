@@ -1,6 +1,15 @@
 {
   "notifications": [
     {
+      "id": "update-v1-8-5-2026-12-22",
+      "title": "নতুন আপডেট এসেছে — MCQix v1.8.5, আপডেট করুন! 🎉",
+      "body": "আসসালামু আলাইকুম! MCQix v1.8.5 এসেছে — নিচের \"Update করুন\" বাটনে ট্যাপ করুন, অটো আপডেট হয়ে যাবে।\n\nকী নতুন:\n✅ Home আরো compact, gap ঠিক\n✅ Exam ছোট, clean\n✅ Report card বাদ, bottom menu সরু সুন্দর\n✅ Google login ঠিক\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
+      "date": "2026-12-22",
+      "link": "https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X",
+      "linkText": "WhatsApp চ্যানেলে জয়েন করুন",
+      "action": "update"
+    },
+    {
       "id": "update-v1-8-1-2026-12-22",
       "title": "নতুন আপডেট এসেছে — MCQix v1.8.1, আপডেট করুন! 🎉",
       "body": "আসসালামু আলাইকুম! MCQix v1.8.1 এসেছে — নিচের \"Update করুন\" বাটনে ট্যাপ করুন, অটো আপডেট হয়ে যাবে।\n\nকী নতুন:\n✅ পুরো app আরো ছোট, compact, clean\n✅ Header নতুন style — logo glow, line নেই\n✅ Playground simple, অধ্যায়ের নাম plain\n✅ Smooth animation, theme আগের deep navy-ই\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
@@ -42,5 +51,5 @@
       "date": "2026-12-20"
     }
   ],
-  "version": "1.8.1"
+  "version": "1.8.5"
 }
