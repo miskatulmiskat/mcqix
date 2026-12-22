@@ -72,7 +72,7 @@ const paperLabel = (paper: number) => (paper === 1 ? "1ম পত্র" : paper
 // "ict-kaj-*" names so saved progress/settings survive the rename).
 const APP_NAME = "MCQix – HSC Prep App";
 const APP_TAGLINE = "Learn & Practice";
-const APP_VERSION = "v1.7.3";
+const APP_VERSION = "v1.8.1";
 
 /* Never a black blank screen: any view crash shows retry/home. */
 class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: string; onHome: () => void }, { failed: boolean }> {
@@ -84,7 +84,7 @@ class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: strin
   override render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <div className="card space-y-3 p-5 text-center">
+      <div className="card space-y-3 p-4 text-center">
         <p className="text-lg font-extrabold">কিছু একটা সমস্যা হয়েছে</p>
         <p className="text-sm text-[var(--dim)]">আবার চেষ্টা করো, অথবা Home-এ ফিরে যাও।</p>
         <div className="flex justify-center gap-2">
@@ -212,7 +212,7 @@ function CollapsibleBar({ title, summary, children }: { title: string; summary?:
     </section>
   );
 }
-const chapterColor = (c: number) => CHAPTERS[c - 1]?.color ?? "#7c5cff";
+const chapterColor = (_c: number) => "#9aa6cf";
 const todayKey = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
 
 function daysToExam(dateStr = "2027-01-05") {
@@ -668,7 +668,7 @@ export function App() {
       {/* First entry: login-or-guest gate. Existing profiles (name, photo
           or email already set) count as choice made and skip it. */}
       {authError && (
-        <div role="alert" className="fixed inset-x-4 bottom-24 z-[60] mx-auto max-w-md rounded-2xl border border-[#ff5c7a]/50 bg-[#2a1220] p-4 text-sm font-semibold text-[#ffd7de] shadow-xl">
+        <div role="alert" className="fixed inset-x-4 bottom-24 z-[60] mx-auto max-w-md rounded-2xl border border-[#ff5c7a]/50 bg-[#2a1220] p-3.5 text-sm font-semibold text-[#ffd7de] shadow-xl">
           Google লগইন হয়নি: {authError}
           <button type="button" onClick={() => setAuthError(null)} className="ml-3 font-extrabold text-white">ঠিক আছে</button>
         </div>
@@ -677,11 +677,11 @@ export function App() {
         <AuthGate updateSettings={updateSettings} />
       )}
             {view.name === "tab" && tab === "home" && (
-      <header className="glass sticky top-0 z-20 border-b border-[var(--card-border)] pt-safe">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-          <LogoMark size={52} />
+      <header className="sticky top-0 z-20 pt-safe" style={{background:"linear-gradient(180deg, rgba(7,10,22,0.92), rgba(7,10,22,0.65) 70%, transparent)", backdropFilter:"blur(14px)"}}>
+        <div className="mx-auto flex max-w-3xl items-center gap-2.5 px-4 py-2.5">
+          <LogoMark size={44} />
           <div className="min-w-0">
-            <p className="font-display truncate text-[16px] font-extrabold leading-tight tracking-tight min-[430px]:text-[21px]">MCQix <span className="text-[11px] font-bold text-[var(--dim)] min-[430px]:text-[14px]">– HSC Prep App</span></p>
+            <p className="font-display truncate bg-gradient-to-r from-[#a78bfa] via-[#38bdf8] to-[#2ee6a8] bg-clip-text text-[17px] font-extrabold leading-tight tracking-tight text-transparent min-[430px]:text-[20px]">MCQix <span className="text-[11px] font-bold text-[var(--dim)] min-[430px]:text-[14px]">– HSC Prep App</span></p>
             <p className="truncate text-xs font-semibold tracking-wide text-[var(--dim)]">{APP_TAGLINE} · 5 বিষয়</p>
           </div>
           <div className="ml-auto flex items-center gap-2">
@@ -709,7 +709,7 @@ export function App() {
       </header>
       )}
 
-      <main className="mx-auto max-w-3xl px-4 pb-32 pt-4">
+      <main className="mx-auto max-w-3xl px-3.5 pb-28 pt-3">
         <UpdateBanner />
         <div key={view.name === "tab" ? tab : view.name} className={navDir === "back" ? "view-enter-back" : "view-enter"}>
         <ViewErrorBoundary resetKey={view.name === "tab" ? tab : view.name} onHome={() => go("home")}>
@@ -725,7 +725,7 @@ export function App() {
         ) : view.name === "exam" ? (
           <ExamRunner key={view.title + view.scopeLabel + String(view.retryQuestions?.length ?? 0)} view={view} back={goBack} open={open} />
         ) : view.name === "bank" ? (
-          <div className="space-y-4">
+          <div className="space-y-3">
             <button type="button" onClick={goBack} className="card card-press flex items-center gap-1 rounded-full py-2 pl-2 pr-4 font-bold">
               <ChevronLeft aria-hidden /> ICT
             </button>
@@ -802,7 +802,7 @@ function UpdateBanner() {
   const [busy, setBusy] = useState(false);
   if (!available) return null;
   return (
-    <div className="card mb-4 flex items-center gap-3 p-4" role="alert">
+    <div className="card mb-4 flex items-center gap-3 p-3.5" role="alert">
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#7c5cff] to-[#38bdf8] text-white">
         <Download size={19} aria-hidden />
       </span>
@@ -868,7 +868,7 @@ function ReportCard({ streak }: { streak: number }) {
   ];
   return (
     <section aria-label="রিপোর্ট"
-      className="hero-card overflow-hidden rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#16204a] to-[#0b2c42] p-5 text-white ring-1 ring-[#7c5cff]/40">
+      className="hero-card overflow-hidden rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#16204a] to-[#0b2c42] p-4 text-white ring-1 ring-[#7c5cff]/40">
       <div className="mb-4 flex items-center gap-2">
         <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/10">
           <Trophy size={18} className="text-[#ffb020]" aria-hidden />
@@ -879,7 +879,7 @@ function ReportCard({ streak }: { streak: number }) {
         </span>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3.5">
         <div className="relative h-[92px] w-[92px] shrink-0" role="img"
           aria-label={`সামগ্রিক সঠিক হার ${bn(overall.pct)}%`}>
           <svg viewBox="0 0 84 84" className="h-full w-full -rotate-90">
@@ -990,7 +990,7 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
   return (
     <div className="stagger space-y-3.5">
       {/* Exam countdown — tap to customize */}
-      <section className="overflow-hidden hero-card rounded-[24px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-4 text-white">
+      <section className="overflow-hidden hero-card rounded-[24px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-3.5 text-white">
         <button type="button" onClick={() => { setExamNameDraft(settings.examName); setExamDateDraft(settings.examDate); setEditingExam((e) => !e); }}
           aria-expanded={editingExam} aria-label="পরীক্ষার কাউন্টডাউন বদলাও"
           className="block w-full text-left">
@@ -1116,7 +1116,7 @@ function QuestionImages({ images }: { images: string[] }) {
 /* Unified subject hub — every subject (ICT included) has the exact same
    structure: "{name} প্রশ্ন ব্যাংক" 3 tiles, weakest chapter, chapter
    practice cards with % ring + progress, syllabus progress. */
-const CHAPTER_COLORS = ["#38bdf8", "#a78bfa", "#f472b6", "#34d399", "#fbbf24", "#fb7185", "#2dd4bf", "#818cf8", "#f97316", "#4ade80", "#e879f9", "#facc15"];
+const CHAPTER_COLORS = ["#9aa6cf","#9aa6cf","#9aa6cf","#9aa6cf","#9aa6cf","#9aa6cf"];
 function SubjectHubView({ subjectId, back, open }: {
   subjectId: string; back: () => void; open: (v: View) => void;
 }) {
@@ -1159,7 +1159,7 @@ function SubjectHubView({ subjectId, back, open }: {
           chapterName: subjectId === "ict" ? undefined : c.name,
         })}
         aria-label={`${paperLabel(c.paper)} অধ্যায় ${bn(c.chapter)}: ${c.name}, ${bn(c.total)}টি প্রশ্ন`}
-        className="card card-press p-4 text-left">
+        className="card card-press p-3.5 text-left">
         <span className="flex items-start justify-between gap-2">
           <span className="flex flex-wrap items-center gap-1.5">
             <span className="inline-block rounded-full px-2.5 py-0.5 text-xs font-bold text-[#0b0e1a]" style={{ background: color }}>
@@ -1262,7 +1262,7 @@ function SubjectHubView({ subjectId, back, open }: {
 
       {d && (
         <CollapsibleBar title={`${sub.name} সিলেবাস অগ্রগতি`} summary={`${bn(overallPct)}%`}>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3.5">
             <div className="relative grid h-24 w-24 shrink-0 place-items-center" role="progressbar"
               aria-valuenow={overallPct} aria-valuemin={0} aria-valuemax={100}
               aria-label={`সিলেবাস ${bn(overallPct)} শতাংশ শেষ`}>
@@ -1370,7 +1370,7 @@ function SubjectBankView({ subjectId, mode: initialMode, back, open }: {
   ) => (
     <div className="grid gap-2 sm:grid-cols-2">
       {colleges.map((c) => (
-        <div key={c.source} className="card p-4">
+        <div key={c.source} className="card p-3.5">
           <div className="flex items-center gap-2.5">
             <GraduationCap className="shrink-0 text-[#34d399]" aria-hidden />
             <span className="min-w-0 flex-1 font-semibold leading-snug">{c.source}</span>
@@ -1393,7 +1393,7 @@ function SubjectBankView({ subjectId, mode: initialMode, back, open }: {
   );
 
   return (
-    <div className="stagger space-y-4">
+    <div className="stagger space-y-3">
       <div className="flex items-center gap-2">
         <button type="button" onClick={back} aria-label="পেছনে যাও" className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
           <ChevronLeft aria-hidden />
@@ -1459,7 +1459,7 @@ function SubjectBankView({ subjectId, mode: initialMode, back, open }: {
           {mcqPaper
             ? yearSection(mcqPaper.years, (year, board) =>
                 open({ name: "set", title: `${sub.name} ${paperLabel(paper)} · ${board} ${bn(year)}`, kind: "board", subject: subjectId, source: board, year, paper }))
-            : <div className="card p-5 text-center text-[var(--dim)]">এই পত্রের প্রশ্ন নেই।</div>}
+            : <div className="card p-4 text-center text-[var(--dim)]">এই পত্রের প্রশ্ন নেই।</div>}
         </section>
       )}
       {tab === "mcq" && idx.data && mode === "college" && (
@@ -1467,7 +1467,7 @@ function SubjectBankView({ subjectId, mode: initialMode, back, open }: {
           {collegeMcq.length > 0
             ? collegeSection(collegeMcq, (source, year) =>
                 open({ name: "set", title: `${sub.name} ${paperLabel(paper)} · ${source} ${bn(year)}`, kind: "college", subject: subjectId, source, paper, year }))
-            : <div className="card p-5 text-center text-[var(--dim)]">এই পত্রের কলেজ প্রশ্ন নেই।</div>}
+            : <div className="card p-4 text-center text-[var(--dim)]">এই পত্রের কলেজ প্রশ্ন নেই।</div>}
         </section>
       )}
       {idx.data && mode === "chapter" && (
@@ -1479,7 +1479,7 @@ function SubjectBankView({ subjectId, mode: initialMode, back, open }: {
                   ? open({ name: "set", title: `${sub.name} ${paperLabel(paper)} · অধ্যায় ${bn(c.chapter)}: ${c.name}`, kind: "chapter", subject: subjectId, chapter: c.chapter, paper, chapterName: c.name })
                   : open({ name: "cq", title: `${sub.name} CQ ${paperLabel(paper)} · অধ্যায় ${bn(c.chapter)}: ${c.name}`, subject: subjectId, paper, chapter: c.chapter })}
                 aria-label={`অধ্যায় ${bn(c.chapter)} ${c.name}, ${bn(c.total)} MCQ, ${bn(cqChapterCount(c.chapter))} CQ`}
-                className="card card-press p-4 text-left">
+                className="card card-press p-3.5 text-left">
                 <span className="inline-block rounded-full px-2.5 py-0.5 text-xs font-bold text-[#0b0e1a]"
                   style={{ background: CHAPTER_COLORS[(c.chapter - 1) % CHAPTER_COLORS.length] }}>
                   অধ্যায় {bn(c.chapter)}
@@ -1494,7 +1494,7 @@ function SubjectBankView({ subjectId, mode: initialMode, back, open }: {
               <button type="button"
                 onClick={() => open({ name: "cq", title: `${sub.name} CQ ${paperLabel(paper)} · অধ্যায় অনির্ধারিত`, subject: subjectId, paper, chapter: 0 })}
                 aria-label={`অধ্যায় অনির্ধারিত CQ, ${bn(cqUndetermined)}টি`}
-                className="card card-press p-4 text-left">
+                className="card card-press p-3.5 text-left">
                 <span className="inline-block rounded-full bg-[var(--surface2)] px-2.5 py-0.5 text-xs font-bold text-[var(--dim)]">
                   অধ্যায় অনির্ধারিত
                 </span>
@@ -1511,7 +1511,7 @@ function SubjectBankView({ subjectId, mode: initialMode, back, open }: {
           {cqPaper
             ? yearSection(cqPaper.years.map((y) => ({ ...y, boards: y.boards })), (year, board) =>
                 open({ name: "cq", title: `${sub.name} CQ ${paperLabel(paper)} · ${board} ${bn(year)}`, subject: subjectId, kind: "board", paper, year, board }))
-            : <div className="card p-5 text-center text-[var(--dim)]">এই পত্রের CQ নেই।</div>}
+            : <div className="card p-4 text-center text-[var(--dim)]">এই পত্রের CQ নেই।</div>}
         </section>
       )}
       {tab === "cq" && cqIdx.data && mode === "college" && (
@@ -1519,7 +1519,7 @@ function SubjectBankView({ subjectId, mode: initialMode, back, open }: {
           {collegeCq.length > 0
             ? collegeSection(collegeCq, (source, year) =>
                 open({ name: "cq", title: `${sub.name} CQ ${paperLabel(paper)} · ${source} ${bn(year)}`, subject: subjectId, kind: "college", paper, year, board: source }))
-            : <div className="card p-5 text-center text-[var(--dim)]">এই পত্রের কলেজ CQ নেই।</div>}
+            : <div className="card p-4 text-center text-[var(--dim)]">এই পত্রের কলেজ CQ নেই।</div>}
         </section>
       )}
     </div>
@@ -1544,7 +1544,7 @@ function PickView({ action, back, open }: {
     else if (id === "ict") open({ name: "book" });
   };
   return (
-    <div className="stagger flex min-h-[calc(100dvh-9.5rem)] flex-col gap-4">
+    <div className="stagger flex min-h-[calc(100dvh-9.5rem)] flex-col gap-3.5">
       <div className="flex items-center gap-2">
         <button type="button" onClick={back} aria-label="পেছনে যাও"
           className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
@@ -1559,7 +1559,7 @@ function PickView({ action, back, open }: {
           return (
             <button key={sub.id} type="button" disabled={soon} onClick={() => choose(sub.id)}
               aria-label={soon ? `${sub.fullName} দাগানো বই — শীঘ্রই আসছে` : `${sub.fullName} — ${title}`}
-              className={`card-press hero-card flex items-center gap-3.5 rounded-3xl bg-gradient-to-br ${sub.grad} p-5 text-left text-white ring-1 ${sub.ring} ${soon ? "opacity-50" : ""}`}>
+              className={`card-press hero-card flex items-center gap-3.5 rounded-3xl bg-gradient-to-br ${sub.grad} p-4 text-left text-white ring-1 ${sub.ring} ${soon ? "opacity-50" : ""}`}>
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10">
                 <sub.icon size={24} style={{ color: sub.color }} aria-hidden />
               </span>
@@ -1593,7 +1593,7 @@ function SubjectCards({ open }: { open: (v: View) => void }) {
             <button key={sub.id} type="button"
               onClick={() => open({ name: "subject", subject: sub.id })}
               aria-label={`${sub.fullName}${st ? ` — ${bn(st.mcq)}টি MCQ${st.cq ? `, ${bn(st.cq)}টি CQ` : ""}` : ""}`}
-              className={`card-press hero-card rounded-3xl bg-gradient-to-br ${sub.grad} p-5 text-left text-white ring-1 ${sub.ring} ${i === SUBJECTS.length - 1 ? "col-span-2" : ""}`}>
+              className={`card-press hero-card rounded-3xl bg-gradient-to-br ${sub.grad} p-4 text-left text-white ring-1 ${sub.ring} ${i === SUBJECTS.length - 1 ? "col-span-2" : ""}`}>
               <span className="mb-2 grid h-9 w-9 place-items-center rounded-xl bg-white/10">
                 <sub.icon size={22} style={{ color: sub.color }} aria-hidden />
               </span>
@@ -1708,7 +1708,7 @@ function CqCard({ q, index }: { q: CqQuestion; index: number }) {
   const sub = subjectOf(q.subject);
   const marks: Record<string, string> = { "ক": "1", "খ": "2", "গ": "3", "ঘ": "4" };
   return (
-    <article className="card p-4">
+    <article className="card p-3.5">
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <span className="rounded-full px-2 py-0.5 font-bold text-[#0b0e1a]" style={{ background: sub.color }}>
           {paperLabel(q.paper)} · CQ {bn(q.qno)}
@@ -1769,7 +1769,7 @@ function CqSetView({ view, back, open }: { view: CqViewT; back: () => void; open
   const questions = q.data?.questions ?? [];
   const total = q.data?.total ?? 0;
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex items-start gap-2">
         <button type="button" onClick={back} aria-label="পেছনে যাও" className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
           <ChevronLeft aria-hidden />
@@ -2216,7 +2216,7 @@ function ExamView({ mode, setMode, open }: { mode: "mock" | "quick"; setMode: (m
     },
   ];
   return (
-    <div className="flex min-h-[calc(100dvh-9.5rem)] flex-col gap-4">
+    <div className="flex min-h-[calc(100dvh-9.5rem)] flex-col gap-3.5">
       <section aria-label="পরীক্ষার ধরন বাছো">
         <h1 className="mb-3 flex items-center gap-2.5 text-xl font-extrabold"><LogoMark size={30} /> পরীক্ষা দাও</h1>
         <div role="tablist" aria-label="পরীক্ষার ধরন" className="grid grid-cols-2 gap-2">
@@ -2225,7 +2225,7 @@ function ExamView({ mode, setMode, open }: { mode: "mock" | "quick"; setMode: (m
             return (
               <button key={c.m} type="button" role="tab" aria-selected={active} onClick={() => setMode(c.m)}
                 aria-label={`${c.title} — ${c.sub}`}
-                className={`card-press relative rounded-3xl p-5 text-left text-white transition-all ${c.cls} ${active ? `ring-2 ${c.ring}` : "opacity-70 ring-1 ring-white/10"}`}>
+                className={`card-press relative rounded-3xl p-4 text-left text-white transition-all ${c.cls} ${active ? `ring-2 ${c.ring}` : "opacity-70 ring-1 ring-white/10"}`}>
                 {active && (
                   <span aria-hidden className="absolute right-2.5 top-2.5 grid h-5 w-5 place-items-center rounded-full bg-white/90 text-[#141b3d]">
                     <Check size={12} />
@@ -2253,7 +2253,7 @@ function BankView({ open, initialMode = "year" }: { open: (v: View) => void; ini
   const idx = useQuery({ queryKey: ["bank-index", "ict"], queryFn: () => fetchBankIndex("ict") });
   const d = idx.data;
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <h1 className="text-[28px] font-extrabold">প্রশ্ন ব্যাংক</h1>
       <form
         onSubmit={(e) => { e.preventDefault(); if (query.trim()) open({ name: "set", title: `খোঁজা: ${query.trim()}`, kind: "search", query: query.trim() }); }}
@@ -2283,7 +2283,7 @@ function BankView({ open, initialMode = "year" }: { open: (v: View) => void; ini
       {d && mode === "year" && (
         <div className="space-y-3">
           {d.years.map((y) => (
-            <section key={y.year} className="card p-4">
+            <section key={y.year} className="card p-3.5">
               <h2 className="flex items-baseline gap-2 text-lg font-bold">
                 <CalendarDays size={18} className="self-center text-[#38bdf8]" aria-hidden />
                 {bn(y.year)} সাল <span className="text-sm font-medium text-[var(--dim)]">{bn(y.total)}টি প্রশ্ন</span>
@@ -2309,7 +2309,7 @@ function BankView({ open, initialMode = "year" }: { open: (v: View) => void; ini
           {d.colleges.map((c) => (
             <button key={c.source} type="button"
               onClick={() => open({ name: "set", title: c.source, kind: "college", source: c.source })}
-              className="card card-press flex items-center gap-3 p-4 text-left">
+              className="card card-press flex items-center gap-3 p-3.5 text-left">
               <GraduationCap className="shrink-0 text-[#34d399]" aria-hidden />
               <span className="min-w-0 flex-1 font-semibold leading-snug">{c.source}</span>
               <span className="rounded-full bg-[var(--surface2)] px-2 py-0.5 text-xs text-[var(--dim)]">{bn(c.total)}টি</span>
@@ -2323,7 +2323,7 @@ function BankView({ open, initialMode = "year" }: { open: (v: View) => void; ini
           {CHAPTERS.map((c) => (
             <button key={c.n} type="button"
               onClick={() => open({ name: "set", title: `অধ্যায় ${bn(c.n)}: ${c.name}`, kind: "chapter", chapter: c.n })}
-              className="card card-press p-4 text-left">
+              className="card card-press p-3.5 text-left">
               <span className="inline-block rounded-full px-2.5 py-0.5 text-xs font-bold text-[#0b0e1a]" style={{ background: c.color }}>অধ্যায় {bn(c.n)}</span>
               <span className="mt-2 block font-semibold leading-snug">{bn(c.name)}</span>
               <span className="mt-1 block text-sm text-[var(--dim)]">{bn(d.chapters.find((x) => x.chapter === c.n)?.total ?? 0)}টি প্রশ্ন</span>
@@ -2411,7 +2411,7 @@ function SetView({ view, back, openExam }: {
   const exam = examArgs();
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex items-start gap-2">
         <button type="button" onClick={back} aria-label="পেছনে যাও" className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
           <ChevronLeft aria-hidden />
@@ -2431,7 +2431,7 @@ function SetView({ view, back, openExam }: {
       </div>
 
       {view.kind === "wrong" && (
-        <section aria-label="আজকের রিভিশন" className="hero-card rounded-[24px] bg-gradient-to-br from-[#3a1020] via-[#2c1226] to-[#1a2145] p-4 text-white">
+        <section aria-label="আজকের রিভিশন" className="hero-card rounded-[24px] bg-gradient-to-br from-[#3a1020] via-[#2c1226] to-[#1a2145] p-3.5 text-white">
           <div className="flex items-center gap-3">
             <span className="icon-tile h-11 w-11 shrink-0"><Brain size={21} className="text-[#ff8fa5]" aria-hidden /></span>
             <div className="min-w-0 flex-1">
@@ -2642,7 +2642,7 @@ function PracticeCard({ q, index, bookmarked = false, showAnswer = false }: { q:
   };
 
   return (
-    <article className="card p-4">
+    <article className="card p-3.5">
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <span className="rounded-full px-2 py-0.5 font-bold text-[#0b0e1a]" style={{ background: q.subject === "ict" ? chapterColor(q.chapter) : subjectOf(q.subject).color }}>
           {q.paper ? `${paperLabel(q.paper)} · ` : ""}অধ্যায় {bn(q.chapter)}
@@ -2898,7 +2898,7 @@ function ExamRunner({ view, back, open }: {
       return true;
     });
     return (
-      <div className="space-y-4">
+      <div className="space-y-3">
         <section className="hero-card rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-6 text-center text-white">
           {passed && (
             <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -3040,7 +3040,7 @@ function ExamRunner({ view, back, open }: {
             const ok = isCorrect(question);
             const skipped = a === undefined;
             return (
-              <article key={question.id} className={`card p-4 ${skipped ? "ring-1 ring-[#ffb020]/50" : ok ? "ring-1 ring-[#2ee6a8]/40" : "ring-1 ring-[#ff5c7a]/40"}`}>
+              <article key={question.id} className={`card p-3.5 ${skipped ? "ring-1 ring-[#ffb020]/50" : ok ? "ring-1 ring-[#2ee6a8]/40" : "ring-1 ring-[#ff5c7a]/40"}`}>
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
                   <span className={`rounded-full px-2 py-0.5 font-bold ${skipped ? "bg-[#ffb020]/15 text-[#ffb020]" : ok ? "bg-[#2ee6a8]/15 text-[#2ee6a8]" : "bg-[#ff5c7a]/15 text-[#ff8fa5]"}`}>
                     {skipped ? "স্কিপ করেছো" : ok ? "✓ সঠিক" : quick ? "✗ প্রথম চেষ্টায় ভুল" : "✗ ভুল"}
@@ -3077,7 +3077,7 @@ function ExamRunner({ view, back, open }: {
   const dialogs = createPortal(
     <>
       {leaving && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="পরীক্ষা ছেড়ে যাওয়ার নিশ্চিতকরণ">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-3.5" role="dialog" aria-modal="true" aria-label="পরীক্ষা ছেড়ে যাওয়ার নিশ্চিতকরণ">
           <div className="card pop-in w-full max-w-sm p-6 text-center">
             <h2 className="text-xl font-bold">পরীক্ষা ছেড়ে যাবে?</h2>
             <p className="mt-2 leading-relaxed text-[var(--dim)]">
@@ -3092,7 +3092,7 @@ function ExamRunner({ view, back, open }: {
       )}
 
       {confirming && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="জমা দেওয়ার নিশ্চিতকরণ">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-3.5" role="dialog" aria-modal="true" aria-label="জমা দেওয়ার নিশ্চিতকরণ">
           <div className="card pop-in w-full max-w-sm p-6 text-center">
             <h2 className="text-xl font-bold">পরীক্ষা জমা দেবে?</h2>
             <p className="mt-2 leading-relaxed text-[var(--dim)]">
@@ -3330,7 +3330,7 @@ function HtmlRunner() {
   const [preview, setPreview] = useState(HTML_EXAMPLES[0]?.code ?? "");
   const [active, setActive] = useState(HTML_EXAMPLES[0]?.name ?? "");
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="grid grid-cols-2 gap-1.5" aria-label="নমুনা কোড">
         {HTML_EXAMPLES.map((ex, i) => (
           <button key={ex.name} type="button" aria-pressed={active === ex.name}
@@ -3346,7 +3346,7 @@ function HtmlRunner() {
         <span className="mb-1.5 block text-sm font-bold">কোড</span>
         <textarea value={code} onChange={(e) => setCode(e.target.value)} rows={10} spellCheck={false}
           aria-label="HTML কোড এডিটর"
-          className="w-full rounded-2xl border border-[var(--border)] bg-[#0d1226] p-4 font-mono text-[13px] leading-relaxed text-[#a5f3c4] outline-none focus:border-[#34d399]" />
+          className="w-full rounded-2xl border border-[var(--border)] bg-[#0d1226] p-3.5 font-mono text-[13px] leading-relaxed text-[#a5f3c4] outline-none focus:border-[#34d399]" />
       </label>
       <button type="button"
         onClick={() => setPreview(code)}
@@ -3409,7 +3409,7 @@ function LogicGate() {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="grid grid-cols-12 gap-1.5" aria-label="গেট বেছে নাও">
         {GATES.map((g, i) => (
           <button key={g} type="button" aria-pressed={gate === g}
@@ -3550,21 +3550,21 @@ function PlaygroundView({ open }: { open: (v: View) => void }) {
     },
   ];
   return (
-    <div className="stagger space-y-4">
+    <div className="stagger space-y-3">
       <h1 className="flex items-center gap-2.5 text-xl font-extrabold"><LogoMark size={30} /> Playground</h1>
       {groups.map((g) => {
         const ch = CHAPTERS[g.chapter - 1];
         return (
           <section key={g.chapter} aria-label={`অধ্যায় ${bn(g.chapter)} ${ch?.name ?? ""}`}>
             <h2 className="mb-1.5 px-0.5 text-[13px] font-bold">
-              <span style={{ color: ch?.color ?? "#7c5cff" }}>অধ্যায় {bn(g.chapter)}</span>
+              <span className="text-[var(--dim)]">অধ্যায় {bn(g.chapter)}</span>
               <span className="font-semibold text-[var(--dim)]"> · {ch?.name}</span>
             </h2>
             <div className="grid gap-3">
               {g.tools.map((t) => (
                 <button key={t.tool} type="button" onClick={() => open({ name: "tool", tool: t.tool })}
                   aria-label={`${t.title} খোলো`}
-                  className={`hero-card card-press rounded-[24px] bg-gradient-to-br ${t.bg} p-4 text-left text-white`}>
+                  className={`hero-card card-press rounded-[24px] bg-gradient-to-br ${t.bg} p-3.5 text-left text-white`}>
                   <span className="flex items-center gap-3">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10">
                       <t.icon size={21} style={{ color: t.color }} aria-hidden />
@@ -3583,18 +3583,18 @@ function PlaygroundView({ open }: { open: (v: View) => void }) {
 }
 
 const TOOL_META: Record<Tool, { title: string; sub: string; color: string; bg: string; icon: typeof Code2 }> = {
-  topology: { title: "Topology Playground", sub: "অধ্যায় 2 · নেটওয়ার্কিং", color: "#a78bfa", bg: "from-[#241447] via-[#1a2145] to-[#0b2c42]", icon: Network },
-  gate: { title: "লজিক গেট সিমুলেটর", sub: "অধ্যায় 3 · ডিজিটাল ডিভাইস", color: "#f472b6", bg: "from-[#3a1028] via-[#1a2145] to-[#0b2c42]", icon: CircuitBoard },
-  html: { title: "HTML রানার", sub: "অধ্যায় 4 · ওয়েব ডিজাইন ও HTML", color: "#34d399", bg: "from-[#0a3527] via-[#1a2145] to-[#0b2c42]", icon: Code2 },
-  c: { title: "C প্রোগ্রামিং রানার", sub: "অধ্যায় 5 · প্রোগ্রামিং ভাষা", color: "#fbbf24", bg: "from-[#382a0c] via-[#1a2145] to-[#0b2c42]", icon: Terminal },
-  sql: { title: "SQLite Playground", sub: "অধ্যায় 6 · ডেটাবেজ", color: "#fb7185", bg: "from-[#3a0f1e] via-[#1a2145] to-[#0b2c42]", icon: Database },
+  topology: { title: "Topology Playground", sub: "অধ্যায় 2 · নেটওয়ার্কিং", color: "#9aa6cf", bg: "from-[#121830] via-[#121830] to-[#121830]", icon: Network },
+  gate: { title: "লজিক গেট সিমুলেটর", sub: "অধ্যায় 3 · ডিজিটাল ডিভাইস", color: "#9aa6cf", bg: "from-[#121830] via-[#121830] to-[#121830]", icon: CircuitBoard },
+  html: { title: "HTML রানার", sub: "অধ্যায় 4 · ওয়েব ডিজাইন ও HTML", color: "#9aa6cf", bg: "from-[#121830] via-[#121830] to-[#121830]", icon: Code2 },
+  c: { title: "C প্রোগ্রামিং রানার", sub: "অধ্যায় 5 · প্রোগ্রামিং ভাষা", color: "#9aa6cf", bg: "from-[#121830] via-[#121830] to-[#121830]", icon: Terminal },
+  sql: { title: "SQLite Playground", sub: "অধ্যায় 6 · ডেটাবেজ", color: "#9aa6cf", bg: "from-[#121830] via-[#121830] to-[#121830]", icon: Database },
 };
 
 function ToolView({ tool, back }: { tool: Tool; back: () => void }) {
   const meta = TOOL_META[tool];
   const Icon = meta.icon;
   return (
-    <div className="view-enter space-y-4">
+    <div className="view-enter space-y-3">
       <div className="flex items-stretch gap-2">
         <button type="button" onClick={back} aria-label="Playground-এ ফিরে যাও"
           className="card card-press grid w-11 shrink-0 place-items-center rounded-[20px]">
@@ -3637,7 +3637,7 @@ function CRunner() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="grid grid-cols-2 gap-1.5" aria-label="নমুনা C প্রোগ্রাম">
         {C_EXAMPLES.map((ex) => (
           <button key={ex.name} type="button"
@@ -3652,7 +3652,7 @@ function CRunner() {
         <span className="mb-1.5 block text-sm font-bold">কোড</span>
         <textarea value={code} onChange={(e) => setCode(e.target.value)} rows={11} spellCheck={false}
           aria-label="C কোড এডিটর"
-          className="w-full rounded-2xl border border-[var(--border)] bg-[#0d1226] p-4 font-mono text-[13px] leading-relaxed text-[#fde68a] outline-none focus:border-[#fbbf24]" />
+          className="w-full rounded-2xl border border-[var(--border)] bg-[#0d1226] p-3.5 font-mono text-[13px] leading-relaxed text-[#fde68a] outline-none focus:border-[#fbbf24]" />
       </label>
       <label className="block">
         <span className="mb-1.5 block text-sm font-bold">ইনপুট</span>
@@ -3668,7 +3668,7 @@ function CRunner() {
       {(output !== null || error) && (
         <div>
           <h2 className="mb-1.5 font-bold">আউটপুট</h2>
-          <pre aria-label="প্রোগ্রামের আউটপুট" className="min-h-20 overflow-x-auto whitespace-pre-wrap rounded-2xl border border-[var(--border)] bg-[#05070f] p-4 font-mono text-[14px] leading-relaxed text-[#a5f3c4]">
+          <pre aria-label="প্রোগ্রামের আউটপুট" className="min-h-20 overflow-x-auto whitespace-pre-wrap rounded-2xl border border-[var(--border)] bg-[#05070f] p-3.5 font-mono text-[14px] leading-relaxed text-[#a5f3c4]">
             {output ? output : error ? "" : "(কোনো আউটপুট নেই — printf আছে তো?)"}
           </pre>
           {error && (
@@ -4356,7 +4356,7 @@ function RevisionView({ back }: { back: () => void }) {
   const returnCount = results.length - masteredCount;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex items-center gap-2">
         <button type="button" onClick={back} aria-label="পেছনে যাও" className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
           <ChevronLeft aria-hidden />
@@ -4416,7 +4416,7 @@ function RevisionView({ back }: { back: () => void }) {
             </div>
           </div>
 
-          <article className="card p-4">
+          <article className="card p-3.5">
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <span className="rounded-full px-2 py-0.5 font-bold text-[#0b0e1a]" style={{ background: chapterColor(current.chapter) }}>
                 অধ্যায় {bn(current.chapter)}
@@ -4528,14 +4528,14 @@ function NotificationsView({ back, open }: {
   void open;
   if (selected) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => setSelectedId(null)} aria-label="পেছনে যাও" className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
             <ChevronLeft aria-hidden />
           </button>
           <h1 className="flex items-center gap-2 text-2xl font-bold"><Bell className="text-[#ffb020]" aria-hidden /> নোটিফিকেশন</h1>
         </div>
-        <article className="card space-y-3 p-5">
+        <article className="card space-y-3 p-4">
           <div className="flex items-start gap-3">
             <LogoMark size={44} />
             <div className="min-w-0 flex-1">
@@ -4561,7 +4561,7 @@ function NotificationsView({ back, open }: {
     );
   }
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex items-center gap-2">
         <button type="button" onClick={back} aria-label="পেছনে যাও" className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
           <ChevronLeft aria-hidden />
@@ -4581,7 +4581,7 @@ function NotificationsView({ back, open }: {
             <button key={n.id} type="button"
               onClick={() => { markNotificationRead(n.id); setSelectedId(n.id); }}
               aria-label={`${n.title}${isRead ? "" : " — নতুন"}`}
-              className="card card-press flex w-full min-w-0 items-start gap-3 overflow-hidden p-4 text-left">
+              className="card card-press flex w-full min-w-0 items-start gap-3 overflow-hidden p-3.5 text-left">
               <LogoMark size={40} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2">
@@ -4632,7 +4632,7 @@ function StreakView({ back }: { back: () => void }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex items-center gap-2">
         <button type="button" onClick={back} aria-label="পেছনে যাও" className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
           <ChevronLeft aria-hidden />
@@ -4642,14 +4642,14 @@ function StreakView({ back }: { back: () => void }) {
         </h1>
       </div>
 
-      <section className="rounded-3xl bg-gradient-to-br from-[#3a2a05] via-[#1c2340] to-[#0e2a3a] p-5 text-center text-white">
+      <section className="rounded-3xl bg-gradient-to-br from-[#3a2a05] via-[#1c2340] to-[#0e2a3a] p-4 text-center text-white">
         <p className="flex items-center justify-center gap-2 text-5xl font-bold"><Flame size={40} className="text-[#ffb020]" aria-hidden /> {bn(d?.streak ?? 0)}</p>
         <p className="mt-1 text-sm text-[#9aa3c7]">
           দিনের ধারাবাহিক প্র্যাকটিস{d && d.todayCount > 0 ? ` · আজ ${bn(d.todayCount)}টি প্রশ্ন হয়েছে` : " · আজ এখনো প্র্যাকটিস হয়নি"}
         </p>
       </section>
 
-      <section className="card p-4">
+      <section className="card p-3.5">
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => move(-1)} aria-label="আগের মাস" className="grid h-10 w-10 place-items-center rounded-full bg-[var(--surface2)]">
             <ChevronLeft aria-hidden />
@@ -4781,7 +4781,7 @@ function OfflineDownloadCard() {
   const done = ready.fullAt !== null;
 
   return (
-    <section aria-label="Download for Offline" className="card relative overflow-hidden p-4">
+    <section aria-label="Download for Offline" className="card relative overflow-hidden p-3.5">
       <span aria-hidden className="pointer-events-none absolute inset-0"
         style={{ backgroundImage: "linear-gradient(150deg, rgba(14,165,164,0.14), transparent 60%)" }} />
       <div className="relative">
@@ -4930,9 +4930,9 @@ function ProfileView({ open, settings, updateSettings }: {
       </div>
 
       {/* Section 1 — the user's own account, history and collections */}
-      <section aria-label="আমার অ্যাকাউন্ট" className="space-y-4">
+      <section aria-label="আমার অ্যাকাউন্ট" className="space-y-3">
       <ProfileSectionHeading>আমার অ্যাকাউন্ট</ProfileSectionHeading>
-      <section className="hero-card relative rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-5 text-white">
+      <section className="hero-card relative rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-4 text-white">
         <div className="flex flex-col items-center text-center">
           {/* Display only — photo/name change lives inside Edit */}
           <span className="dev-border shrink-0 rounded-full p-[2.5px] shadow-[0_10px_28px_rgba(56,189,248,0.18)]">
@@ -4984,7 +4984,7 @@ function ProfileView({ open, settings, updateSettings }: {
           {!editing && (
             <button type="button" onClick={startEdit}
               aria-label="প্রোফাইল এডিট করো"
-              className="absolute right-4 top-4 z-10 flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-2 text-sm font-bold text-white ring-1 ring-white/15">
+              className="absolute right-4 top-3.5 z-10 flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-2 text-sm font-bold text-white ring-1 ring-white/15">
               <Pencil size={14} aria-hidden /> এডিট
             </button>
           )}
@@ -5018,7 +5018,7 @@ function ProfileView({ open, settings, updateSettings }: {
           <p role="alert" className="mt-3 rounded-2xl bg-[#ff5c7a]/15 px-3.5 py-2.5 text-sm font-semibold text-[#ffb3c1]">{photoError}</p>
         )}
         {editing && (
-          <div className="pop-in mt-4 rounded-3xl bg-white/[0.05] p-4 ring-1 ring-white/10">
+          <div className="pop-in mt-4 rounded-3xl bg-white/[0.05] p-3.5 ring-1 ring-white/10">
             <div className="flex items-center gap-3">
               <button type="button" onClick={() => fileRef.current?.click()}
                 aria-label="প্রোফাইলের ছবি বদলাও"
@@ -5102,7 +5102,7 @@ function ProfileView({ open, settings, updateSettings }: {
           },
         ].map((row) => (
           <button key={row.label} type="button" onClick={row.onClick}
-            className="card card-press flex items-center gap-3 p-4 text-left">
+            className="card card-press flex items-center gap-3 p-3.5 text-left">
             <row.icon className="shrink-0" style={{ color: row.color }} aria-hidden />
             <span className="min-w-0 flex-1">
               <span className="block font-bold">{row.label}</span>
@@ -5121,7 +5121,7 @@ function ProfileView({ open, settings, updateSettings }: {
         <ProfileSectionHeading>আপডেট ও ডাউনলোড</ProfileSectionHeading>
         <a href="https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X" target="_blank" rel="noreferrer"
           aria-label="WhatsApp চ্যানেল ফলো করো — Miskatul Miskat, অ্যাপ আপডেট পেতে"
-          className="card card-press relative block overflow-hidden p-4">
+          className="card card-press relative block overflow-hidden p-3.5">
           <span aria-hidden className="pointer-events-none absolute inset-0"
             style={{ backgroundImage: "linear-gradient(150deg, rgba(37,211,102,0.12), transparent 60%)" }} />
           <span className="relative flex items-center gap-3">
@@ -5143,7 +5143,7 @@ function ProfileView({ open, settings, updateSettings }: {
         <ProfileSectionHeading>About Developer</ProfileSectionHeading>
         <button type="button" onClick={() => open({ name: "developer" })}
           aria-label="About Developer — Miskatul Miskat সম্পর্কে জানো"
-          className="card card-press flex w-full items-center gap-3.5 p-4 text-left">
+          className="card card-press flex w-full items-center gap-3.5 p-3.5 text-left">
           <span className="dev-border shrink-0 rounded-full p-[2px]">
             <img src={developerPhoto} alt="" aria-hidden
               className="h-12 w-12 rounded-full object-cover object-[50%_18%]" />
@@ -5159,7 +5159,7 @@ function ProfileView({ open, settings, updateSettings }: {
       {/* Install our other apps — on Profile, below About Developer */}
       <section aria-label="Install our other apps" className="space-y-3">
         <ProfileSectionHeading>Install our other apps</ProfileSectionHeading>
-        <div className="hero-card relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0a3527] via-[#14213d] to-[#1a2145] p-5 text-white">
+        <div className="hero-card relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0a3527] via-[#14213d] to-[#1a2145] p-4 text-white">
           <div className="flex items-center gap-3.5">
             <img src={studyCrackerLogo} alt="Study Cracker লোগো"
               className="h-12 w-12 shrink-0 rounded-2xl bg-white object-cover ring-1 ring-white/25" />
@@ -5208,7 +5208,7 @@ function DeveloperView({ back }: { back: () => void }) {
               style={{ backgroundImage: "linear-gradient(to top, rgba(9,12,30,0.94) 0%, rgba(9,12,30,0.45) 34%, transparent 58%)" }} />
             <div aria-hidden className="dev-sheen absolute inset-y-0 w-1/3"
               style={{ backgroundImage: "linear-gradient(90deg, transparent, rgba(255,255,255,0.14), transparent)" }} />
-            <div className="absolute inset-x-0 bottom-0 p-5">
+            <div className="absolute inset-x-0 bottom-0 p-4">
               <span className="dev-rise inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-[#c9d4ff] ring-1 ring-white/20 backdrop-blur-sm">
                 <Sparkles size={13} className="text-[#2ee6a8]" aria-hidden /> MCQix-এর নির্মাতা
               </span>
@@ -5220,7 +5220,7 @@ function DeveloperView({ back }: { back: () => void }) {
               </p>
             </div>
           </div>
-          <p className="dev-rise relative p-5 pt-4 text-[15px] leading-relaxed text-[#c3cbec]" style={{ animationDelay: "0.32s" }}>
+          <p className="dev-rise relative p-4 pt-4 text-[15px] leading-relaxed text-[#c3cbec]" style={{ animationDelay: "0.32s" }}>
             ওয়েব ডেভেলপমেন্ট, AI টুলস আর গ্রাফিক ডিজাইন নিয়ে কাজ করতে ভালোবাসি।
             HSC শিক্ষার্থীদের প্রস্তুতি সহজ করতেই MCQix বানিয়েছি — সাজেশন বা মতামত থাকলে মেসেজ দাও।
           </p>
@@ -5235,7 +5235,7 @@ function DeveloperView({ back }: { back: () => void }) {
           {DEVELOPER_SOCIALS.map((s, i) => (
             <a key={s.label} href={s.href} target="_blank" rel="noreferrer"
               aria-label={s.aria}
-              className="card card-press dev-rise flex items-center gap-3.5 p-4"
+              className="card card-press dev-rise flex items-center gap-3.5 p-3.5"
               style={{ animationDelay: `${0.15 + i * 0.09}s` }}>
               <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl"
                 style={{ background: s.bg, color: s.color, boxShadow: `inset 0 0 0 1px ${s.ring}` }}>
@@ -5252,7 +5252,7 @@ function DeveloperView({ back }: { back: () => void }) {
       </section>
 
       {/* MCQix about — integrated here once */}
-      <section aria-label="অ্যাপ সম্পর্কে" className="card flex items-center gap-3.5 p-4">
+      <section aria-label="অ্যাপ সম্পর্কে" className="card flex items-center gap-3.5 p-3.5">
         <LogoMark size={42} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-bold">{APP_NAME}</p>
@@ -5377,7 +5377,7 @@ function AuthGate({ updateSettings }: {
           <div className="space-y-3">
             <GoogleButton label="Google দিয়ে লগইন" onNotice={setNotice} />
             {notice && (
-              <p role="status" className="card pop-in p-4 text-sm leading-relaxed text-[var(--dim)]">{notice}</p>
+              <p role="status" className="card pop-in p-3.5 text-sm leading-relaxed text-[var(--dim)]">{notice}</p>
             )}
             <p className="px-1 text-center text-sm leading-relaxed text-[var(--dim)]">
               Gmail দিয়ে লগইন করতে না চাইলে <span className="font-bold text-[var(--text)]">গেস্ট হিসেবে চালু করুন</span> — গেস্ট মোডেও সব ফিচার চলবে, কোনো ফিচার বন্ধ থাকবে না।
@@ -5422,7 +5422,7 @@ function AuthGate({ updateSettings }: {
                 className="field w-full rounded-2xl py-3.5 pl-11 pr-3 outline-none" />
             </div>
             {notice && (
-              <p role="status" className="card pop-in p-4 text-sm leading-relaxed text-[var(--dim)]">{notice}</p>
+              <p role="status" className="card pop-in p-3.5 text-sm leading-relaxed text-[var(--dim)]">{notice}</p>
             )}
             <button type="submit" className="btn-glow w-full rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] py-3.5 text-[17px] font-bold text-white">
               শুরু করো
@@ -5466,7 +5466,7 @@ function AccountView({ back, settings, updateSettings }: {
               {settings.email}
             </p>
           </section>
-          {notice && <p role="status" className="card pop-in p-4 text-sm text-[var(--dim)]">{notice}</p>}
+          {notice && <p role="status" className="card pop-in p-3.5 text-sm text-[var(--dim)]">{notice}</p>}
           <button type="button"
             onClick={() => {
               void signOutGoogle().finally(() => {
@@ -5488,7 +5488,7 @@ function AccountView({ back, settings, updateSettings }: {
             </p>
           </section>
           <GoogleButton label="Sign up with Google" onNotice={setNotice} />
-          {notice && <p role="status" className="card pop-in p-4 text-sm leading-relaxed text-[var(--dim)]">{notice}</p>}
+          {notice && <p role="status" className="card pop-in p-3.5 text-sm leading-relaxed text-[var(--dim)]">{notice}</p>}
           <button type="button" onClick={back}
             className="card card-press w-full py-3.5 text-[17px] font-bold">
             গেস্ট হিসেবে চালু করুন
@@ -5563,7 +5563,7 @@ function SettingsView({ back, settings, updateSettings, open }: {
       </div>
 
       {/* ডার্ক মোড */}
-      <section className="card flex items-center gap-3 p-4" aria-label="ডার্ক মোড">
+      <section className="card flex items-center gap-3 p-3.5" aria-label="ডার্ক মোড">
         {rowIcon("rgba(124,92,255,0.18)", settings.theme === "dark"
           ? <Moon size={21} className="text-[#a78bfa]" aria-hidden />
           : <Sun size={21} className="text-[#ffb020]" aria-hidden />)}
@@ -5584,7 +5584,7 @@ function SettingsView({ back, settings, updateSettings, open }: {
         <button type="button" aria-expanded={countdownOpen}
           aria-label={`পরীক্ষার কাউন্টডাউন — ${settings.examName}, ${bn(daysToExam(settings.examDate))} দিন বাকি`}
           onClick={() => { setExamNameDraft(settings.examName); setExamDateDraft(settings.examDate); setCountdownOpen((o) => !o); }}
-          className="flex w-full items-center gap-3 p-4 text-left">
+          className="flex w-full items-center gap-3 p-3.5 text-left">
           {rowIcon("rgba(56,189,248,0.16)", <Timer size={21} className="text-[#38bdf8]" aria-hidden />)}
           <span className="min-w-0 flex-1">
             <span className="block text-[17px] font-bold">পরীক্ষার কাউন্টডাউন</span>
@@ -5595,8 +5595,8 @@ function SettingsView({ back, settings, updateSettings, open }: {
           <ChevronDown size={19} aria-hidden className={`shrink-0 text-[var(--dim)] transition-transform ${countdownOpen ? "rotate-180" : ""}`} />
         </button>
         {countdownOpen && (
-          <div className="space-y-3 border-t border-[var(--card-border)] p-4">
-            <div className="hero-card rounded-[24px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-5 text-white" aria-label="কাউন্টডাউন প্রিভিউ">
+          <div className="space-y-3 border-t border-[var(--card-border)] p-3.5">
+            <div className="hero-card rounded-[24px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-4 text-white" aria-label="কাউন্টডাউন প্রিভিউ">
               <CountdownFace examName={examNameDraft.trim() || "পরীক্ষা"} examDate={examDateDraft || settings.examDate} />
             </div>
             <form
@@ -5628,7 +5628,7 @@ function SettingsView({ back, settings, updateSettings, open }: {
       <OfflineDownloadCard />
 
       {/* ছোট ডেটা রিসেট */}
-      <section className="card p-4" aria-label="ডেটা রিসেট">
+      <section className="card p-3.5" aria-label="ডেটা রিসেট">
         <div className="flex items-center gap-3">
           {rowIcon("rgba(255,92,122,0.14)", <Trash2 size={20} className="text-[#ff8fa5]" aria-hidden />)}
           <span className="min-w-0 flex-1">
@@ -5660,7 +5660,7 @@ function SettingsView({ back, settings, updateSettings, open }: {
       {/* Account — highlighted, সবার শেষে */}
       <button type="button" onClick={() => open({ name: "account" })}
         aria-label={signedIn ? `Account — ${settings.googleName || settings.name}` : "Account — You are a guest, sign up করো"}
-        className="card-press relative flex w-full items-center gap-3 overflow-hidden rounded-[24px] p-4 text-left ring-1 ring-[#7c5cff]/60"
+        className="card-press relative flex w-full items-center gap-3 overflow-hidden rounded-[24px] p-3.5 text-left ring-1 ring-[#7c5cff]/60"
         style={{ backgroundImage: "linear-gradient(120deg, rgba(124,92,255,0.28), rgba(56,189,248,0.16) 60%, transparent)", boxShadow: "0 10px 28px rgba(124,92,255,0.28)" }}>
         <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#38bdf8] text-white">
           <User size={21} />
