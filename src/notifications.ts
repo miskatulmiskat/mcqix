@@ -10,6 +10,7 @@ export type AppNotification = {
   body: string;
   link?: string;
   linkText?: string;
+  action?: "update";
   date: string;
 };
 

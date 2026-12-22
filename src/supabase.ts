@@ -98,3 +98,29 @@ export async function signOutGoogle(): Promise<void> {
     await supabase.auth.signOut();
   } catch { /* local sign-out still applies */ }
 }
+
+/** Subscribe to Google sign-in state; fires on OAuth return + restore. */
+export async function onGoogleAuthChange(
+  cb: (u: { email: string; name: string; photo: string } | null) => void,
+): Promise<() => void> {
+  if (!supabaseConfigured()) return () => {};
+  try {
+    const hasToken = window.location.hash.includes("access_token") || window.location.search.includes("code=");
+    const hasSession = Object.keys(localStorage).some((k) => k.startsWith("sb-") && k.endsWith("-auth-token"));
+    if (!hasToken && !hasSession) return () => {};
+  } catch { return () => {}; }
+  try {
+    const supabase = await client();
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user;
+      if (!user?.email) { cb(null); return; }
+      const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+      cb({
+        email: user.email,
+        name: typeof meta.full_name === "string" ? meta.full_name : typeof meta.name === "string" ? meta.name : "",
+        photo: typeof meta.avatar_url === "string" ? meta.avatar_url : typeof meta.picture === "string" ? meta.picture : "",
+      });
+    });
+    return () => data.subscription.unsubscribe();
+  } catch { return () => {}; }
+}

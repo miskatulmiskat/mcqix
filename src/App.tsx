@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -21,9 +21,10 @@ import developerPhoto from "./assets/developer.jpg";
 import studyCrackerLogo from "./assets/study-cracker-logo.jpg";
 import { BOOK_PAGES, BOOK_LANDSCAPE_PAGES } from "./bookPages";
 import logoPng from "./assets/mcqix-logo.png";
-import { signInWithGoogle, signOutGoogle, currentGoogleUser, supabaseConfigured } from "./supabase";
+import { signInWithGoogle, signOutGoogle, currentGoogleUser, onGoogleAuthChange, supabaseConfigured } from "./supabase";
 import { registerBackInterceptor, runBackInterceptors } from "./backGuard";
 import { useNotifications, markNotificationRead, markAllNotificationsRead } from "./notifications";
+import { useUpdateAvailable, applyUpdate } from "./update";
 import { Q_IMAGES } from "./qImages";
 
 // English Vocabulary (bundled word data) loads on demand so Home stays light.
@@ -71,7 +72,31 @@ const paperLabel = (paper: number) => (paper === 1 ? "1ম পত্র" : paper
 // "ict-kaj-*" names so saved progress/settings survive the rename).
 const APP_NAME = "MCQix – HSC Prep App";
 const APP_TAGLINE = "Learn & Practice";
-const APP_VERSION = "v1.5.0";
+const APP_VERSION = "v1.7.2";
+
+/* Never a black blank screen: any view crash shows retry/home. */
+class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: string; onHome: () => void }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  override componentDidUpdate(prev: { resetKey: string }) {
+    if (prev.resetKey !== this.props.resetKey && this.state.failed) this.setState({ failed: false });
+  }
+  override render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="card space-y-3 p-5 text-center">
+        <p className="text-lg font-extrabold">কিছু একটা সমস্যা হয়েছে</p>
+        <p className="text-sm text-[var(--dim)]">আবার চেষ্টা করো, অথবা Home-এ ফিরে যাও।</p>
+        <div className="flex justify-center gap-2">
+          <button type="button" onClick={() => this.setState({ failed: false })}
+            className="rounded-full bg-gradient-to-br from-[#7c5cff] to-[#38bdf8] px-5 py-2.5 font-bold text-white">আবার চেষ্টা</button>
+          <button type="button" onClick={this.props.onHome}
+            className="card card-press rounded-full px-5 py-2.5 font-bold">Home</button>
+        </div>
+      </div>
+    );
+  }
+}
 
 // MCQix logo: a "Q" ring with a mint checkmark inside and the Q tail —
 // MCQ + correct-answer motif, in the app's violet→cyan gradient.
@@ -547,15 +572,21 @@ export function App() {
   // Profile automatically (guest mode never depends on this).
   useEffect(() => {
     if (!supabaseConfigured()) return;
-    void currentGoogleUser().then((u) => {
-      if (u) {
-        updateSettings({
-          email: u.email, authChoice: "google",
-          ...(u.name ? { name: u.name, googleName: u.name } : {}),
-          ...(u.photo ? { photo: u.photo } : {}),
-        });
-      }
-    }).catch(() => { /* guest/local continues */ });
+    const adopt = (u: { email: string; name: string; photo: string } | null) => {
+      if (!u) return;
+      updateSettings({
+        email: u.email, authChoice: "google",
+        ...(u.name ? { name: u.name, googleName: u.name } : {}),
+        ...(u.photo ? { photo: u.photo } : {}),
+      });
+      try { window.history.replaceState(window.history.state, "", window.location.pathname); } catch { /* ignore */ }
+    };
+    let unsub: (() => void) | undefined;
+    void onGoogleAuthChange(adopt).then((f) => { unsub = f; }).catch(() => {});
+    const timers = [0, 800, 2000].map((ms) => window.setTimeout(() => {
+      void currentGoogleUser().then(adopt).catch(() => { /* guest/local continues */ });
+    }, ms));
+    return () => { unsub?.(); timers.forEach((t) => window.clearTimeout(t)); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -663,7 +694,9 @@ export function App() {
       )}
 
       <main className="mx-auto max-w-3xl px-4 pb-32 pt-4">
+        <UpdateBanner />
         <div key={view.name === "tab" ? tab : view.name} className={navDir === "back" ? "view-enter-back" : "view-enter"}>
+        <ViewErrorBoundary resetKey={view.name === "tab" ? tab : view.name} onHome={() => go("home")}>
         {view.name === "subject" ? (
           <SubjectHubView subjectId={view.subject} back={goBack} open={open} />
         ) : view.name === "cq" ? (
@@ -712,6 +745,7 @@ export function App() {
         ) : (
           <ProfileView open={open} settings={settings} updateSettings={updateSettings} />
         )}
+        </ViewErrorBoundary>
         </div>
       </main>
 
@@ -730,11 +764,11 @@ export function App() {
                 aria-current={active ? "page" : undefined}
                 className={`flex min-w-0 flex-col items-center gap-0.5 rounded-[20px] px-0.5 leading-tight transition-all ${isMemo ? `-mt-5 py-1 text-[12px] font-extrabold ${active ? "text-[#c4b5fd]" : "text-[var(--dim)]"}` : `py-2 text-[12px] font-bold ${active ? "btn-glow bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] text-white" : "text-[var(--dim)]"}`}`}>
                 {isMemo ? (
-                  <span className={`grid h-14 w-14 place-items-center rounded-full border-4 border-[var(--bg)] ${active ? "btn-glow bg-gradient-to-br from-[#7c5cff] via-[#6366f1] to-[#38bdf8] text-white ring-2 ring-[#a78bfa]" : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
-                    <Icon size={28} aria-hidden strokeWidth={2.4} />
+                  <span className={`grid h-12 w-12 place-items-center rounded-full border-4 border-[var(--bg)] ${active ? "btn-glow bg-gradient-to-br from-[#7c5cff] via-[#6366f1] to-[#38bdf8] text-white ring-2 ring-[#a78bfa]" : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
+                    <Icon size={24} aria-hidden strokeWidth={2.4} />
                   </span>
                 ) : (
-                  <Icon size={22} aria-hidden strokeWidth={active ? 2.4 : 2} />
+                  <Icon size={20} aria-hidden strokeWidth={active ? 2.4 : 2} />
                 )}
                 {label}
               </button>
@@ -743,6 +777,28 @@ export function App() {
         </div>
       </nav>
       )}
+    </div>
+  );
+}
+
+function UpdateBanner() {
+  const available = useUpdateAvailable(APP_VERSION);
+  const [busy, setBusy] = useState(false);
+  if (!available) return null;
+  return (
+    <div className="card mb-4 flex items-center gap-3 p-4" role="alert">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#7c5cff] to-[#38bdf8] text-white">
+        <Download size={19} aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-extrabold leading-snug">নতুন আপডেট এসেছে!</span>
+        <span className="block text-sm text-[var(--dim)]">এক ট্যাপেই অটো আপডেট হয়ে যাবে।</span>
+      </span>
+      <button type="button" disabled={busy}
+        onClick={() => { setBusy(true); void applyUpdate(); }}
+        className="btn-glow shrink-0 rounded-full bg-gradient-to-br from-[#7c5cff] to-[#38bdf8] px-4 py-2.5 font-bold text-white disabled:opacity-60">
+        {busy ? "আপডেট হচ্ছে…" : "Update করুন"}
+      </button>
     </div>
   );
 }
@@ -1180,8 +1236,8 @@ function SubjectHubView({ subjectId, back, open }: {
                 ))}
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                {d.chapters.filter((c) => c.paper === hubPaper).map((c, i) =>
-                  chapterCard(c, CHAPTER_COLORS[(i + (hubPaper - 1) * 3) % CHAPTER_COLORS.length] ?? sub.color))}
+                {d.chapters.filter((c) => c.paper === hubPaper).map((c) =>
+                  chapterCard(c, CHAPTER_COLORS[(c.chapter - 1) % CHAPTER_COLORS.length] ?? sub.color))}
               </div>
             </>
           )}
@@ -1401,7 +1457,7 @@ function SubjectBankView({ subjectId, mode: initialMode, back, open }: {
       {idx.data && mode === "chapter" && (
         <section aria-label={`${paperLabel(paper)} অধ্যায়ভিত্তিক ${tab === "mcq" ? "MCQ" : "CQ"}`}>
           <div className="grid gap-2 sm:grid-cols-2">
-            {chapters.map((c, i) => (
+            {chapters.map((c) => (
               <button key={`${c.paper}:${c.chapter}`} type="button"
                 onClick={() => tab === "mcq"
                   ? open({ name: "set", title: `${sub.name} ${paperLabel(paper)} · অধ্যায় ${bn(c.chapter)}: ${c.name}`, kind: "chapter", subject: subjectId, chapter: c.chapter, paper, chapterName: c.name })
@@ -1409,7 +1465,7 @@ function SubjectBankView({ subjectId, mode: initialMode, back, open }: {
                 aria-label={`অধ্যায় ${bn(c.chapter)} ${c.name}, ${bn(c.total)} MCQ, ${bn(cqChapterCount(c.chapter))} CQ`}
                 className="card card-press p-4 text-left">
                 <span className="inline-block rounded-full px-2.5 py-0.5 text-xs font-bold text-[#0b0e1a]"
-                  style={{ background: CHAPTER_COLORS[i % CHAPTER_COLORS.length] }}>
+                  style={{ background: CHAPTER_COLORS[(c.chapter - 1) % CHAPTER_COLORS.length] }}>
                   অধ্যায় {bn(c.chapter)}
                 </span>
                 <span className="mt-2 block font-semibold leading-snug">{bn(c.name)}</span>
@@ -1794,7 +1850,7 @@ function TestSetup({ subject, setSubject, mode, open }: {
   });
   const chapterList = sub?.papers
     ? (idx.data?.chapters ?? []).filter((c) => c.paper === paper)
-        .map((c, i) => ({ n: c.chapter, name: bn(c.name), color: CHAPTER_COLORS[i % CHAPTER_COLORS.length] ?? "#38bdf8" }))
+        .map((c) => ({ n: c.chapter, name: bn(c.name), color: CHAPTER_COLORS[(c.chapter - 1) % CHAPTER_COLORS.length] ?? "#38bdf8" }))
     : CHAPTERS;
   const countValid = Number.isInteger(count) && count >= 1 && count <= 200;
   const minutesValid = quick || (Number.isInteger(minutes) && minutes >= 1 && minutes <= 600);
@@ -2283,7 +2339,7 @@ function SetView({ view, back, openExam }: {
   });
   const impChapterList = (impIdx.data?.chapters ?? [])
     .filter((c) => c.paper === impPaper)
-    .map((c, i) => ({ n: c.chapter, name: bn(c.name), color: CHAPTER_COLORS[i % CHAPTER_COLORS.length] ?? "#38bdf8" }));
+    .map((c) => ({ n: c.chapter, name: bn(c.name), color: CHAPTER_COLORS[(c.chapter - 1) % CHAPTER_COLORS.length] ?? "#38bdf8" }));
   const impSelected = impPaperChapters ?? impChapterList.map((c) => c.n);
   const isSpecial = view.kind === "bookmarks" || view.kind === "wrong" || view.kind === "important";
   // আমার খাতা (ভুলের খাতা / সেভ করা): সব প্রশ্ন একসাথে, উপরে বিষয়
@@ -2843,7 +2899,7 @@ function ExamRunner({ view, back, open }: {
           )}
           {passed ? (
             <div className="congrats-pop relative mb-3">
-              <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#2ee6a8]/15"><Trophy size={28} className="text-[#2ee6a8]" aria-hidden /></span>
+              <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#2ee6a8]/15"><Trophy size={28} className="text-[#2ee6a8]" aria-hidden /></span>
               <h2 className="mt-1 text-[26px] font-extrabold leading-tight">Congratulations!</h2>
               <p className="text-sm font-semibold text-[#c9cdf5]">
                 {pct >= 80 ? "অসাধারণ ফল! তুমি একদম টপ ফর্মে।" : pct >= 60 ? "দারুণ করেছো! এভাবেই এগিয়ে যাও।" : "পাস করেছো! আরেকটু চর্চায় আরো ভালো হবে।"}
@@ -2851,7 +2907,7 @@ function ExamRunner({ view, back, open }: {
             </div>
           ) : (
             <div className="relative mb-3">
-              <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#ffb020]/15"><Target size={28} className="text-[#ffb020]" aria-hidden /></span>
+              <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#ffb020]/15"><Target size={28} className="text-[#ffb020]" aria-hidden /></span>
               <h2 className="mt-1 text-[22px] font-extrabold leading-tight">হাল ছেড়ো না!</h2>
               <p className="text-sm font-semibold text-[#c9cdf5]">ভুলগুলো দেখে আবার চেষ্টা করলেই পাস নিশ্চিত।</p>
             </div>
@@ -3478,17 +3534,15 @@ function PlaygroundView({ open }: { open: (v: View) => void }) {
     },
   ];
   return (
-    <div className="stagger space-y-5">
+    <div className="stagger space-y-4">
       <h1 className="flex items-center gap-2.5 text-xl font-extrabold"><LogoMark size={30} /> Playground</h1>
       {groups.map((g) => {
         const ch = CHAPTERS[g.chapter - 1];
         return (
           <section key={g.chapter} aria-label={`অধ্যায় ${bn(g.chapter)} ${ch?.name ?? ""}`}>
-            <h2 className="mb-2 flex items-center gap-2 px-0.5 text-[15px] font-bold">
-              <span className="rounded-full px-2.5 py-0.5 text-xs font-bold text-[#0b0e1a]" style={{ background: ch?.color ?? "#7c5cff" }}>
-                অধ্যায় {bn(g.chapter)}
-              </span>
-              {ch?.name}
+            <h2 className="mb-1.5 px-0.5 text-[13px] font-bold">
+              <span style={{ color: ch?.color ?? "#7c5cff" }}>অধ্যায় {bn(g.chapter)}</span>
+              <span className="font-semibold text-[var(--dim)]"> · {ch?.name}</span>
             </h2>
             <div className="grid gap-3">
               {g.tools.map((t) => (
@@ -4436,7 +4490,7 @@ function RevisionView({ back }: { back: () => void }) {
 function NotificationBody({ text }: { text: string }) {
   const parts = text.split(/(https?:\/\/[^\s]+)/g);
   return (
-    <p className="whitespace-pre-line leading-relaxed text-[var(--dim)]">
+    <p className="whitespace-pre-line break-words leading-relaxed text-[var(--dim)] [overflow-wrap:anywhere]">
       {parts.map((part, i) =>
         /^https?:\/\//.test(part) ? (
           <a key={i} href={part} target="_blank" rel="noreferrer" className="break-all font-bold text-[#38bdf8] underline">{part}</a>
@@ -4474,6 +4528,12 @@ function NotificationsView({ back, open }: {
             </div>
           </div>
           <NotificationBody text={selected.body} />
+          {selected.action === "update" && (
+            <button type="button" onClick={() => void applyUpdate()}
+              className="btn-glow flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#38bdf8] py-3.5 font-bold text-white">
+              <Download size={18} aria-hidden /> Update করুন — অটো আপডেট
+            </button>
+          )}
           {selected.link && (
             <a href={selected.link} target="_blank" rel="noreferrer"
               className="btn-glow flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#38bdf8] py-3.5 font-bold text-white">
@@ -4505,14 +4565,14 @@ function NotificationsView({ back, open }: {
             <button key={n.id} type="button"
               onClick={() => { markNotificationRead(n.id); setSelectedId(n.id); }}
               aria-label={`${n.title}${isRead ? "" : " — নতুন"}`}
-              className="card card-press flex items-start gap-3 p-4 text-left">
+              className="card card-press flex w-full min-w-0 items-start gap-3 overflow-hidden p-4 text-left">
               <LogoMark size={40} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2">
                   <span className="min-w-0 flex-1 truncate font-bold">{n.title}</span>
                   {!isRead && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#ff5c7a]" />}
                 </span>
-                <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-[var(--dim)]">{n.body}</span>
+                <span className="mt-0.5 line-clamp-2 block break-words text-sm leading-snug text-[var(--dim)] [overflow-wrap:anywhere]">{n.body}</span>
                 <span className="mt-1 block text-xs font-semibold text-[var(--dim)]">{n.date}</span>
               </span>
               <ChevronRight className="mt-1 shrink-0 text-[var(--dim)]" aria-hidden />

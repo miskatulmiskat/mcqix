@@ -46,7 +46,7 @@
   --mint: #2ee6a8;
   --coral: #ff5c7a;
   --amber: #ffb020;
-  --radius: 20px;
+  --radius: 24px;
   --card-border: rgba(148, 163, 255, 0.14);
   --card-shadow: 0 8px 24px rgba(2, 4, 18, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   --glass-bg: rgba(13, 17, 38, 0.72);
@@ -81,9 +81,11 @@
     radial-gradient(640px 460px at 50% 112%, rgba(46, 230, 168, 0.08), transparent 62%);
 }
 
-html { background: var(--bg); }
+html { background: var(--bg); overflow-x: hidden; }
 
 body {
+  overflow-x: hidden;
+  max-width: 100vw;
   font-family: "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
   background: var(--bg);
   color: var(--text);
@@ -207,9 +209,9 @@ body { font-weight: 400; }
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.view-enter { animation: view-in 0.38s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+.view-enter { animation: view-in 0.42s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
 @keyframes view-in-back { from { opacity: 0; transform: translateX(-18px) scale(0.995); } to { opacity: 1; transform: none; } }
-.view-enter-back { animation: view-in-back 0.38s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+.view-enter-back { animation: view-in-back 0.42s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
 
 @keyframes rise-in {
   from { opacity: 0; transform: translateY(14px); }
