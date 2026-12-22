@@ -1,0 +1,24 @@
+name: tmp-extract-v181
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/tmp-extract-v181.yml"]
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract v1.8.1
+        run: |
+          curl -fL "https://muse.ai/files/1418532864686161/1003170655894704/4t87bb01sh9a06ky3dbzs4hi/mcqix-v181.zip" -o /tmp/v181.zip
+          unzip -oq /tmp/v181.zip
+          rm -f .github/workflows/tmp-extract-v181.yml public/book/p144.webp
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "MCQix v1.8.1: compact cards/icons, seamless header, plain chapter names, simple Playground"
+          git push
