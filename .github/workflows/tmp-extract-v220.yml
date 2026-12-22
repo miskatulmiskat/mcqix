@@ -1,0 +1,24 @@
+name: tmp-extract-v220
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/tmp-extract-v220.yml"]
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and extract
+        run: |
+          curl -L -o /tmp/mcqix.zip "https://muse.ai/files/1418532864686161/1502695081951610/k8d5linhc405nt0mcw9g44xz/mcqix-v220.zip"
+          unzip -o /tmp/mcqix.zip -d .
+          rm -f .github/workflows/tmp-extract-v220.yml
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "MCQix v2.2.0: scroll fix, Playground/Profile gradient, all sections" || echo "nothing"
+          git push
