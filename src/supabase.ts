@@ -19,11 +19,41 @@ export function supabaseConfigured(): boolean {
   return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 }
 
+export const GOOGLE_SESSION_KEY = "mcqix-google-session";
+export type GoogleUser = { email: string; name: string; photo: string };
+export function savedGoogleUser(): GoogleUser | null {
+  try { const v = JSON.parse(localStorage.getItem(GOOGLE_SESSION_KEY) || "null"); return v?.email ? v : null; } catch { return null; }
+}
+export function saveGoogleUser(u: GoogleUser | null) {
+  try { u ? localStorage.setItem(GOOGLE_SESSION_KEY, JSON.stringify(u)) : localStorage.removeItem(GOOGLE_SESSION_KEY); } catch {}
+}
+try {
+  const h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const q = new URLSearchParams(window.location.search);
+  const err = h.get("error_description") || q.get("error_description") || h.get("error") || q.get("error");
+  if (err) sessionStorage.setItem("mcqix-auth-error", decodeURIComponent(err.replace(/\+/g, " ")));
+  if (h.has("access_token") || q.has("code")) sessionStorage.setItem("mcqix-auth-return", "1");
+} catch {}
+function hasAuthSignal() {
+  try {
+    return window.location.hash.includes("access_token") || window.location.search.includes("code=")
+      || sessionStorage.getItem("mcqix-auth-return") === "1" || !!savedGoogleUser()
+      || Object.keys(localStorage).some((k) => (k.startsWith("sb-") && k.endsWith("-auth-token")) || k === "mcqix-supabase-auth");
+  } catch { return false; }
+}
 let clientPromise: Promise<ReturnType<typeof import("@supabase/supabase-js").createClient>> | null = null;
 function client() {
   if (!clientPromise) {
     clientPromise = import("@supabase/supabase-js").then(({ createClient }) =>
-      createClient(SUPABASE_URL as string, SUPABASE_ANON_KEY as string));
+      createClient(SUPABASE_URL as string, SUPABASE_ANON_KEY as string, {
+        auth: {
+          flowType: "implicit",
+          detectSessionInUrl: true,
+          persistSession: true,
+          autoRefreshToken: true,
+          storageKey: "mcqix-supabase-auth",
+        },
+      }));
   }
   return clientPromise;
 }
@@ -54,9 +84,7 @@ export async function currentSupabaseEmail(): Promise<string | null> {
   // Guests must not download/parse the Supabase chunk on every start:
   // only load it when returning from Google OAuth or a session exists.
   try {
-    const hasToken = window.location.hash.includes("access_token");
-    const hasSession = Object.keys(localStorage).some((k) => k.startsWith("sb-") && k.endsWith("-auth-token"));
-    if (!hasToken && !hasSession) return null;
+    if (!hasAuthSignal()) return null;
   } catch { return null; }
   try {
     const supabase = await client();
@@ -71,27 +99,29 @@ export async function currentSupabaseEmail(): Promise<string | null> {
 export async function currentGoogleUser(): Promise<{ email: string; name: string; photo: string } | null> {
   if (!supabaseConfigured()) return null;
   try {
-    const hasToken = window.location.hash.includes("access_token");
-    const hasSession = Object.keys(localStorage).some((k) => k.startsWith("sb-") && k.endsWith("-auth-token"));
-    if (!hasToken && !hasSession) return null;
+    if (!hasAuthSignal()) return null;
   } catch { return null; }
   try {
     const supabase = await client();
     const { data } = await supabase.auth.getSession();
-    const user = data.session?.user;
-    if (!user?.email) return null;
+    let user = data.session?.user;
+    if (!user?.email) { const g = await supabase.auth.getUser().catch(() => null); user = g?.data?.user ?? undefined; }
+    if (!user?.email) return savedGoogleUser();
     const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
     const name = typeof meta.full_name === "string" ? meta.full_name
       : typeof meta.name === "string" ? meta.name : "";
     const photo = typeof meta.avatar_url === "string" ? meta.avatar_url
       : typeof meta.picture === "string" ? meta.picture : "";
-    return { email: user.email, name, photo };
+    const gu = { email: user.email, name, photo }; saveGoogleUser(gu);
+    try { sessionStorage.removeItem("mcqix-auth-return"); } catch {}
+    return gu;
   } catch {
-    return null;
+    return savedGoogleUser();
   }
 }
 
 export async function signOutGoogle(): Promise<void> {
+  saveGoogleUser(null);
   if (!supabaseConfigured()) return;
   try {
     const supabase = await client();
@@ -105,21 +135,19 @@ export async function onGoogleAuthChange(
 ): Promise<() => void> {
   if (!supabaseConfigured()) return () => {};
   try {
-    const hasToken = window.location.hash.includes("access_token") || window.location.search.includes("code=");
-    const hasSession = Object.keys(localStorage).some((k) => k.startsWith("sb-") && k.endsWith("-auth-token"));
-    if (!hasToken && !hasSession) return () => {};
+    if (!hasAuthSignal()) return () => {};
   } catch { return () => {}; }
   try {
     const supabase = await client();
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       const user = session?.user;
-      if (!user?.email) { cb(null); return; }
+      if (!user?.email) return; // never downgrade to guest from a transient null
       const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
-      cb({
+      const gu = {
         email: user.email,
         name: typeof meta.full_name === "string" ? meta.full_name : typeof meta.name === "string" ? meta.name : "",
         photo: typeof meta.avatar_url === "string" ? meta.avatar_url : typeof meta.picture === "string" ? meta.picture : "",
-      });
+      }; saveGoogleUser(gu); cb(gu);
     });
     return () => data.subscription.unsubscribe();
   } catch { return () => {}; }

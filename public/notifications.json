@@ -1,6 +1,15 @@
 {
   "notifications": [
     {
+      "id": "update-v1-7-3-2026-12-22",
+      "title": "নতুন আপডেট এসেছে — MCQix v1.7.3, আপডেট করুন! 🎉",
+      "body": "আসসালামু আলাইকুম! MCQix v1.7.3 এসেছে — নিচের \"Update করুন\" বাটনে ট্যাপ করুন, অটো আপডেট হয়ে যাবে।\n\nকী ঠিক হলো:\n✅ Google login fix — login-এর পর আর guest mode দেখাবে না, নাম-ছবি Profile-এ থাকবে\n✅ Logo বড় ও উজ্জ্বল, theme-এর সাথে match\n✅ Home card আরো compact, simple clean\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
+      "date": "2026-12-22",
+      "link": "https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X",
+      "linkText": "WhatsApp চ্যানেলে জয়েন করুন",
+      "action": "update"
+    },
+    {
       "id": "update-v1-7-2-2026-12-22",
       "title": "নতুন আপডেট এসেছে — MCQix v1.7.2, আপডেট করুন! 🎉",
       "body": "আসসালামু আলাইকুম! MCQix-এর নতুন ভার্সন v1.7.2 এসেছে — আপডেট করুন।\n\nকীভাবে আপডেট করবেন:\n• নিচের \"Update করুন\" বাটনে ট্যাপ করুন — অটো আপডেট হয়ে যাবে। অথবা অ্যাপটা বন্ধ করে আবার খুলুন।\n• APK দিয়ে ব্যবহার করলে শুধু অ্যাপটা আবার খুললেই হবে, নতুন APK লাগবে না।\n• APK ডাউনলোড করতে চাইলে: https://mcqix.pages.dev/download/\n\nনতুন কী কী এলো:\n✅ ৫ বিষয় — ICT, পৌরনীতি, ভূগোল, ইসলামের ইতিহাস ও কৃষি শিক্ষা\n✅ মোট 6,713টি MCQ + 2,141টি CQ (মডেল উত্তরসহ)\n✅ Memorizing — Flashcard, Quick Test, Matching, Spelling দিয়ে Vocabulary মুখস্থ\n✅ প্রতিটা অধ্যায়ের নিজের color, simple clean theme, ছোট icon\n✅ Smooth animation, Exam আর blank হবে না, zoom সমস্যা ঠিক\n✅ Google login ঠিক — নাম-ছবি Profile-এ অটো-সেট\n✅ Notification inbox — সব আপডেট এক জায়গায়, পরে আবার পড়া যাবে\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
@@ -24,5 +33,5 @@
       "date": "2026-12-20"
     }
   ],
-  "version": "1.7.2"
+  "version": "1.7.3"
 }

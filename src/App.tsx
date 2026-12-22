@@ -21,7 +21,7 @@ import developerPhoto from "./assets/developer.jpg";
 import studyCrackerLogo from "./assets/study-cracker-logo.jpg";
 import { BOOK_PAGES, BOOK_LANDSCAPE_PAGES } from "./bookPages";
 import logoPng from "./assets/mcqix-logo.png";
-import { signInWithGoogle, signOutGoogle, currentGoogleUser, onGoogleAuthChange, supabaseConfigured } from "./supabase";
+import { signInWithGoogle, signOutGoogle, currentGoogleUser, onGoogleAuthChange, supabaseConfigured, savedGoogleUser, saveGoogleUser } from "./supabase";
 import { registerBackInterceptor, runBackInterceptors } from "./backGuard";
 import { useNotifications, markNotificationRead, markAllNotificationsRead } from "./notifications";
 import { useUpdateAvailable, applyUpdate } from "./update";
@@ -72,7 +72,7 @@ const paperLabel = (paper: number) => (paper === 1 ? "1ম পত্র" : paper
 // "ict-kaj-*" names so saved progress/settings survive the rename).
 const APP_NAME = "MCQix – HSC Prep App";
 const APP_TAGLINE = "Learn & Practice";
-const APP_VERSION = "v1.7.2";
+const APP_VERSION = "v1.7.3";
 
 /* Never a black blank screen: any view crash shows retry/home. */
 class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: string; onHome: () => void }, { failed: boolean }> {
@@ -102,8 +102,9 @@ class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: strin
 // MCQ + correct-answer motif, in the app's violet→cyan gradient.
 function LogoMark({ size = 44 }: { size?: number }) {
   return (
-    <img src={logoPng} width={size} height={size} alt="MCQix লোগো"
-      className="shrink-0 rounded-[22%] drop-shadow-[0_6px_16px_rgba(124,92,255,0.35)]" />
+    <span aria-hidden className="grid shrink-0 place-items-center rounded-[26%] bg-gradient-to-br from-[#7c5cff]/45 via-[#1a2145] to-[#06b6d4]/40 ring-1 ring-[#a78bfa]/60 shadow-[0_0_22px_rgba(124,92,255,0.55),0_0_10px_rgba(34,211,238,0.35)]" style={{ width: size, height: size }}>
+      <img src={logoPng} width={Math.round(size*0.92)} height={Math.round(size*0.92)} alt="MCQix লোগো" className="rounded-[22%] brightness-125 saturate-150" />
+    </span>
   );
 }
 
@@ -269,6 +270,10 @@ function loadSettings(): Settings {
       void y;
       merged.examDate = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, "0")}-${String(target.getDate()).padStart(2, "0")}`;
     }
+    const gu = savedGoogleUser();
+    if (gu?.email) { merged.authChoice = "google"; merged.email = gu.email;
+      if (gu.name) { merged.name = gu.name; merged.googleName = gu.name; }
+      if (gu.photo) merged.photo = gu.photo; }
     return merged;
   } catch {
     return fallback;
@@ -491,6 +496,7 @@ export function App() {
   const [examMode, setExamMode] = useState<"mock" | "quick">("mock");
   const [view, setView] = useState<View>({ name: "tab" });
   const [settings, setSettings] = useState<Settings>(loadSettings);
+  const [authError, setAuthError] = useState<string | null>(() => { try { const e = sessionStorage.getItem("mcqix-auth-error"); if (e) sessionStorage.removeItem("mcqix-auth-error"); return e; } catch { return null; } });
   const [vocabImmersive, setVocabImmersive] = useState(false);
   const online = useOnline();
   const keyboardOpen = useKeyboardOpen();
@@ -562,7 +568,11 @@ export function App() {
   }, [applyEntry]);
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     setSettings((s) => {
-      const next = { ...s, ...patch };
+      const p = { ...patch };
+      // Never overwrite a Google sign-in back to guest (except real sign-out, which clears savedGoogleUser first).
+      if (p.authChoice === "guest" && s.authChoice === "google" && savedGoogleUser()) { delete p.authChoice; delete p.email; delete p.googleName; }
+      if (p.authChoice === "google" && p.email) saveGoogleUser({ email: p.email, name: p.googleName || p.name || s.googleName || "", photo: p.photo || s.photo || "" });
+      const next = { ...s, ...p };
       saveSettings(next);
       return next;
     });
@@ -583,7 +593,7 @@ export function App() {
     };
     let unsub: (() => void) | undefined;
     void onGoogleAuthChange(adopt).then((f) => { unsub = f; }).catch(() => {});
-    const timers = [0, 800, 2000].map((ms) => window.setTimeout(() => {
+    const timers = [0, 600, 1500, 3000, 6000].map((ms) => window.setTimeout(() => {
       void currentGoogleUser().then(adopt).catch(() => { /* guest/local continues */ });
     }, ms));
     return () => { unsub?.(); timers.forEach((t) => window.clearTimeout(t)); };
@@ -657,13 +667,19 @@ export function App() {
       {view.name === "book" && <BookView back={goBack} />}
       {/* First entry: login-or-guest gate. Existing profiles (name, photo
           or email already set) count as choice made and skip it. */}
+      {authError && (
+        <div role="alert" className="fixed inset-x-4 bottom-24 z-[60] mx-auto max-w-md rounded-2xl border border-[#ff5c7a]/50 bg-[#2a1220] p-4 text-sm font-semibold text-[#ffd7de] shadow-xl">
+          Google লগইন হয়নি: {authError}
+          <button type="button" onClick={() => setAuthError(null)} className="ml-3 font-extrabold text-white">ঠিক আছে</button>
+        </div>
+      )}
       {!settings.authChoice && !settings.name && !settings.photo && (
         <AuthGate updateSettings={updateSettings} />
       )}
             {view.name === "tab" && tab === "home" && (
       <header className="glass sticky top-0 z-20 border-b border-[var(--card-border)] pt-safe">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-          <LogoMark size={44} />
+          <LogoMark size={52} />
           <div className="min-w-0">
             <p className="font-display truncate text-[16px] font-extrabold leading-tight tracking-tight min-[430px]:text-[21px]">MCQix <span className="text-[11px] font-bold text-[var(--dim)] min-[430px]:text-[14px]">– HSC Prep App</span></p>
             <p className="truncate text-xs font-semibold tracking-wide text-[var(--dim)]">{APP_TAGLINE} · 5 বিষয়</p>
@@ -972,9 +988,9 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
   const [examNameDraft, setExamNameDraft] = useState(settings.examName);
   const [examDateDraft, setExamDateDraft] = useState(settings.examDate);
   return (
-    <div className="stagger space-y-5">
+    <div className="stagger space-y-3.5">
       {/* Exam countdown — tap to customize */}
-      <section className="overflow-hidden hero-card rounded-[28px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-5 text-white">
+      <section className="overflow-hidden hero-card rounded-[24px] bg-gradient-to-br from-[#2a2060] via-[#1a2145] to-[#0b2c42] p-4 text-white">
         <button type="button" onClick={() => { setExamNameDraft(settings.examName); setExamDateDraft(settings.examDate); setEditingExam((e) => !e); }}
           aria-expanded={editingExam} aria-label="পরীক্ষার কাউন্টডাউন বদলাও"
           className="block w-full text-left">
@@ -1016,8 +1032,8 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
       {/* 1) Daily challenge first */}
       <button type="button"
         onClick={() => open({ name: "exam", title: "আজকের চ্যালেঞ্জ", scopeLabel: "সব বিষয় মিশিয়ে", minutes: 10, fetchArgs: { scope: "daily", count: 10 } })}
-        className="hero-card card-press flex w-full items-center gap-3 rounded-[24px] border border-[#ffb020]/40 bg-gradient-to-r from-[#382a0c] via-[#2a2110] to-[#1a2145] p-5 text-left text-white">
-        <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#ffb020] to-[#ff7a45] shadow-md shadow-[#ffb020]/20 ring-1 ring-white/25">
+        className="hero-card card-press flex w-full items-center gap-3 rounded-[20px] border border-[#ffb020]/40 bg-gradient-to-r from-[#382a0c] via-[#2a2110] to-[#1a2145] p-3.5 text-left text-white">
+        <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#ffb020] to-[#ff7a45] shadow-md shadow-[#ffb020]/20 ring-1 ring-white/25">
           <Zap className="text-white" size={26} />
         </span>
         <span className="min-w-0 flex-1">
@@ -1036,8 +1052,8 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
           <button type="button"
             onClick={() => openExamTab("mock")}
             aria-label="Mock Test"
-            className="card-press hero-card rounded-3xl bg-gradient-to-br from-[#3b2a7a] to-[#1a2145] p-5 text-left text-white ring-1 ring-[#7c5cff]/50">
-            <span className="mb-2.5 grid h-11 w-11 place-items-center rounded-2xl bg-white/10">
+            className="card-press hero-card rounded-[20px] bg-gradient-to-br from-[#3b2a7a] to-[#1a2145] p-3.5 text-left text-white ring-1 ring-[#7c5cff]/50">
+            <span className="mb-2 grid h-9 w-9 place-items-center rounded-xl bg-white/10">
               <Target size={22} className="text-[#c4b5fd]" aria-hidden />
             </span>
             <span className="block text-lg font-extrabold leading-snug">Mock Test</span>
@@ -1046,8 +1062,8 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
           <button type="button"
             onClick={() => openExamTab("quick")}
             aria-label="Quick Test"
-            className="card-press hero-card rounded-3xl bg-gradient-to-br from-[#0b4a44] to-[#0b2c42] p-5 text-left text-white ring-1 ring-[#0ea5a4]/50">
-            <span className="mb-2.5 grid h-11 w-11 place-items-center rounded-2xl bg-white/10">
+            className="card-press hero-card rounded-[20px] bg-gradient-to-br from-[#0b4a44] to-[#0b2c42] p-3.5 text-left text-white ring-1 ring-[#0ea5a4]/50">
+            <span className="mb-2 grid h-9 w-9 place-items-center rounded-xl bg-white/10">
               <Zap size={22} className="text-[#5eead4]" aria-hidden />
             </span>
             <span className="block text-lg font-extrabold leading-snug">Quick Test</span>
@@ -1056,15 +1072,15 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
           <button type="button"
             onClick={() => open({ name: "pick", action: "important" })}
             aria-label="বারবার আসা প্রশ্ন — বিষয় বাছো"
-            className="card card-press p-5 text-left">
-            <span className="icon-tile mb-2.5 h-11 w-11"><Flame size={22} className="text-[#ff5c7a]" aria-hidden /></span>
+            className="card card-press p-3.5 text-left">
+            <span className="icon-tile mb-2 h-9 w-9"><Flame size={22} className="text-[#ff5c7a]" aria-hidden /></span>
             <span className="block text-lg font-extrabold leading-snug">বারবার আসা প্রশ্ন</span>
             <span className="mt-1 block text-[13px] leading-snug text-[var(--dim)]">গুরুত্বপূর্ণ MCQ</span>
           </button>
           <button type="button" onClick={() => open({ name: "book" })}
             aria-label="দাগানো বই"
-            className="card card-press p-5 text-left">
-            <span className="icon-tile mb-2.5 h-11 w-11"><BookOpen size={22} className="text-[#34d399]" aria-hidden /></span>
+            className="card card-press p-3.5 text-left">
+            <span className="icon-tile mb-2 h-9 w-9"><BookOpen size={22} className="text-[#34d399]" aria-hidden /></span>
             <span className="block text-lg font-extrabold leading-snug">দাগানো বই</span>
             <span className="mt-1 block text-[13px] leading-snug text-[var(--dim)]">{bn(BOOK_PAGES.length)} পৃষ্ঠা</span>
           </button>
@@ -1578,7 +1594,7 @@ function SubjectCards({ open }: { open: (v: View) => void }) {
               onClick={() => open({ name: "subject", subject: sub.id })}
               aria-label={`${sub.fullName}${st ? ` — ${bn(st.mcq)}টি MCQ${st.cq ? `, ${bn(st.cq)}টি CQ` : ""}` : ""}`}
               className={`card-press hero-card rounded-3xl bg-gradient-to-br ${sub.grad} p-5 text-left text-white ring-1 ${sub.ring} ${i === SUBJECTS.length - 1 ? "col-span-2" : ""}`}>
-              <span className="mb-2.5 grid h-11 w-11 place-items-center rounded-2xl bg-white/10">
+              <span className="mb-2 grid h-9 w-9 place-items-center rounded-xl bg-white/10">
                 <sub.icon size={22} style={{ color: sub.color }} aria-hidden />
               </span>
               <span className="block text-lg font-extrabold leading-snug">{sub.name}</span>
