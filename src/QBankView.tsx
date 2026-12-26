@@ -246,7 +246,7 @@ function SpeakerBtn({ word }: { word: string }) {
           window.speechSynthesis.speak(u);
         } catch { /* ignore */ }
       }}
-      className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface2)] text-[#38bdf8]">
+      className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface2)] text-[#4da3ff]">
       <Volume2 size={17} aria-hidden />
     </button>
   );
@@ -289,7 +289,7 @@ function WordBlock({ r }: { r: QBRecord }) {
               {pos}
             </span>
           )}
-          {meaning && <span className="mt-0.5 block font-bold text-[#2ee6a8]">{meaning}</span>}
+          {meaning && <span className="mt-0.5 block font-bold text-[#0ea371]">{meaning}</span>}
         </p>
         <SpeakerBtn word={r.word} />
       </div>
@@ -367,9 +367,9 @@ export function QBExplanationPanel({ q, picked, review = false }: {
   return (
     <section aria-label={`${q.r.word} শব্দের ব্যাখ্যা`}
       className={`overflow-hidden rounded-[24px] border text-left ${
-        ok ? "border-[#2ee6a8]/35 bg-[#2ee6a8]/[0.06]" : "border-[#ff5c7a]/35 bg-[#ff5c7a]/[0.06]"}`}>
+        ok ? "border-[#0ea371]/35 bg-[#0ea371]/[0.06]" : "border-[#f43f8e]/35 bg-[#f43f8e]/[0.06]"}`}>
       <div className="p-4 pb-3">
-        <p className={`flex flex-wrap items-center gap-2 font-extrabold ${ok ? "text-[#2ee6a8]" : "text-[#ff8fa5]"}`}>
+        <p className={`flex flex-wrap items-center gap-2 font-extrabold ${ok ? "text-[#0ea371]" : "text-[#fb6fa5]"}`}>
           {ok ? <Check size={19} aria-hidden /> : <X size={19} aria-hidden />}
           {picked < 0 ? "উত্তর দেওয়া হয়নি" : ok ? "সঠিক উত্তর!" : "ভুল হয়েছে"}
           {q.r.doubtful && <DoubtBadge />}
@@ -385,9 +385,9 @@ export function QBExplanationPanel({ q, picked, review = false }: {
         {!ok && picked >= 0 && (
           <p className="mt-2 text-sm">
             <span className="text-[var(--dim)]">তোমার উত্তর: </span>
-            <span className="font-bold text-[#ff8fa5] line-through decoration-[#ff5c7a]/60">{q.options[picked]}</span>
+            <span className="font-bold text-[#fb6fa5] line-through decoration-[#f43f8e]/60">{q.options[picked]}</span>
             <span className="text-[var(--dim)]"> · সঠিক উত্তর: </span>
-            <span className="font-bold text-[#2ee6a8]">{q.options[q.answer]}</span>
+            <span className="font-bold text-[#0ea371]">{q.options[q.answer]}</span>
           </p>
         )}
         <p className="mt-2 text-sm leading-relaxed">{whyLine(q, picked)}</p>
@@ -420,7 +420,7 @@ export function QBRecordRow({ r, showSource = false, showBoard = false, forceOpe
               {ASKED_BN[r.asked]}
             </span>
             {showBoard && (
-              <span className="rounded-full border border-[#38bdf8]/40 bg-[#38bdf8]/10 px-2 py-0.5 text-[11px] font-bold text-[#38bdf8]">
+              <span className="rounded-full border border-[#4da3ff]/40 bg-[#4da3ff]/10 px-2 py-0.5 text-[11px] font-bold text-[#4da3ff]">
                 {boardBn(r.board)} {bn(r.year)}
               </span>
             )}
@@ -440,7 +440,7 @@ export function QBRecordRow({ r, showSource = false, showBoard = false, forceOpe
         <div className="border-t border-[var(--card-border)] px-3.5 py-3">
           <p className="mb-3 text-sm">
             <span className="text-[var(--dim)]">{ASKED_BN[r.asked]}: </span>
-            <span className="font-bold text-[#2ee6a8]">{r.answer}</span>
+            <span className="font-bold text-[#0ea371]">{r.answer}</span>
           </p>
           <WordBlock r={r} />
         </div>
@@ -512,7 +512,7 @@ function PracticeScreen({ ctx, title, pool, count, back }: {
             {correct === reviewQs.length ? "সব ঠিক — অসাধারণ!" : "সবগুলো শেষ পর্যন্ত ঠিক হয়েছে ✓"}
           </p>
           <button type="button" onClick={back}
-            className="btn-glow mt-4 w-full rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] py-3.5 font-bold text-white">
+            className="btn-glow mt-4 w-full rounded-2xl bg-gradient-to-br from-[#2f6bff] to-[#2f6bff] py-3.5 font-bold text-white">
             শেষ
           </button>
         </div>
@@ -566,7 +566,7 @@ function PracticeScreen({ ctx, title, pool, count, back }: {
         sub={`প্রশ্ন ${bn(idx + 1)}/${bn(questions.length)} · স্কোর ${bn(scoreSoFar)}${round > 1 ? ` · ভুলগুলো আবার (${bn(round)})` : ""}`}
         back={back} />
       <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-[var(--surface2)]">
-        <div className="h-full rounded-full bg-gradient-to-r from-[#7c5cff] to-[#38bdf8] transition-all"
+        <div className="h-full rounded-full bg-gradient-to-r from-[#2f6bff] to-[#4da3ff] transition-all"
           style={{ width: `${(idx / questions.length) * 100}%` }} />
       </div>
       <div className="card p-5">
@@ -587,9 +587,9 @@ function PracticeScreen({ ctx, title, pool, count, back }: {
           const cls = picked === null
             ? "card card-press"
             : isAnswer
-              ? "border border-[#2ee6a8]/60 bg-[#2ee6a8]/12"
+              ? "border border-[#0ea371]/60 bg-[#0ea371]/12"
               : isPicked
-                ? "border border-[#ff5c7a]/60 bg-[#ff5c7a]/12"
+                ? "border border-[#f43f8e]/60 bg-[#f43f8e]/12"
                 : "card opacity-60";
           return (
             <button key={i} type="button" onClick={() => pick(i)} disabled={picked !== null}
@@ -599,8 +599,8 @@ function PracticeScreen({ ctx, title, pool, count, back }: {
                 {"কখগঘ"[i]}
               </span>
               <span className="min-w-0 flex-1 break-words">{opt}</span>
-              {picked !== null && isAnswer && <Check size={18} className="shrink-0 text-[#2ee6a8]" aria-hidden />}
-              {picked !== null && isPicked && !isAnswer && <X size={18} className="shrink-0 text-[#ff5c7a]" aria-hidden />}
+              {picked !== null && isAnswer && <Check size={18} className="shrink-0 text-[#0ea371]" aria-hidden />}
+              {picked !== null && isPicked && !isAnswer && <X size={18} className="shrink-0 text-[#f43f8e]" aria-hidden />}
             </button>
           );
         })}
@@ -612,7 +612,7 @@ function PracticeScreen({ ctx, title, pool, count, back }: {
           </div>
           <div className="sticky bottom-3 z-10 mt-3 pb-1">
             <button type="button" onClick={next}
-              className="btn-glow w-full rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] py-4 text-lg font-extrabold text-white">
+              className="btn-glow w-full rounded-2xl bg-gradient-to-br from-[#2f6bff] to-[#2f6bff] py-4 text-lg font-extrabold text-white">
               {idx + 1 >= questions.length ? "ফলাফল দেখো" : "পরের প্রশ্ন"}
             </button>
           </div>
@@ -678,7 +678,7 @@ function ExamScreen({ ctx, title, records, back }: {
               : "সব ঠিক — অসাধারণ!"}
           </p>
           <button type="button" onClick={back}
-            className="btn-glow mt-4 w-full rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] py-3.5 font-bold text-white">
+            className="btn-glow mt-4 w-full rounded-2xl bg-gradient-to-br from-[#2f6bff] to-[#2f6bff] py-3.5 font-bold text-white">
             শেষ
           </button>
         </div>
@@ -700,10 +700,10 @@ function ExamScreen({ ctx, title, records, back }: {
       <BackBar title={title} sub={`প্রশ্ন ${bn(idx + 1)}/${bn(questions.length)} · উত্তর দিয়েছ ${bn(answered)}টি`} back={back} />
       <div className="mb-4 flex items-center gap-2">
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--surface2)]">
-          <div className="h-full rounded-full bg-gradient-to-r from-[#7c5cff] to-[#38bdf8] transition-all"
+          <div className="h-full rounded-full bg-gradient-to-r from-[#2f6bff] to-[#4da3ff] transition-all"
             style={{ width: `${(answered / questions.length) * 100}%` }} />
         </div>
-        <span className={`display-num flex shrink-0 items-center gap-1 text-sm font-extrabold ${left <= 60 ? "text-[#ff8fa5]" : "text-[var(--dim)]"}`}>
+        <span className={`display-num flex shrink-0 items-center gap-1 text-sm font-extrabold ${left <= 60 ? "text-[#fb6fa5]" : "text-[var(--dim)]"}`}>
           <Timer size={15} aria-hidden /> {bn(mm)}:{bn(String(ss).padStart(2, "0"))}
         </span>
       </div>
@@ -730,13 +730,13 @@ function ExamScreen({ ctx, title, records, back }: {
               }}
               className={`flex w-full items-center gap-3 rounded-2xl p-4 text-left font-bold ${
                 isPicked
-                  ? "border border-[#7c5cff]/70 bg-[#7c5cff]/15"
+                  ? "border border-[#2f6bff]/70 bg-[#2f6bff]/15"
                   : "card card-press"}`}>
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--surface2)] text-sm">
                 {"কখগঘ"[i]}
               </span>
               <span className="min-w-0 flex-1 break-words">{opt}</span>
-              {isPicked && <Check size={18} className="shrink-0 text-[#a78bfa]" aria-hidden />}
+              {isPicked && <Check size={18} className="shrink-0 text-[#5b8cff]" aria-hidden />}
             </button>
           );
         })}
@@ -748,12 +748,12 @@ function ExamScreen({ ctx, title, records, back }: {
         </button>
         {idx + 1 < questions.length ? (
           <button type="button" onClick={() => setIdx(idx + 1)}
-            className="btn-glow rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] py-3.5 font-bold text-white">
+            className="btn-glow rounded-2xl bg-gradient-to-br from-[#2f6bff] to-[#2f6bff] py-3.5 font-bold text-white">
             পরের প্রশ্ন
           </button>
         ) : (
           <button type="button" onClick={submit}
-            className="btn-glow rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] py-3.5 font-bold text-white">
+            className="btn-glow rounded-2xl bg-gradient-to-br from-[#2f6bff] to-[#2f6bff] py-3.5 font-bold text-white">
             Submit করো
           </button>
         )}
@@ -818,7 +818,7 @@ function SetScreen({ ctx, year, paper, board, back, open, backTo }: {
       {examPool.length > 0 && (
         <button type="button"
           onClick={() => open({ name: "exam", title, records: examPool, nonce: Date.now(), backTo })}
-          className="btn-glow flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] py-3.5 font-extrabold text-white">
+          className="btn-glow flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#2f6bff] to-[#2f6bff] py-3.5 font-extrabold text-white">
           <Timer size={18} aria-hidden /> Exam · {bn(examPool.length)}টি
         </button>
       )}
@@ -880,15 +880,15 @@ function QBHome({ ctx, back, open }: {
     {
       key: "paper1", title: "English First Paper — Board Question",
       sub: `Q1/Q3 · ${bn(PAPER1.length)}টি প্রশ্ন`,
-      Icon: Library, iconColor: "text-[#5eead4]",
-      cardCls: "bg-gradient-to-br from-[#0b4a44] to-[#0b2c42] ring-1 ring-[#0ea5a4]/50", subCls: "text-[#bfe9e2]",
+      Icon: Library, iconColor: "text-[#2dd4bf]",
+      cardCls: "bg-gradient-to-br from-[#0b4a44] to-[#0a1730] ring-1 ring-[#0ea5a4]/50", subCls: "text-[#bfe9e2]",
       onClick: () => open({ name: "paper1" }),
     },
     {
       key: "paper2", title: "English Second Paper — Board Question",
       sub: `Synonym & Antonym · ${bn(PAPER2.length)}টি`,
-      Icon: Library, iconColor: "text-[#7dd3fc]",
-      cardCls: "bg-gradient-to-br from-[#123a6b] to-[#0b2c42] ring-1 ring-[#38bdf8]/50", subCls: "text-[#bfdbfe]",
+      Icon: Library, iconColor: "text-[#38a8e8]",
+      cardCls: "bg-gradient-to-br from-[#123a6b] to-[#0a1730] ring-1 ring-[#4da3ff]/50", subCls: "text-[#bfdbfe]",
       onClick: () => open({ name: "paper2" }),
     },
   ];
@@ -937,12 +937,12 @@ function QBHome({ ctx, back, open }: {
       <div className="grid grid-cols-2 gap-3" role="group" aria-label="বিষয় বেছে নাও">
         <button type="button" aria-pressed={subject === "bangla"} aria-label="বাংলা"
           onClick={() => setSubject("bangla")}
-          className={`card-press rounded-3xl p-5 text-center text-xl font-extrabold ${subject === "bangla" ? "bg-gradient-to-br from-[#10b981] via-[#0ea5a4] to-[#0284c7] text-white shadow-[0_10px_28px_rgba(14,165,164,0.35)] ring-1 ring-white/25" : "card text-[#5eead4]"}`}>
+          className={`card-press rounded-3xl p-5 text-center text-xl font-extrabold ${subject === "bangla" ? "bg-gradient-to-br from-[#10b981] via-[#0ea5a4] to-[#0284c7] text-white shadow-[0_10px_28px_rgba(14,165,164,0.35)] ring-1 ring-white/25" : "card text-[#2dd4bf]"}`}>
           বাংলা
         </button>
         <button type="button" aria-pressed={subject === "english"} aria-label="English"
           onClick={() => setSubject("english")}
-          className={`card-press rounded-3xl p-5 text-center text-xl font-extrabold ${subject === "english" ? "bg-gradient-to-br from-[#7c5cff] via-[#6366f1] to-[#38bdf8] text-white shadow-[0_10px_28px_rgba(124,92,255,0.35)] ring-1 ring-white/25" : "card text-[#a78bfa]"}`}>
+          className={`card-press rounded-3xl p-5 text-center text-xl font-extrabold ${subject === "english" ? "bg-gradient-to-br from-[#2f6bff] via-[#2f6bff] to-[#4da3ff] text-white shadow-[0_10px_28px_rgba(47,107,255,0.35)] ring-1 ring-white/25" : "card text-[#5b8cff]"}`}>
           English
         </button>
       </div>
@@ -950,9 +950,9 @@ function QBHome({ ctx, back, open }: {
       {subject === "bangla" ? (
         <button type="button" aria-label={`পারিভাষিক শব্দ — বাংলা 2য় পত্র, ${bn(PAR_RECORDS.length)}টি`}
           onClick={() => ctx.openParivashik?.()}
-          className="hero-card card-press flex w-full items-center gap-4 rounded-3xl bg-gradient-to-br from-[#0b4a44] to-[#0b2c42] p-5 text-left text-white ring-1 ring-[#2ee6a8]/50">
+          className="hero-card card-press flex w-full items-center gap-4 rounded-3xl bg-gradient-to-br from-[#0b4a44] to-[#0a1730] p-5 text-left text-white ring-1 ring-[#0ea371]/50">
           <span aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/10">
-            <Library className="text-[#5eead4]" size={30} />
+            <Library className="text-[#2dd4bf]" size={30} />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[17px] font-bold leading-snug">পারিভাষিক শব্দ</span>
@@ -965,13 +965,13 @@ function QBHome({ ctx, back, open }: {
       <div className="space-y-3">
         <button type="button" aria-label="First Paper Unit Based — 956টি শব্দ"
           onClick={() => ctx.openUnitBased?.()}
-          className="hero-card card-press flex w-full items-center gap-4 rounded-3xl bg-gradient-to-br from-[#3b2a7a] to-[#1a2145] p-5 text-left text-white ring-1 ring-[#7c5cff]/50">
+          className="hero-card card-press flex w-full items-center gap-4 rounded-3xl bg-gradient-to-br from-[#1d3fa0] to-[#141d38] p-5 text-left text-white ring-1 ring-[#2f6bff]/50">
           <span aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/10">
-            <Library className="text-[#c4b5fd]" size={30} />
+            <Library className="text-[#8fb8ff]" size={30} />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[17px] font-bold leading-snug">First Paper Unit Based</span>
-            <span className="block truncate text-sm text-[#c9cdf5]">{bn(956)}টি শব্দ · {bn(12)} Unit</span>
+            <span className="block truncate text-sm text-[#c7d6f5]">{bn(956)}টি শব্দ · {bn(12)} Unit</span>
           </span>
           <ChevronRight className="shrink-0" aria-hidden />
         </button>
@@ -1077,7 +1077,7 @@ function Paper1Screen({ ctx, back, open }: { ctx: Ctx; back: () => void; open: (
               examPool, 25, (r) => r.word.toLowerCase()),
             nonce: Date.now(), backTo: "paper1",
           })}
-          className="btn-glow flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] py-3.5 font-extrabold text-white">
+          className="btn-glow flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#2f6bff] to-[#2f6bff] py-3.5 font-extrabold text-white">
           <Timer size={18} aria-hidden /> Exam · {bn(Math.min(25, examPool.length))}টি
         </button>
       )}
@@ -1157,7 +1157,7 @@ function Paper2Screen({ ctx, back, open }: { ctx: Ctx; back: () => void; open: (
               aria-label={`${bn(year)} সালের সব প্রশ্ন, ${bn(yearRecords.length)}টি`}
               onClick={() => open({ name: "year", paper: 2, year })}
               className="card card-press flex w-full items-center gap-3 px-3.5 py-3 text-left">
-              <span className="icon-tile h-10 w-10 shrink-0"><CalendarDays size={19} className="text-[#a78bfa]" aria-hidden /></span>
+              <span className="icon-tile h-10 w-10 shrink-0"><CalendarDays size={19} className="text-[#5b8cff]" aria-hidden /></span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold">{bn(year)} সাল</span>
                 <span className="block text-xs text-[var(--dim)]">{bn(yearRecords.length)}টি প্রশ্ন</span>
@@ -1293,7 +1293,7 @@ function YearScreen({ ctx, paper, year, back, open }: {
                     name: "exam", title: `${boardBn(board)} ${bn(year)}`,
                     records: examPool, nonce: Date.now(), backYear: { paper, year },
                   })}
-                  className="ml-auto flex items-center gap-1 rounded-full bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] px-3 py-1.5 text-xs font-extrabold text-white">
+                  className="ml-auto flex items-center gap-1 rounded-full bg-gradient-to-br from-[#2f6bff] to-[#2f6bff] px-3 py-1.5 text-xs font-extrabold text-white">
                   <Timer size={12} aria-hidden /> Exam
                 </button>
               )}

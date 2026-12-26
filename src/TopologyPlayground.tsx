@@ -190,7 +190,7 @@ export default function TopologyPlayground() {
           <button key={t.id} type="button" aria-pressed={topo === t.id}
             onClick={() => { setTopo(t.id); reset(t.id, n); }}
             className={`h-9 truncate rounded-xl px-0.5 text-sm font-bold ${topo === t.id
-              ? "bg-gradient-to-r from-[#7c3aed] to-[#a78bfa] text-white"
+              ? "bg-gradient-to-r from-[#245beb] to-[#5b8cff] text-white"
               : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
             {t.name}
           </button>
@@ -202,16 +202,16 @@ export default function TopologyPlayground() {
           aria-label={`${topo} টপোলজি, ${bn(n)}টি নোড`}>
           {topo === "bus" && (
             <>
-              <line x1={24} y1={CY} x2={W - 24} y2={CY} stroke="#a78bfa" strokeWidth={5} strokeLinecap="round" />
+              <line x1={24} y1={CY} x2={W - 24} y2={CY} stroke="#5b8cff" strokeWidth={5} strokeLinecap="round" />
               {pts.map((p, i) => (
                 <line key={i} x1={p.x} y1={p.y} x2={p.x} y2={CY}
-                  stroke={dead.has(i) ? "#ff5c7a" : "#3b4470"} strokeWidth={2} strokeDasharray={dead.has(i) ? "4 4" : undefined} />
+                  stroke={dead.has(i) ? "#f43f8e" : "#3b4470"} strokeWidth={2} strokeDasharray={dead.has(i) ? "4 4" : undefined} />
               ))}
             </>
           )}
           {eds.map(([a, b], i) => (
             <line key={i} x1={pts[a]!.x} y1={pts[a]!.y} x2={pts[b]!.x} y2={pts[b]!.y}
-              stroke={dead.has(a) || dead.has(b) ? "#ff5c7a" : "#3b4470"}
+              stroke={dead.has(a) || dead.has(b) ? "#f43f8e" : "#3b4470"}
               strokeWidth={topo === "mesh" ? 1.2 : 2}
               strokeDasharray={dead.has(a) || dead.has(b) ? "4 4" : undefined} />
           ))}
@@ -223,18 +223,18 @@ export default function TopologyPlayground() {
                 role="button" aria-label={`নোড ${i + 1}${topo === "star" && i === 0 ? " Switch" : ""}${isFrom ? " পাঠাবে" : isTo ? " পাবে" : ""}${isDead ? " বন্ধ" : ""}`}>
                 <circle cx={p.x} cy={p.y} r={21} fill="transparent" />
                 <circle cx={p.x} cy={p.y} r={16}
-                  fill={isDead ? "#3a1028" : isFrom ? "#2ee6a8" : isTo ? "#ffb020" : "#1a2145"}
-                  stroke={isDead ? "#ff5c7a" : isFrom ? "#2ee6a8" : isTo ? "#ffb020" : "#a78bfa"}
+                  fill={isDead ? "#3a1028" : isFrom ? "#0ea371" : isTo ? "#ffb020" : "#141d38"}
+                  stroke={isDead ? "#f43f8e" : isFrom ? "#0ea371" : isTo ? "#ffb020" : "#5b8cff"}
                   strokeWidth={2.5} />
                 <text x={p.x} y={p.y + 4.5} textAnchor="middle" fontSize={topo === "star" && i === 0 ? 9 : 12}
-                  fontWeight={700} fill={isDead ? "#ff8fa5" : isFrom || isTo ? "#0b0e1a" : "#e8ebfa"}>
+                  fontWeight={700} fill={isDead ? "#fb6fa5" : isFrom || isTo ? "#081026" : "#f8faff"}>
                   {isDead ? "✗" : topo === "star" && i === 0 ? "SW" : i + 1}
                 </text>
                 {(isFrom || isTo) && (
                   <>
                     <rect x={p.x - (isFrom ? 19 : 15)} y={p.y + 19} width={isFrom ? 38 : 30} height={14} rx={7}
-                      fill={isFrom ? "#2ee6a8" : "#ffb020"} />
-                    <text x={p.x} y={p.y + 29.5} textAnchor="middle" fontSize={9} fontWeight={700} fill="#0b0e1a">
+                      fill={isFrom ? "#0ea371" : "#ffb020"} />
+                    <text x={p.x} y={p.y + 29.5} textAnchor="middle" fontSize={9} fontWeight={700} fill="#081026">
                       {isFrom ? "পাঠাবে" : "পাবে"}
                     </text>
                   </>
@@ -244,20 +244,20 @@ export default function TopologyPlayground() {
           })}
           {packet && (
             <g aria-hidden>
-              <circle cx={packet.x} cy={packet.y} r={10} fill="#38bdf8" opacity={0.3} />
-              <circle cx={packet.x} cy={packet.y} r={5.5} fill="#38bdf8" stroke="#fff" strokeWidth={1.5} />
+              <circle cx={packet.x} cy={packet.y} r={10} fill="#4da3ff" opacity={0.3} />
+              <circle cx={packet.x} cy={packet.y} r={5.5} fill="#4da3ff" stroke="#fff" strokeWidth={1.5} />
             </g>
           )}
         </svg>
         <p className="px-2 pb-1 text-center text-[13px] font-semibold text-[var(--dim)]">
-          <span className="text-[#2ee6a8]">1 ক্লিক = পাঠাবে</span> ·{" "}
+          <span className="text-[#0ea371]">1 ক্লিক = পাঠাবে</span> ·{" "}
           <span className="text-[#ffb020]">ডাবল ক্লিক = পাবে</span>
         </p>
       </div>
 
       <div className="flex items-center gap-2">
         <button type="button" onClick={send}
-          className="flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-gradient-to-r from-[#7c3aed] to-[#38bdf8] py-3 font-bold text-white">
+          className="flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-gradient-to-r from-[#245beb] to-[#4da3ff] py-3 font-bold text-white">
           <Play size={17} aria-hidden /> প্যাকেট পাঠাও
         </button>
         <div className="card flex shrink-0 items-center gap-1 rounded-2xl px-1.5 py-1.5" role="group" aria-label="নোড সংখ্যা">
@@ -276,7 +276,7 @@ export default function TopologyPlayground() {
           <button key={i} type="button" onClick={() => toggleDead(i)} aria-pressed={dead.has(i)}
             aria-label={`নোড ${i + 1} ${dead.has(i) ? "চালু করো" : "বন্ধ করো"}`}
             className={`flex h-9 items-center justify-center gap-1 truncate rounded-xl px-0.5 text-[13px] font-bold ${dead.has(i)
-              ? "bg-[#ff5c7a]/20 text-[#ff8fa5]" : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
+              ? "bg-[#f43f8e]/20 text-[#fb6fa5]" : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
             <Power size={13} aria-hidden /> {topo === "star" && i === 0 ? "Switch" : i + 1}
           </button>
         ))}
@@ -284,11 +284,11 @@ export default function TopologyPlayground() {
 
       {status && (
         <div role="status" className={`flex items-center gap-3 rounded-2xl border px-3.5 py-3 ${
-          status.kind === "ok" ? "border-[#2ee6a8]/40 bg-[#2ee6a8]/10"
-          : status.kind === "fail" ? "border-[#ff5c7a]/40 bg-[#ff5c7a]/10"
-          : "border-[#38bdf8]/40 bg-[#38bdf8]/10"}`}>
+          status.kind === "ok" ? "border-[#0ea371]/40 bg-[#0ea371]/10"
+          : status.kind === "fail" ? "border-[#f43f8e]/40 bg-[#f43f8e]/10"
+          : "border-[#4da3ff]/40 bg-[#4da3ff]/10"}`}>
           <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#0b1020] ${
-            status.kind === "ok" ? "bg-[#2ee6a8]" : status.kind === "fail" ? "bg-[#ff5c7a]" : "bg-[#38bdf8]"}`}>
+            status.kind === "ok" ? "bg-[#0ea371]" : status.kind === "fail" ? "bg-[#f43f8e]" : "bg-[#4da3ff]"}`}>
             {status.kind === "ok" ? <Check size={19} strokeWidth={3} />
               : status.kind === "fail" ? <X size={19} strokeWidth={3} />
               : <Send size={17} strokeWidth={2.6} />}
@@ -301,7 +301,7 @@ export default function TopologyPlayground() {
                   <span key={i} className="flex items-center gap-1">
                     {i > 0 && <ChevronRight size={14} className="text-[var(--dim)]" />}
                     <span className={`rounded-full px-2 py-0.5 text-[13px] font-bold leading-5 ${
-                      i === 0 ? "bg-[#2ee6a8]/20 text-[#2ee6a8]"
+                      i === 0 ? "bg-[#0ea371]/20 text-[#0ea371]"
                       : i === status.path!.length - 1 ? "bg-[#ffb020]/20 text-[#ffb020]"
                       : "bg-[var(--surface2)] text-[var(--text)]"}`}>{typeof c === "number" ? bn(c) : c}</span>
                   </span>

@@ -398,6 +398,8 @@ const raw = {
   /** Shuffled, non-defective exam/mock set for the chosen scope. */
   async getExamQuestions(args: {
     subject?: string;
+    /* v2.9.0 multi-subject Exam: equal questions per subject. */
+    subjects?: string[];
     scope: "all" | "chapter" | "chapters" | "board" | "college" |
       "important" | "set" | "daily" | "analysis";
     chapter?: number; chapters?: number[]; paper?: number;
@@ -405,11 +407,35 @@ const raw = {
     count?: number;
   }) {
     const subject = args.subject ?? "ict";
+    const subjects = (args.subjects ?? []).filter((x) => x && x !== "all");
+    const multi = subjects.length > 1;
     const count = args.count ?? 25;
-    const pool = subject === "all" || args.scope === "daily"
+    const pool = subject === "all" || args.scope === "daily" || multi
       ? await loadAllMcq()
       : (await loadSubject(subject)).mcq;
     let rows = pool.filter((q) => !q.defective && !q.doubtful);
+    if (multi) rows = rows.filter((q) => subjects.includes(q.subject));
+    /* Equal split across chosen subjects (remainder to the first ones);
+       a short subject pool is topped up from the others. */
+    const pickEqual = (poolRows: QuestionOut[], total: number,
+      order?: (pool: QuestionOut[]) => QuestionOut[]): QuestionOut[] => {
+      if (!multi) return order ? pickRotated(poolRows, total, order) : pickRotated(poolRows, total);
+      const base = Math.floor(total / subjects.length);
+      const picked: QuestionOut[] = [];
+      subjects.forEach((sub, i) => {
+        const quota = base + (i < total % subjects.length ? 1 : 0);
+        if (quota > 0) {
+          const mine = poolRows.filter((r) => r.subject === sub);
+          picked.push(...(order ? pickRotated(mine, quota, order) : pickRotated(mine, quota)));
+        }
+      });
+      if (picked.length < total) {
+        const used = new Set(picked.map((r) => r.id));
+        const rest = poolRows.filter((r) => !used.has(r.id));
+        picked.push(...pickRotated(rest, total - picked.length));
+      }
+      return shuffle(picked).slice(0, total);
+    };
     if (args.paper) rows = rows.filter((r) => r.paper === args.paper);
     if (args.chapters && args.chapters.length > 0 && args.scope !== "set" && args.scope !== "chapters") {
       const wantedCh = new Set(args.chapters);
@@ -434,7 +460,7 @@ const raw = {
       // Group identical questions across boards AND colleges; occurrence
       // count = number of sources (or recorded occ if higher). Strict
       // frequency order: x4 first, then x3, x2 (newest year breaks ties).
-      const allRows = (await loadSubject(subject)).mcq;
+      const allRows = multi ? await loadAllMcq() : (await loadSubject(subject)).mcq;
       const groups = new Map<string, QuestionOut[]>();
       for (const r of allRows) {
         const k = r.question.trim();
@@ -456,8 +482,23 @@ const raw = {
         return [{ rep, occ, sources, latest: Math.max(...grp.map((r) => r.year)) }];
       });
       items.sort((a, b) => b.occ - a.occ || b.latest - a.latest || a.rep.id - b.rep.id);
+      const chosen = multi
+        ? (() => {
+            const base = Math.floor(count / subjects.length);
+            const out: typeof items = [];
+            subjects.forEach((sub, i) => {
+              const quota = base + (i < count % subjects.length ? 1 : 0);
+              out.push(...items.filter((it) => it.rep.subject === sub).slice(0, quota));
+            });
+            if (out.length < count) {
+              const used = new Set(out.map((it) => it.rep.id));
+              out.push(...items.filter((it) => !used.has(it.rep.id)).slice(0, count - out.length));
+            }
+            return shuffle(out).slice(0, count);
+          })()
+        : items.slice(0, count);
       return {
-        questions: items.slice(0, count).map((it) => ({
+        questions: chosen.map((it) => ({
           ...it.rep, occ: it.occ, sources: it.sources,
         })),
       };
@@ -486,7 +527,7 @@ const raw = {
         }
         return out;
       };
-      return { questions: pickRotated(rows, count, weightedOrder) };
+      return { questions: pickEqual(rows, count, weightedOrder) };
     }
     if (args.scope === "daily") {
       // আজকের চ্যালেঞ্জ = সব বিষয় মিশিয়ে: প্রতিটি বিষয় থেকে সমান ভাগ
@@ -517,7 +558,7 @@ const raw = {
     // Random pool with no-repeat rotation: served questions stay out
     // of later exams until the pool is exhausted, then it restarts.
     // Wrong questions (ভুলের খাতা) are the exception and repeat.
-    return { questions: pickRotated(rows, count) };
+    return { questions: pickEqual(rows, count) };
   },
 
   /** Records one practice answer for progress stats. */

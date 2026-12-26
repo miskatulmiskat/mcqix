@@ -24,7 +24,7 @@ export function ListHeaderActions({ previewAll, onTogglePreview, onPractice, onF
       <button type="button" onClick={onTogglePreview} aria-pressed={previewAll}
         aria-label={previewAll ? "সব Preview বন্ধ করো" : "সব Preview দেখাও"}
         className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 text-xs font-bold ${
-          previewAll ? "bg-[#38bdf8]/20 text-[#38bdf8]" : "card card-press"}`}>
+          previewAll ? "bg-[#4da3ff]/20 text-[#4da3ff]" : "card card-press"}`}>
         {previewAll ? <EyeOff size={13} aria-hidden /> : <Eye size={13} aria-hidden />}
         {previewAll ? "Preview বন্ধ" : "সব Preview"}
       </button>
@@ -32,13 +32,13 @@ export function ListHeaderActions({ previewAll, onTogglePreview, onPractice, onF
         <button type="button" onClick={onFlash}
           aria-label="Flashcard শুরু করো"
           className="card card-press flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 text-xs font-bold">
-          <Layers size={13} className="text-[#a78bfa]" aria-hidden /> Flashcard
+          <Layers size={13} className="text-[#5b8cff]" aria-hidden /> Flashcard
         </button>
       )}
       {!practiceDisabled && (
         <button type="button" onClick={onPractice}
           aria-label="Practice শুরু করো"
-          className="btn-glow flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] px-3 py-2 text-xs font-extrabold text-white">
+          className="btn-glow flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-br from-[#2f6bff] to-[#2f6bff] px-3 py-2 text-xs font-extrabold text-white">
           <Zap size={13} aria-hidden /> Practice
         </button>
       )}
@@ -113,7 +113,7 @@ export function BoardShortcut({ records, className = "" }: {
             e.preventDefault(); e.stopPropagation(); setOpen((o) => !o);
           }
         }}
-        style={{ minHeight: 0 }} className="display-num shrink-0 cursor-pointer rounded-md border border-[#38bdf8]/40 bg-[#38bdf8]/12 px-1.5 py-px text-[10px] font-extrabold leading-tight tracking-wide text-[#38bdf8]">
+        style={{ minHeight: 0 }} className="display-num shrink-0 cursor-pointer rounded-md border border-[#4da3ff]/40 bg-[#4da3ff]/12 px-1.5 py-px text-[10px] font-extrabold leading-tight tracking-wide text-[#4da3ff]">
         {uniq.length > 1 ? `${boardCode(first)} ×${bn(uniq.length)}` : boardCode(first)}
       </span>
       {open && (
@@ -136,7 +136,7 @@ export function ParMeaningBlock({ word, records }: { word: string; records: QBRe
   const mnemonic = PAR_MNEMONIC[word.toLowerCase()];
   return (
     <div className="text-center">
-      {meanings && <p className="break-words text-2xl font-extrabold leading-snug text-[#2ee6a8]">{meanings}</p>}
+      {meanings && <p className="break-words text-2xl font-extrabold leading-snug text-[#0ea371]">{meanings}</p>}
       {mnemonic && (
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--dim)]">💡 {mnemonic}</p>
       )}
@@ -161,7 +161,7 @@ export function ShortcutPreview({ m, records, onExplain }: {
       {isPar ? <ParMeaningBlock word={m.word} records={recs} /> : answers.map((r) => (
         <p key={r.id} className="break-words text-[15px] leading-relaxed">
           <span className="font-bold text-[var(--dim)]">{ASKED_BN[r.asked]}: </span>
-          <span className="font-extrabold text-[#2ee6a8]">{r.answer}</span>
+          <span className="font-extrabold text-[#0ea371]">{r.answer}</span>
           {glossMeaning(r.answer) && (
             <span className="font-semibold"> — {glossMeaning(r.answer)}</span>
           )}
@@ -173,11 +173,11 @@ export function ShortcutPreview({ m, records, onExplain }: {
       {!answers.every((r) => r.id >= 2000) && (syn.length > 0 || ant.length > 0) && (
         <div className="mt-2 grid grid-cols-2 gap-2">
           <div className="rounded-xl bg-[var(--surface)] px-2.5 py-2">
-            <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#a78bfa]">Synonym</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#5b8cff]">Synonym</p>
             <p className="mt-0.5 break-words text-sm font-bold leading-snug">{syn.join(", ") || "—"}</p>
           </div>
           <div className="rounded-xl bg-[var(--surface)] px-2.5 py-2">
-            <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#ff8fa5]">Antonym</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#fb6fa5]">Antonym</p>
             <p className="mt-0.5 break-words text-sm font-bold leading-snug">{ant.join(", ") || "—"}</p>
           </div>
         </div>
@@ -185,7 +185,7 @@ export function ShortcutPreview({ m, records, onExplain }: {
       <div className="mt-2 flex justify-end">
         <button type="button" onClick={onExplain}
           aria-label={`${m.word} শব্দের পুরো ব্যাখ্যা দেখো`}
-          className="flex items-center gap-0.5 rounded-full bg-gradient-to-br from-[#7c5cff] to-[#5b8cff] px-3.5 py-1.5 text-xs font-extrabold text-white">
+          className="flex items-center gap-0.5 rounded-full bg-gradient-to-br from-[#2f6bff] to-[#2f6bff] px-3.5 py-1.5 text-xs font-extrabold text-white">
           ব্যাখ্যা <ChevronDown size={13} aria-hidden />
         </button>
       </div>
@@ -225,7 +225,7 @@ export function MergedWordDetail({ m, records, hideHead = false, hideTags = fals
           window.speechSynthesis.speak(u);
         } catch { /* ignore */ }
       }}
-      className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface2)] text-[#38bdf8]">
+      className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface2)] text-[#4da3ff]">
       <Volume2 size={17} aria-hidden />
     </button>
   );
@@ -249,7 +249,7 @@ export function MergedWordDetail({ m, records, hideHead = false, hideTags = fals
               {m.pos}
             </span>
           )}
-          {m.meaning && <span className="mt-0.5 block font-bold text-[#2ee6a8]">{m.meaning}</span>}
+          {m.meaning && <span className="mt-0.5 block font-bold text-[#0ea371]">{m.meaning}</span>}
         </p>
         {speaker}
       </div>

@@ -28,32 +28,33 @@
   --text-5xl: 48px; --text-5xl--line-height: 52px;
 }
 
-/* ---------- MCQix design system ----------
-   Deep-navy ambient canvas, glass surfaces, violet→cyan brand gradient.
-   Type: Hind Siliguri only — clean, light weights (user, 2026-12-20:
-   no thick/heavy look; semibold only for headings). */
+/* ---------- MCQix design system v2.9.0 ----------
+   Shikho + Utshaho combined: Utshaho near-black navy dark canvas with
+   clean white Bengali text, Shikho royal-blue primary and a clean
+   readable light mode; pink only for badges/danger. Flat compact
+   cards, no rainbow gradients, no extra clutter.
+   Type: Hind Siliguri — clean, light weights, semibold headings. */
 :root {
   color-scheme: dark;
-  --bg: #070a16;
-  --surface: #121830;
-  --surface2: #1a2145;
-  --text: #e8ebfa;
-  --dim: #9aa6cf;
-  --border: #26305c;
-  --accent: #7c5cff;
-  --accent2: #38bdf8;
+  --bg: #060a18;
+  --surface: #10172e;
+  --surface2: #1a2342;
+  --text: #ffffff;
+  --dim: #a8b3cf;
+  --border: #26335e;
+  --accent: #2f6bff;
+  --accent2: #4da3ff;
   --on-accent: #ffffff;
-  --mint: #2ee6a8;
-  --coral: #ff5c7a;
+  --mint: #0ea371;
+  --coral: #f43f8e;
   --amber: #ffb020;
-  --radius: 18px;
-  --card-border: rgba(148, 163, 255, 0.14);
-  --card-shadow: 0 8px 24px rgba(2, 4, 18, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --glass-bg: rgba(18, 24, 54, 0.55);
+  --radius: 16px;
+  --card-border: rgba(120, 155, 235, 0.16);
+  --card-shadow: 0 6px 18px rgba(2, 4, 18, 0.28);
+  --glass-bg: #10172e;
   --ambient:
-    radial-gradient(560px 380px at 12% -6%, rgba(124, 92, 255, 0.20), transparent 62%),
-    radial-gradient(520px 360px at 96% 2%, rgba(45, 212, 191, 0.14), transparent 60%),
-    radial-gradient(640px 460px at 50% 112%, rgba(46, 230, 168, 0.09), transparent 62%);
+    radial-gradient(560px 380px at 12% -6%, rgba(47, 107, 255, 0.14), transparent 62%),
+    radial-gradient(520px 360px at 96% 2%, rgba(77, 163, 255, 0.07), transparent 60%);
   --space-surface: var(--surface);
   --space-surface-alt: var(--surface2);
   --space-muted: var(--dim);
@@ -63,22 +64,24 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #eef1fc;
+  --bg: #f4f7ff;
   --surface: #ffffff;
-  --surface2: #e6eaf9;
-  --text: #131936;
-  --dim: #57618a;
-  --border: #d3daf2;
-  --accent: #6d4aff;
-  --accent2: #0284c7;
+  --surface2: #e8eeff;
+  --text: #0f1b3d;
+  --dim: #52618a;
+  --border: #d6e0f5;
+  --accent: #245beb;
+  --accent2: #1d7fe0;
   --on-accent: #ffffff;
-  --card-border: rgba(80, 95, 180, 0.14);
-  --card-shadow: 0 10px 28px rgba(60, 72, 160, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  --glass-bg: rgba(255, 255, 255, 0.78);
+  --mint: #0b8a5f;
+  --coral: #e11d63;
+  --amber: #d97706;
+  --card-border: rgba(60, 90, 180, 0.16);
+  --card-shadow: 0 6px 18px rgba(60, 84, 170, 0.10);
+  --glass-bg: #ffffff;
   --ambient:
-    radial-gradient(560px 380px at 12% -6%, rgba(124, 92, 255, 0.10), transparent 62%),
-    radial-gradient(520px 360px at 96% 2%, rgba(56, 189, 248, 0.10), transparent 60%),
-    radial-gradient(640px 460px at 50% 112%, rgba(46, 230, 168, 0.08), transparent 62%);
+    radial-gradient(560px 380px at 12% -6%, rgba(47, 107, 255, 0.08), transparent 62%),
+    radial-gradient(520px 360px at 96% 2%, rgba(77, 163, 255, 0.07), transparent 60%);
 }
 
 html { background: var(--bg); overflow-x: hidden; overflow-y: auto; }
@@ -124,7 +127,7 @@ h1, h2, .font-display {
 .font-semibold { font-weight: 500; }
 body { font-weight: 400; }
 
-::selection { background: rgba(124, 92, 255, 0.30); }
+::selection { background: rgba(47, 107, 255, 0.30); }
 
 @layer base {
   button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
@@ -145,10 +148,11 @@ body { font-weight: 400; }
 
 /* ---------- Surfaces ---------- */
 .card {
-  background: linear-gradient(150deg, rgba(124,92,255,0.18), rgba(45,212,191,0.09) 55%, #121830);
-  border: 1px solid rgba(167,139,250,0.22);
+  background: var(--surface);
+  border: 1px solid var(--card-border);
   border-radius: var(--radius);
-  box-shadow: 0 10px 28px rgba(2,4,18,0.35), inset 0 1px 0 rgba(255,255,255,0.09);
+  box-shadow: var(--card-shadow);
+  color: var(--text);
 }
 .card-press { cursor: pointer; }
 .card-press:active { transform: scale(0.985); }
@@ -157,7 +161,8 @@ body { font-weight: 400; }
 }
 
 .glass {
-  background: #0d132c;
+  background: var(--glass-bg);
+  color: var(--text);
 }
 
 /* Gradient hero / feature cards: hairline light border + deep glow. */
@@ -173,13 +178,13 @@ body { font-weight: 400; }
   width: 220px; height: 220px;
   right: -70px; top: -110px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(124, 92, 255, 0.20), transparent 68%);
+  background: radial-gradient(circle, rgba(47, 107, 255, 0.16), transparent 68%);
   pointer-events: none;
 }
 
 /* Primary call-to-action glow. */
-.btn-glow { box-shadow: 0 8px 22px rgba(124, 92, 255, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
-.btn-glow-teal { box-shadow: 0 8px 22px rgba(14, 165, 164, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.btn-glow { box-shadow: 0 6px 16px rgba(47, 107, 255, 0.28); }
+.btn-glow-teal { box-shadow: 0 6px 16px rgba(13, 148, 136, 0.26); }
 
 /* Text fields */
 .field {
@@ -190,7 +195,7 @@ body { font-weight: 400; }
 }
 .field:focus-within, input.field:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.20), var(--card-shadow);
+  box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.18), var(--card-shadow);
   outline: none;
 }
 
@@ -200,8 +205,7 @@ body { font-weight: 400; }
   place-items: center;
   border-radius: 10px;
   border: 1px solid var(--card-border);
-  background: linear-gradient(150deg, var(--surface2), var(--surface));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: var(--surface2);
 }
 
 /* ---------- Motion ---------- */
@@ -285,7 +289,7 @@ body { font-weight: 400; }
   100% { background-position: 0% 50%; }
 }
 .dev-border {
-  background: linear-gradient(120deg, #7c5cff, #38bdf8, #2ee6a8, #7c5cff);
+  background: linear-gradient(120deg, #245beb, #4da3ff, #ff8a2b, #245beb);
   background-size: 300% 300%;
   animation: dev-border 9s ease infinite;
 }
@@ -331,15 +335,15 @@ body { font-weight: 400; }
 .num-field { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
 .num-field:focus-within {
   border-color: color-mix(in srgb, var(--accent) 65%, transparent);
-  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.16), var(--card-shadow);
+  box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.16), var(--card-shadow);
 }
 .num-field input::placeholder { color: var(--dim); opacity: 0.6; }
 
 /* Native dropdown lists follow the app theme, never default black. */
 select { color-scheme: dark; }
 :root[data-theme="light"] select { color-scheme: light; }
-:root[data-theme="light"] .card { background: linear-gradient(150deg, rgba(124,92,255,0.10), rgba(45,212,191,0.08), #ffffff); border-color: rgba(80,95,180,0.18); }
-:root[data-theme="light"] .glass { background: #ffffff; }
+:root[data-theme="light"] .card { background: #ffffff; border-color: rgba(60,90,180,0.16); }
+:root[data-theme="light"] .glass { background: #ffffff; color: #0f1b3d; }
 select option {
   background: var(--surface);
   color: var(--text);
@@ -388,12 +392,89 @@ img { -webkit-user-drag: none; user-select: none; }
 .ember{position:absolute;bottom:2px;width:3px;height:3px;border-radius:999px;background:#ffd166;opacity:0;animation:ember-rise 1.25s ease-out infinite}
 .ember-a{left:22%}.ember-b{left:52%;animation-delay:.42s}.ember-c{left:74%;animation-delay:.8s}
 @keyframes ember-rise{0%{transform:translateY(0) scale(1);opacity:0}25%{opacity:1}100%{transform:translateY(-18px) translateX(3px) scale(.35);opacity:0}}
-.date-tile{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;width:72px;min-height:78px;border-radius:20px;background:linear-gradient(160deg,rgba(124,92,255,.55),rgba(56,189,248,.28));border:1px solid rgba(196,181,253,.65);box-shadow:0 0 22px rgba(124,92,255,.45),inset 0 1px 0 rgba(255,255,255,.35);animation:date-float 2.8s ease-in-out infinite}
+.date-tile{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;width:62px;min-height:68px;border-radius:16px;background:#245beb;border:1px solid rgba(147,197,253,.65);box-shadow:0 8px 20px rgba(36,91,235,.35);animation:date-float 2.8s ease-in-out infinite}
 .date-tile::after{content:"";position:absolute;inset:-40% auto -40% -70%;width:45%;transform:rotate(18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent);animation:date-sheen 3.2s ease-in-out infinite}
-.date-tile-month{font-size:12px;font-weight:800;color:#ddd6fe;line-height:1}
-.date-tile-day{font-size:34px;font-weight:900;line-height:1.05;color:#fff}
-.date-tile-year{font-size:12px;font-weight:800;color:#bae6fd;line-height:1}
+.date-tile-month{font-size:12px;font-weight:800;color:#bfdbfe;line-height:1}
+.date-tile-day{font-size:28px;font-weight:900;line-height:1.05;color:#fff}
+.date-tile-year{font-size:12px;font-weight:800;color:#bfdbfe;line-height:1}
 @keyframes date-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes date-sheen{0%,55%{left:-70%}85%,100%{left:130%}}
 html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){.flame-layer,.ember,.date-tile,.date-tile::after{animation:none}html{scroll-behavior:auto}}
+
+/* ---------- v2.3.0: beautiful, smooth, fast ----------
+   Light motion only (transform/opacity, GPU-friendly) so a 3 GB
+   phone stays smooth: slow aurora drift behind everything, cards
+   lift on press, nav icon pops, download bar shimmers, the
+   finished tick pops in. No backdrop blur, no layout animation. */
+body::before {
+  inset: -12%;
+  animation: aurora-drift 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes aurora-drift {
+  from { transform: translate3d(-2%, -1%, 0) scale(1); }
+  to { transform: translate3d(2%, 2%, 0) scale(1.06); }
+}
+.view-enter { animation-duration: 0.34s; }
+.view-enter-back { animation-duration: 0.34s; }
+.stagger > * { animation-duration: 0.42s; }
+.card { transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
+.card-press:active { transform: scale(0.982); }
+@media (hover: hover) {
+  .card-press:hover { transform: translateY(-1px); }
+}
+nav button[aria-current="page"] svg { animation: nav-pop 0.35s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+@keyframes nav-pop {
+  0% { transform: scale(0.8); }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.dl-bar {
+  position: relative;
+  transition: width 0.35s ease;
+  background-size: 200% 100%;
+  animation: dl-shimmer 1.2s linear infinite;
+}
+@keyframes dl-shimmer {
+  from { background-position: 0% 0; }
+  to { background-position: 200% 0; }
+}
+.tick-pop { animation: tick-pop 0.55s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+@keyframes tick-pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before, nav button[aria-current="page"] svg, .dl-bar, .tick-pop { animation: none; }
+  .card { transition: none; }
+}
+
+/* ---------- v2.9.0 Shikho + Utshaho polish ----------
+   Compact small cards, equal alignment, clean text, no overlap:
+   bottom nav stays small and page bottom padding clears it.
+   Light mode: accent text darkened on white cards (no white-on-white),
+   while dark navy hero cards keep their white text. */
+.card { border-radius: 16px; }
+.hero-card { border-radius: 18px; }
+main { padding-bottom: 7.5rem; }
+nav .glass { background: var(--glass-bg); }
+:root[data-theme="light"] .card .text-\[\#5b8cff\],
+:root[data-theme="light"] .card .text-\[\#8fb8ff\],
+:root[data-theme="light"] .card .text-\[\#38a8e8\] { color: #245beb; }
+:root[data-theme="light"] .card .text-\[\#0ea371\],
+:root[data-theme="light"] .card .text-\[\#10b981\],
+:root[data-theme="light"] .card .text-\[\#2dd4bf\] { color: #0b8a5f; }
+:root[data-theme="light"] .card .text-\[\#ffb020\] { color: #b45309; }
+:root[data-theme="light"] .card .text-\[\#fb6fa5\] { color: #c2185b; }
+:root[data-theme="light"] input, :root[data-theme="light"] select,
+:root[data-theme="light"] textarea { color: var(--text); }
+input::placeholder, textarea::placeholder { color: var(--dim); opacity: 0.75; }
+/* Exam tiles: labels never clip (preset ~66px, type ~58px). */
+.exam-preset-tile { min-height: 66px; }
+.exam-type-tile { min-height: 58px; }
+.exam-preset-tile span, .exam-type-tile span { overflow: visible; white-space: normal; line-height: 1.25; }
+@media (prefers-reduced-motion: reduce) {
+  .exam-preset-tile, .exam-type-tile { transition: none; }
+}

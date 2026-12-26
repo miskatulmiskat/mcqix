@@ -141,23 +141,23 @@ export async function bankCachedAt(): Promise<number | null> {
 
 /* ---------- offline download state (for the download card) ---------- */
 const READY_KEY = "ict-kaj-offline-ready";
-export type OfflineReady = { bankAt: number | null; fullAt: number | null };
+export type OfflineReady = { bankAt: number | null; fullAt: number | null; packVersion?: string | null };
 
 export function readOfflineReady(): OfflineReady {
   try {
     const raw = localStorage.getItem(READY_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<OfflineReady>;
-      return { bankAt: parsed.bankAt ?? null, fullAt: parsed.fullAt ?? null };
+      return { bankAt: parsed.bankAt ?? null, fullAt: parsed.fullAt ?? null, packVersion: parsed.packVersion ?? null };
     }
   } catch { /* ignore */ }
   return { bankAt: null, fullAt: null };
 }
 
-export function markOfflineReady(full: boolean): OfflineReady {
+export function markOfflineReady(full: boolean, packVersion?: string): OfflineReady {
   const next = readOfflineReady();
   next.bankAt = Date.now();
-  if (full) next.fullAt = Date.now();
+  if (full) { next.fullAt = Date.now(); next.packVersion = packVersion ?? next.packVersion ?? null; }
   try { localStorage.setItem(READY_KEY, JSON.stringify(next)); } catch { /* ignore */ }
   return next;
 }
@@ -191,7 +191,12 @@ export function downloadBank(force = false, onProgress?: (doneSubjects: number, 
       // A partial bank must never replace a good cached one or be
       // reported as a finished download.
       if (all.length < 5000) throw new Error("bank incomplete");
+      bankCache = all;
+      await idbSet(BANK_KEY, all);
+      await idbSet(BANK_AT_KEY, Date.now());
       // CQ bank too (all subjects), so CQ + model answers work offline.
+      // A user-pressed "Download everything" must NOT report success
+      // (or show the tick) when CQ failed — that was a false tick.
       try {
         const cqAll: unknown[] = [];
         for (const subject of SUBJECT_IDS) {
@@ -204,11 +209,12 @@ export function downloadBank(force = false, onProgress?: (doneSubjects: number, 
             if (r.questions.length === 0 || offset >= r.total) break;
           }
         }
-        if (cqAll.length > 1000) await idbSet("cq-bank", cqAll);
-      } catch { /* MCQ bank still cached; CQ retries next download */ }
-      bankCache = all;
-      await idbSet(BANK_KEY, all);
-      await idbSet(BANK_AT_KEY, Date.now());
+        if (cqAll.length <= 1000) throw new Error("cq incomplete");
+        await idbSet("cq-bank", cqAll);
+      } catch (e) {
+        if (force) throw e;
+        /* auto-cache: MCQ bank still cached; CQ retries next download */
+      }
       return bankCache;
     } catch {
       // Forced (user-pressed) download reports failure honestly instead
@@ -308,7 +314,28 @@ function rotatedLocal(
 
 export function localExam(bank: Question[], args: ExamArgs): Question[] {
   const subject = args.subject ?? "ict";
-  let rows = bank.filter((q) => (subject === "all" || args.scope === "daily" || q.subject === subject) && !q.defective && !q.doubtful);
+  const subjects = (args.subjects ?? []).filter((x) => x && x !== "all");
+  const multi = subjects.length > 1;
+  let rows = bank.filter((q) => (subject === "all" || args.scope === "daily" || multi || q.subject === subject) && !q.defective && !q.doubtful);
+  if (multi) rows = rows.filter((q) => subjects.includes(q.subject));
+  const pickEqualLocal = (poolRows: Question[], total: number,
+    order?: (pool: Question[]) => Question[]): Question[] => {
+    if (!multi) return order ? rotatedLocal(poolRows, total, order) : rotatedLocal(poolRows, total);
+    const base = Math.floor(total / subjects.length);
+    const picked: Question[] = [];
+    subjects.forEach((sub, i) => {
+      const quota = base + (i < total % subjects.length ? 1 : 0);
+      if (quota > 0) {
+        const mine = poolRows.filter((r) => r.subject === sub);
+        picked.push(...(order ? rotatedLocal(mine, quota, order) : rotatedLocal(mine, quota)));
+      }
+    });
+    if (picked.length < total) {
+      const used = new Set(picked.map((r) => r.id));
+      picked.push(...rotatedLocal(poolRows.filter((r) => !used.has(r.id)), total - picked.length));
+    }
+    return shuffle(picked).slice(0, total);
+  };
   if (args.paper) rows = rows.filter((r) => r.paper === args.paper);
   const count = args.count ?? 25;
   if (args.chapters && args.chapters.length > 0 && args.scope !== "set" && args.scope !== "chapters") {
@@ -331,7 +358,7 @@ export function localExam(bank: Question[], args: ExamArgs): Question[] {
   }
   if (args.scope === "important") {
     const groups = new Map<string, Question[]>();
-    for (const r of bank.filter((q) => q.subject === subject)) {
+    for (const r of bank.filter((q) => multi ? subjects.includes(q.subject) : q.subject === subject)) {
       const k = r.question.trim();
       if (!groups.has(k)) groups.set(k, []);
       (groups.get(k) as Question[]).push(r);
@@ -350,7 +377,22 @@ export function localExam(bank: Question[], args: ExamArgs): Question[] {
       return [{ rep, occ, sources, latest: Math.max(...grp.map((r) => r.year)) }];
     });
     items.sort((a, b) => b.occ - a.occ || b.latest - a.latest || a.rep.id - b.rep.id);
-    return items.slice(0, count).map((it) => ({ ...it.rep, occ: it.occ, sources: it.sources }));
+    const chosen = multi
+      ? (() => {
+          const base = Math.floor(count / subjects.length);
+          const out: typeof items = [];
+          subjects.forEach((sub, i) => {
+            const quota = base + (i < count % subjects.length ? 1 : 0);
+            out.push(...items.filter((it) => it.rep.subject === sub).slice(0, quota));
+          });
+          if (out.length < count) {
+            const used = new Set(out.map((it) => it.rep.id));
+            out.push(...items.filter((it) => !used.has(it.rep.id)).slice(0, count - out.length));
+          }
+          return shuffle(out).slice(0, count);
+        })()
+      : items.slice(0, count);
+    return chosen.map((it) => ({ ...it.rep, occ: it.occ, sources: it.sources }));
   }
   if (args.scope === "analysis") {
     const weightedOrder = (pool: Question[]): Question[] => {
@@ -372,7 +414,7 @@ export function localExam(bank: Question[], args: ExamArgs): Question[] {
       }
       return out;
     };
-    return rotatedLocal(rows, count, weightedOrder);
+    return pickEqualLocal(rows, count, weightedOrder);
   }
   if (args.scope === "daily") {
     // আজকের চ্যালেঞ্জ = সব বিষয় মিশিয়ে (৫ বিষয় × ২টি = ১০টি), তারিখভিত্তিক।
@@ -400,7 +442,7 @@ export function localExam(bank: Question[], args: ExamArgs): Question[] {
     }
     return picked.slice(0, count);
   }
-  return rotatedLocal(rows, count);
+  return pickEqualLocal(rows, count);
 }
 
 export function localBankIndex(bank: Question[], subject = "ict"): BankIndex {
@@ -462,4 +504,95 @@ export function localBankIndex(bank: Question[], subject = "ict"): BankIndex {
       .sort((a, b) => b.total - a.total),
     chapters: [...chapterMap.values()].sort((a, b) => a.paper - b.paper || a.chapter - b.chapter),
   };
+}
+
+
+/* ---------- Download everything pack: cache, resume, verify ----------
+   The tick is only honest if every file is really in Cache Storage
+   and both banks are really in IndexedDB. Fetching alone is not
+   proof: without a controlling service worker the response may
+   never be stored, and the browser may evict it later. So we put
+   files into the same named caches the SW reads, skip files that
+   are already cached (resume after an interrupted download is
+   fast), retry failures, request persistent storage, and verify
+   the whole pack before the UI shows the tick. */
+export async function requestPersistentStorage(): Promise<boolean> {
+  try {
+    if (navigator.storage?.persist) return await navigator.storage.persist();
+  } catch { /* best effort */ }
+  return false;
+}
+
+function cacheNameFor(url: string): string {
+  if (url.includes("/book/")) return "mcqix-book";
+  if (url.includes("/qimg/")) return "mcqix-qimg";
+  return "mcqix-assets";
+}
+
+export async function cachePackUrls(
+  urls: string[],
+  onProgress?: (done: number, total: number) => void,
+): Promise<{ done: number; failed: string[] }> {
+  const unique = [...new Set(urls)];
+  let done = 0;
+  const failed: string[] = [];
+  const queue = [...unique];
+  const worker = async () => {
+    for (;;) {
+      const url = queue.shift();
+      if (!url) return;
+      let ok = false;
+      try {
+        const cache = await caches.open(cacheNameFor(url));
+        if (await cache.match(url, { ignoreSearch: true })) {
+          ok = true; // already downloaded earlier — resume skips it
+        } else {
+          for (let attempt = 0; attempt < 3 && !ok; attempt++) {
+            try {
+              const res = await fetch(url, { cache: "reload" });
+              if (res.ok) { await cache.put(url, res.clone()); ok = true; }
+            } catch { /* retry */ }
+          }
+        }
+      } catch { /* counted as failed below */ }
+      if (!ok) failed.push(url);
+      done++;
+      onProgress?.(done, unique.length);
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, () => worker()));
+  return { done, failed };
+}
+
+export type PackStatus = { mcq: number; cq: number; files: number; missing: number; complete: boolean };
+
+export async function verifyOfflinePack(urls: string[]): Promise<PackStatus> {
+  const unique = [...new Set(urls)];
+  const [bank, cq] = await Promise.all([
+    idbGet<unknown[]>(BANK_KEY),
+    idbGet<unknown[]>("cq-bank"),
+  ]);
+  let missing = 0;
+  try {
+    for (let i = 0; i < unique.length; i += 64) {
+      const slice = unique.slice(i, i + 64);
+      const hits = await Promise.all(slice.map((u) => caches.match(u, { ignoreSearch: true })));
+      missing += hits.filter((h) => !h).length;
+    }
+  } catch { missing = unique.length; }
+  const mcq = bank?.length ?? 0;
+  const cqCount = cq?.length ?? 0;
+  return {
+    mcq, cq: cqCount, files: unique.length - missing, missing,
+    complete: mcq >= 5000 && cqCount > 1000 && missing === 0,
+  };
+}
+
+/** Clear a stale tick (cache evicted / pack from an older version). */
+export function clearOfflineFull(): OfflineReady {
+  const next = readOfflineReady();
+  next.fullAt = null;
+  next.packVersion = null;
+  try { localStorage.setItem(READY_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  return next;
 }

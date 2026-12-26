@@ -3,14 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#070a16" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#060a18" />
     <meta name="description" content="MCQix – HSC Prep App — Learn &amp; Practice. HSC প্রস্তুতি অ্যাপ: 5 বিষয়, 6,713টি MCQ ও 2,141টি CQ মডেল উত্তরসহ, Memorizing, Mock/Quick Test আর দাগানো বই। অফলাইনেও প্র্যাকটিস করা যায়।" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="MCQix" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://mcqix.pages.dev/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MCQix – HSC Prep App" />
@@ -56,18 +57,18 @@
       .ict-splash {
         position: fixed; inset: 0; display: flex; flex-direction: column;
         align-items: center; justify-content: center; gap: 14px;
-        background: radial-gradient(520px 360px at 15% -5%, rgba(124,92,255,.16), transparent 62%), radial-gradient(460px 320px at 95% 0%, rgba(56,189,248,.10), transparent 60%), #070a16; color: #f2f4ff; text-align: center; padding: 24px;
+        background: radial-gradient(520px 360px at 15% -5%, rgba(47,107,255,.18), transparent 62%), #060a18; color: #ffffff; text-align: center; padding: 24px;
         font-family: "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
       }
-      .ict-splash-mark { filter: drop-shadow(0 10px 26px rgba(124,92,255,.35)); }
+      .ict-splash-mark { border-radius: 22%; }
       .ict-splash-name { font-family: "Hind Siliguri", system-ui, sans-serif; font-size: 26px; font-weight: 600; margin: 0; }
-      .ict-splash-tagline { font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #a78bfa; margin: -6px 0 0; }
+      .ict-splash-tagline { font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #93c5fd; margin: -6px 0 0; }
       .ict-splash-spin {
         width: 34px; height: 34px; border-radius: 50%;
-        border: 3px solid #26305c; border-top-color: #7c5cff;
+        border: 3px solid #26335e; border-top-color: #2f6bff;
         animation: ict-splash-rotate 0.9s linear infinite;
       }
-      .ict-splash-note { font-size: 15px; color: #9aa6cf; margin: 0; max-width: 300px; line-height: 1.6; }
+      .ict-splash-note { font-size: 15px; color: #a8b3cf; margin: 0; max-width: 300px; line-height: 1.6; }
       @keyframes ict-splash-rotate { to { transform: rotate(360deg); } }
       @media (prefers-reduced-motion: reduce) { .ict-splash-spin { animation: none; } }
     </style>
@@ -78,7 +79,7 @@
   <body>
     <div id="root">
       <div class="ict-splash" role="status" aria-label="MCQix – HSC Prep App লোড হচ্ছে">
-        <img class="ict-splash-mark" src="/icons/icon-192.png" width="84" height="84" alt="" style="border-radius:22%" />
+        <img class="ict-splash-mark" src="/icons/icon-192.png" width="72" height="72" alt="" />
         <p class="ict-splash-name">MCQix – HSC Prep App</p>
         <p class="ict-splash-tagline">Learn &amp; Practice</p>
         <div class="ict-splash-spin" aria-hidden="true"></div>

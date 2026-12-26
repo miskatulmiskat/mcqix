@@ -15,7 +15,7 @@ export default defineConfig({
         // Cache generation bump (2026-12-20 perf/keyboard update):
         // new cacheId + skipWaiting/clientsClaim so installed users
         // pick up this build immediately instead of a stale shell.
-        cacheId: "mcqix-v220",
+        cacheId: "mcqix-v290",
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
@@ -31,7 +31,7 @@ export default defineConfig({
           "assets/questions-*.js"],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/book\//, /^\/qimg\//, /^\/icons\//, /^\/download(\/|$)/, /^\/privacy(\/|$)/, /^\/notifications\.json$/],
+        navigateFallbackDenylist: [/^\/book\//, /^\/qimg\//, /^\/icons\//, /^\/download(\/|$)/, /^\/privacy(\/|$)/, /^\/notifications\.json$/, /^\/version\.json$/],
         runtimeCaching: [
           {
             // Hashed build assets (incl. subject bank chunks).

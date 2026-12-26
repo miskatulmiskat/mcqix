@@ -1,6 +1,15 @@
 {
   "notifications": [
     {
+      "id": "update-v2-9-0-2026-12-26",
+      "title": "নতুন আপডেট এসেছে — MCQix v2.9.0, আপডেট করুন! 🎉",
+      "body": "আসসালামু আলাইকুম! MCQix v2.9.0 এসেছে — নিচের \"Update করুন\" বাটনে ট্যাপ করুন, এক ট্যাপেই অটো আপডেট হয়ে যাবে।\n\nকী নতুন:\n✅ নতুন Shikho + Utshaho theme — dark navy + royal blue, light mode-ও পরিষ্কার পড়া যাবে\n✅ নতুন MCQix logo\n✅ Exam upgrade — Mock/Quick সরাসরি, Speed/Fast/Board/Custom, একসাথে অনেক বিষয়\n✅ Settings থেকে Download everything — এক ক্লিকে সব অফলাইন (প্রায় 75 MB, একবারই)\n✅ Card ছোট, লেখা পরিষ্কার, overlap fix, smooth animation\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
+      "date": "2026-12-26",
+      "link": "https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X",
+      "linkText": "WhatsApp চ্যানেলে জয়েন করুন",
+      "action": "update"
+    },
+    {
       "id": "update-v2-2-0-2026-12-22",
       "title": "নতুন আপডেট এসেছে — MCQix v2.2.0, আপডেট করুন! 🎉",
       "body": "আসসালামু আলাইকুম! MCQix v2.2.0 এসেছে — নিচের \"Update করুন\" বাটনে ট্যাপ করুন, অটো আপডেট হয়ে যাবে।\n\nকী নতুন:\n✅ Scroll fix — এখন সব section smooth scroll হবে\n✅ Playground-এর সব tool-এ সুন্দর gradient card\n✅ Profile-এ সেভ করা প্রশ্ন ও ভুলের খাতা বড় gradient card\n✅ Home, Exam, Memorizing, Playground, Profile — সব section একই theme, কোনোটা বাদ নেই\n✅ Smooth, clean, Android app-এর মতো\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
@@ -87,5 +96,5 @@
       "date": "2026-12-20"
     }
   ],
-  "version": "2.2.0"
+  "version": "2.9.0"
 }
