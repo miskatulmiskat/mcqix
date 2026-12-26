@@ -16,32 +16,16 @@ export type AppNotification = {
 
 export const FALLBACK_NOTIFICATIONS: AppNotification[] = [
   {
-    id: "update-v2-9-0-2026-12-26",
-    title: "নতুন আপডেট এসেছে — MCQix v2.9.0, আপডেট করুন! 🎉",
-    body: "আসসালামু আলাইকুম! MCQix v2.9.0 এসেছে — নিচের \"Update করুন\" বাটনে ট্যাপ করুন, এক ট্যাপেই অটো আপডেট হয়ে যাবে।\n\nকী নতুন:\n✅ নতুন Shikho + Utshaho theme — dark navy + royal blue, light mode-ও পরিষ্কার পড়া যাবে\n✅ নতুন MCQix logo\n✅ Exam upgrade — Mock/Quick সরাসরি, Speed/Fast/Board/Custom, একসাথে অনেক বিষয়\n✅ Settings থেকে Download everything — এক ক্লিকে সব অফলাইন (প্রায় 75 MB, একবারই)\n✅ Card ছোট, লেখা পরিষ্কার, overlap fix, smooth animation\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
-    link: "https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X",
-    linkText: "WhatsApp চ্যানেলে জয়েন করুন",
+    id: "update-v2-9-1-2026-12-26",
+    title: "নতুন অ্যাপ আপডেট এসেছে, আপডেট করুন",
+    body: "নতুন অ্যাপ আপডেট এসেছে, আপডেট করুন।",
     action: "update",
     date: "2026-12-26",
-  },
-  {
-    id: "welcome-2026-12-20",
-    title: "স্বাগতম MCQix-এ!",
-    body: "MCQix – HSC Prep App-এ স্বাগতম। বোর্ড ও কলেজ প্রশ্ন, Mock/Quick Test, দাগানো বই আর Memorizing — সব এক অ্যাপে। গেস্ট মোডেই সব ফিচার চলবে, চাইলে Google দিয়ে লগইনও করতে পারো।",
-    date: "2026-12-20",
-  },
-  {
-    id: "whatsapp-channel-2026-12-22",
-    title: "WhatsApp চ্যানেলে জয়েন করো",
-    body: "সব আপডেট, নতুন ফিচার আর ডাউনলোড লিংক সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করো।",
-    link: "https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X",
-    linkText: "WhatsApp চ্যানেলে জয়েন করো",
-    date: "2026-12-22",
   },
 ];
 
 const READ_KEY = "ict-kaj-notifications-read";
-const CACHE_KEY = "ict-kaj-notifications-cache";
+const CACHE_KEY = "ict-kaj-notifications-cache-v291";
 
 function loadRead(): Set<string> {
   try {

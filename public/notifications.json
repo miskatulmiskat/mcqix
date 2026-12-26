@@ -1,100 +1,12 @@
 {
   "notifications": [
     {
-      "id": "update-v2-9-0-2026-12-26",
-      "title": "নতুন আপডেট এসেছে — MCQix v2.9.0, আপডেট করুন! 🎉",
-      "body": "আসসালামু আলাইকুম! MCQix v2.9.0 এসেছে — নিচের \"Update করুন\" বাটনে ট্যাপ করুন, এক ট্যাপেই অটো আপডেট হয়ে যাবে।\n\nকী নতুন:\n✅ নতুন Shikho + Utshaho theme — dark navy + royal blue, light mode-ও পরিষ্কার পড়া যাবে\n✅ নতুন MCQix logo\n✅ Exam upgrade — Mock/Quick সরাসরি, Speed/Fast/Board/Custom, একসাথে অনেক বিষয়\n✅ Settings থেকে Download everything — এক ক্লিকে সব অফলাইন (প্রায় 75 MB, একবারই)\n✅ Card ছোট, লেখা পরিষ্কার, overlap fix, smooth animation\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
+      "id": "update-v2-9-1-2026-12-26",
+      "title": "নতুন অ্যাপ আপডেট এসেছে, আপডেট করুন",
+      "body": "নতুন অ্যাপ আপডেট এসেছে, আপডেট করুন।",
       "date": "2026-12-26",
-      "link": "https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X",
-      "linkText": "WhatsApp চ্যানেলে জয়েন করুন",
       "action": "update"
-    },
-    {
-      "id": "update-v2-2-0-2026-12-22",
-      "title": "নতুন আপডেট এসেছে — MCQix v2.2.0, আপডেট করুন! 🎉",
-      "body": "আসসালামু আলাইকুম! MCQix v2.2.0 এসেছে — নিচের \"Update করুন\" বাটনে ট্যাপ করুন, অটো আপডেট হয়ে যাবে।\n\nকী নতুন:\n✅ Scroll fix — এখন সব section smooth scroll হবে\n✅ Playground-এর সব tool-এ সুন্দর gradient card\n✅ Profile-এ সেভ করা প্রশ্ন ও ভুলের খাতা বড় gradient card\n✅ Home, Exam, Memorizing, Playground, Profile — সব section একই theme, কোনোটা বাদ নেই\n✅ Smooth, clean, Android app-এর মতো\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
-      "date": "2026-12-22",
-      "link": "https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X",
-      "linkText": "WhatsApp চ্যানেলে জয়েন করুন",
-      "action": "update"
-    },
-    {
-      "id": "update-v2-1-0-2026-12-22",
-      "title": "নতুন আপডেট এসেছে — MCQix v2.1.0, আপডেট করুন! 🎉",
-      "body": "আসসালামু আলাইকুম! MCQix v2.1.0 এসেছে — নিচের \"Update করুন\" বাটনে ট্যাপ করুন, অটো আপডেট হয়ে যাবে।\n\nকী নতুন:\n✅ আগের সুন্দর বড় card theme, একটু compact\n✅ Streak-এ আগুন জ্বলার animation, countdown-এ date tile\n✅ Home সাজানো — Mock, Quick, বারবার আসা, দাগানো বই, তারপর বিষয়\n✅ Exam select আরো clear, Profile সাজানো\n✅ Welcome → Start now, sign in শুধু Settings-এ\n✅ পুরা app review — bug fix, smooth clean\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
-      "date": "2026-12-22",
-      "link": "https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X",
-      "linkText": "WhatsApp চ্যানেলে জয়েন করুন",
-      "action": "update"
-    },
-    {
-      "id": "update-v2-0-0-2026-12-22",
-      "title": "নতুন আপডেট এসেছে — MCQix v2.0.0, আপডেট করুন! 🎉",
-      "body": "আসসালামু আলাইকুম! MCQix v2.0.0 এসেছে — নিচের \"Update করুন\" বাটনে ট্যাপ করুন, অটো আপডেট হয়ে যাবে।\n\nকী নতুন:\n✅ নতুন deep-navy glass theme — purple/teal gradient\n✅ Card আরো ছোট, compact, medium size\n✅ সব feature আগের মতোই — 6,713 MCQ + 2,141 CQ, Memorizing, Google login\n✅ Smooth Android app-এর মতো, zoom/copy বন্ধ\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
-      "date": "2026-12-22",
-      "link": "https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X",
-      "linkText": "WhatsApp চ্যানেলে জয়েন করুন",
-      "action": "update"
-    },
-    {
-      "id": "update-v1-9-0-2026-12-22",
-      "title": "নতুন আপডেট এসেছে — MCQix v1.9.0, আপডেট করুন! 🎉",
-      "body": "আসসালামু আলাইকুম! MCQix v1.9.0 এসেছে — নিচের \"Update করুন\" বাটনে ট্যাপ করুন, অটো আপডেট হয়ে যাবে।\n\nকী নতুন:\n✅ পুরো app নতুন করে গোছানো, compact ছোট card\n✅ Bottom menu ঠিক, লেখা আর লাগবে না\n✅ Android app-এর মতো smooth, zoom/copy বন্ধ\n✅ Google login ঠিক\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
-      "date": "2026-12-22",
-      "link": "https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X",
-      "linkText": "WhatsApp চ্যানেলে জয়েন করুন",
-      "action": "update"
-    },
-    {
-      "id": "update-v1-8-5-2026-12-22",
-      "title": "নতুন আপডেট এসেছে — MCQix v1.8.5, আপডেট করুন! 🎉",
-      "body": "আসসালামু আলাইকুম! MCQix v1.8.5 এসেছে — নিচের \"Update করুন\" বাটনে ট্যাপ করুন, অটো আপডেট হয়ে যাবে।\n\nকী নতুন:\n✅ Home আরো compact, gap ঠিক\n✅ Exam ছোট, clean\n✅ Report card বাদ, bottom menu সরু সুন্দর\n✅ Google login ঠিক\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
-      "date": "2026-12-22",
-      "link": "https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X",
-      "linkText": "WhatsApp চ্যানেলে জয়েন করুন",
-      "action": "update"
-    },
-    {
-      "id": "update-v1-8-1-2026-12-22",
-      "title": "নতুন আপডেট এসেছে — MCQix v1.8.1, আপডেট করুন! 🎉",
-      "body": "আসসালামু আলাইকুম! MCQix v1.8.1 এসেছে — নিচের \"Update করুন\" বাটনে ট্যাপ করুন, অটো আপডেট হয়ে যাবে।\n\nকী নতুন:\n✅ পুরো app আরো ছোট, compact, clean\n✅ Header নতুন style — logo glow, line নেই\n✅ Playground simple, অধ্যায়ের নাম plain\n✅ Smooth animation, theme আগের deep navy-ই\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
-      "date": "2026-12-22",
-      "link": "https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X",
-      "linkText": "WhatsApp চ্যানেলে জয়েন করুন",
-      "action": "update"
-    },
-    {
-      "id": "update-v1-7-3-2026-12-22",
-      "title": "নতুন আপডেট এসেছে — MCQix v1.7.3, আপডেট করুন! 🎉",
-      "body": "আসসালামু আলাইকুম! MCQix v1.7.3 এসেছে — নিচের \"Update করুন\" বাটনে ট্যাপ করুন, অটো আপডেট হয়ে যাবে।\n\nকী ঠিক হলো:\n✅ Google login fix — login-এর পর আর guest mode দেখাবে না, নাম-ছবি Profile-এ থাকবে\n✅ Logo বড় ও উজ্জ্বল, theme-এর সাথে match\n✅ Home card আরো compact, simple clean\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
-      "date": "2026-12-22",
-      "link": "https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X",
-      "linkText": "WhatsApp চ্যানেলে জয়েন করুন",
-      "action": "update"
-    },
-    {
-      "id": "update-v1-7-2-2026-12-22",
-      "title": "নতুন আপডেট এসেছে — MCQix v1.7.2, আপডেট করুন! 🎉",
-      "body": "আসসালামু আলাইকুম! MCQix-এর নতুন ভার্সন v1.7.2 এসেছে — আপডেট করুন।\n\nকীভাবে আপডেট করবেন:\n• নিচের \"Update করুন\" বাটনে ট্যাপ করুন — অটো আপডেট হয়ে যাবে। অথবা অ্যাপটা বন্ধ করে আবার খুলুন।\n• APK দিয়ে ব্যবহার করলে শুধু অ্যাপটা আবার খুললেই হবে, নতুন APK লাগবে না।\n• APK ডাউনলোড করতে চাইলে: https://mcqix.pages.dev/download/\n\nনতুন কী কী এলো:\n✅ ৫ বিষয় — ICT, পৌরনীতি, ভূগোল, ইসলামের ইতিহাস ও কৃষি শিক্ষা\n✅ মোট 6,713টি MCQ + 2,141টি CQ (মডেল উত্তরসহ)\n✅ Memorizing — Flashcard, Quick Test, Matching, Spelling দিয়ে Vocabulary মুখস্থ\n✅ প্রতিটা অধ্যায়ের নিজের color, simple clean theme, ছোট icon\n✅ Smooth animation, Exam আর blank হবে না, zoom সমস্যা ঠিক\n✅ Google login ঠিক — নাম-ছবি Profile-এ অটো-সেট\n✅ Notification inbox — সব আপডেট এক জায়গায়, পরে আবার পড়া যাবে\n\nসব আপডেট সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করুন 👇",
-      "date": "2026-12-22",
-      "link": "https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X",
-      "linkText": "WhatsApp চ্যানেলে জয়েন করুন",
-      "action": "update"
-    },
-    {
-      "id": "whatsapp-channel-2026-12-22",
-      "title": "WhatsApp চ্যানেলে জয়েন করো",
-      "body": "সব আপডেট, নতুন ফিচার আর ডাউনলোড লিংক সবার আগে পেতে আমাদের WhatsApp চ্যানেলে জয়েন করো।",
-      "link": "https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X",
-      "linkText": "WhatsApp চ্যানেলে জয়েন করো",
-      "date": "2026-12-22"
-    },
-    {
-      "id": "welcome-2026-12-20",
-      "title": "স্বাগতম MCQix-এ!",
-      "body": "MCQix – HSC Prep App-এ স্বাগতম। বোর্ড ও কলেজ প্রশ্ন, Mock/Quick Test, দাগানো বই আর Memorizing — সব এক অ্যাপে। গেস্ট মোডেই সব ফিচার চলবে, চাইলে Google দিয়ে লগইনও করতে পারো।",
-      "date": "2026-12-20"
     }
   ],
-  "version": "2.9.0"
+  "version": "2.9.1"
 }
