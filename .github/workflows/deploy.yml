@@ -1,0 +1,66 @@
+name: Deploy MCQix
+
+on:
+  push:
+    branches: [deploy]
+    paths: [mcqix.zip]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-mcqix
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Extract mcqix.zip from deploy branch over main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin deploy
+          git show origin/deploy:mcqix.zip > /tmp/mcqix.zip
+          ls -lh /tmp/mcqix.zip
+          rm -rf /tmp/mcqix-extract
+          mkdir -p /tmp/mcqix-extract
+          unzip -q -o /tmp/mcqix.zip -d /tmp/mcqix-extract
+          SRC=/tmp/mcqix-extract
+          if [ ! -f "$SRC/public/notifications.json" ]; then
+            FOUND=$(find /tmp/mcqix-extract -maxdepth 3 -path '*/public/notifications.json' | head -n 1)
+            test -n "$FOUND"
+            SRC=$(dirname "$(dirname "$FOUND")")
+          fi
+          echo "Source root: $SRC"
+          ls -la "$SRC"
+          grep -q '"version": "2.9.0"' "$SRC/public/notifications.json"
+          grep -q 'update-v2-9-0-2026-12-26' "$SRC/public/notifications.json"
+          rm -rf "$SRC/.github" "$SRC/docs"
+          cp -a "$SRC"/. ./
+          rm -f mcqix.zip
+          test -f .github/workflows/build-apk.yml
+          test -f .github/workflows/build-apk-v173.yml
+          test -d docs
+          grep -q '"version": "2.9.0"' public/notifications.json
+          cat public/version.json
+      - name: Commit and push to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then
+            echo "No changes to deploy"
+            exit 0
+          fi
+          git commit -m "Deploy MCQix v2.9.0"
+          git push origin HEAD:main
