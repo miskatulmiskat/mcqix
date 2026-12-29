@@ -59,7 +59,7 @@ export default function SqlPlayground() {
  <button key={ex.name} type="button" aria-pressed={active === ex.name}
  onClick={() => { setSql(ex.sql); setActive(ex.name); }}
  className={`h-9 truncate rounded-xl px-0.5 text-[12px] font-bold ${active === ex.name
- ? "bg-[#FF831D] text-white"
+ ? "bg-[#F07D1A] text-white"
  : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
  {ex.name}
  </button>
@@ -70,12 +70,12 @@ export default function SqlPlayground() {
  <span className="sr-only">SQL কোয়েরি লেখো</span>
  <textarea value={sql} onChange={(e) => { setSql(e.target.value); setActive(""); }}
  aria-label="SQL কোয়েরি লেখো" rows={4} spellCheck={false}
- className="w-full resize-y rounded-2xl border border-[var(--card-border)] bg-[#0b0e1f] p-3.5 font-mono text-[14px] leading-relaxed text-[#a5f3fc] outline-none focus:border-[#f43f8e]" />
+ className="w-full resize-y rounded-2xl border border-[var(--card-border)] bg-[#0b0e1f] p-3.5 font-mono text-[14px] leading-relaxed text-[#a5f3fc] outline-none focus:border-[#D65A7A]" />
  </label>
 
  <div className="flex gap-2">
  <button type="button" onClick={() => void exec(sql, true)} disabled={busy}
- className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#FF831D] py-3 font-bold text-white disabled:opacity-50">
+ className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#F07D1A] py-3 font-bold text-white disabled:opacity-50">
  <Play size={17} aria-hidden /> Run
  </button>
  <button type="button" onClick={reset} disabled={busy}
@@ -86,8 +86,8 @@ export default function SqlPlayground() {
  </div>
 
  {!ready && <p className="text-center text-sm text-[var(--dim)]">SQLite লোড হচ্ছে…</p>}
- {error && <p role="alert" className="whitespace-pre-wrap rounded-2xl bg-[#f43f8e]/10 p-3.5 font-mono text-sm text-[#fb6fa5]">{error}</p>}
- {message && <p className="rounded-2xl bg-[#28C99A]/10 p-3.5 font-semibold text-[#28C99A]">{message}</p>}
+ {error && <p role="alert" className="whitespace-pre-wrap rounded-2xl bg-[#D65A7A]/10 p-3.5 font-mono text-sm text-[#D98AA0]">{error}</p>}
+ {message && <p className="rounded-2xl bg-[#2FA37C]/10 p-3.5 font-semibold text-[#2FA37C]">{message}</p>}
 
  {tables.map((t, ti) => (
  <div key={ti} className="overflow-x-auto rounded-2xl border border-[var(--card-border)]">

@@ -190,7 +190,7 @@ export default function TopologyPlayground() {
  <button key={t.id} type="button" aria-pressed={topo === t.id}
  onClick={() => { setTopo(t.id); reset(t.id, n); }}
  className={`h-9 truncate rounded-xl px-0.5 text-sm font-bold ${topo === t.id
- ? "bg-[#FF831D] text-white"
+ ? "bg-[#F07D1A] text-white"
  : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
  {t.name}
  </button>
@@ -202,16 +202,16 @@ export default function TopologyPlayground() {
  aria-label={`${topo} টপোলজি, ${bn(n)}টি নোড`}>
  {topo === "bus" && (
  <>
- <line x1={24} y1={CY} x2={W - 24} y2={CY} stroke="#FFA25E" strokeWidth={5} strokeLinecap="round" />
+ <line x1={24} y1={CY} x2={W - 24} y2={CY} stroke="#F09A4E" strokeWidth={5} strokeLinecap="round" />
  {pts.map((p, i) => (
  <line key={i} x1={p.x} y1={p.y} x2={p.x} y2={CY}
- stroke={dead.has(i) ? "#f43f8e" : "#3b4470"} strokeWidth={2} strokeDasharray={dead.has(i) ? "4 4" : undefined} />
+ stroke={dead.has(i) ? "#D65A7A" : "#3b4470"} strokeWidth={2} strokeDasharray={dead.has(i) ? "4 4" : undefined} />
  ))}
  </>
  )}
  {eds.map(([a, b], i) => (
  <line key={i} x1={pts[a]!.x} y1={pts[a]!.y} x2={pts[b]!.x} y2={pts[b]!.y}
- stroke={dead.has(a) || dead.has(b) ? "#f43f8e" : "#3b4470"}
+ stroke={dead.has(a) || dead.has(b) ? "#D65A7A" : "#3b4470"}
  strokeWidth={topo === "mesh" ? 1.2 : 2}
  strokeDasharray={dead.has(a) || dead.has(b) ? "4 4" : undefined} />
  ))}
@@ -223,17 +223,17 @@ export default function TopologyPlayground() {
  role="button" aria-label={`নোড ${i + 1}${topo === "star" && i === 0 ? " Switch" : ""}${isFrom ? " পাঠাবে" : isTo ? " পাবে" : ""}${isDead ? " বন্ধ" : ""}`}>
  <circle cx={p.x} cy={p.y} r={21} fill="transparent" />
  <circle cx={p.x} cy={p.y} r={16}
- fill={isDead ? "#3a1028" : isFrom ? "#28C99A" : isTo ? "#ffb020" : "#141d38"}
- stroke={isDead ? "#f43f8e" : isFrom ? "#28C99A" : isTo ? "#ffb020" : "#FFA25E"}
+ fill={isDead ? "#3a1028" : isFrom ? "#2FA37C" : isTo ? "#E8934A" : "#141d38"}
+ stroke={isDead ? "#D65A7A" : isFrom ? "#2FA37C" : isTo ? "#E8934A" : "#F09A4E"}
  strokeWidth={2.5} />
  <text x={p.x} y={p.y + 4.5} textAnchor="middle" fontSize={topo === "star" && i === 0 ? 9 : 12}
- fontWeight={700} fill={isDead ? "#fb6fa5" : isFrom || isTo ? "#17102E" : "#f8faff"}>
+ fontWeight={700} fill={isDead ? "#D98AA0" : isFrom || isTo ? "#17102E" : "#f8faff"}>
  {isDead ? "✗" : topo === "star" && i === 0 ? "SW" : i + 1}
  </text>
  {(isFrom || isTo) && (
  <>
  <rect x={p.x - (isFrom ? 19 : 15)} y={p.y + 19} width={isFrom ? 38 : 30} height={14} rx={7}
- fill={isFrom ? "#28C99A" : "#ffb020"} />
+ fill={isFrom ? "#2FA37C" : "#E8934A"} />
  <text x={p.x} y={p.y + 29.5} textAnchor="middle" fontSize={9} fontWeight={700} fill="#17102E">
  {isFrom ? "পাঠাবে" : "পাবে"}
  </text>
@@ -244,20 +244,20 @@ export default function TopologyPlayground() {
  })}
  {packet && (
  <g aria-hidden>
- <circle cx={packet.x} cy={packet.y} r={10} fill="#FFA25E" opacity={0.3} />
- <circle cx={packet.x} cy={packet.y} r={5.5} fill="#FFA25E" stroke="#fff" strokeWidth={1.5} />
+ <circle cx={packet.x} cy={packet.y} r={10} fill="#F09A4E" opacity={0.3} />
+ <circle cx={packet.x} cy={packet.y} r={5.5} fill="#F09A4E" stroke="#fff" strokeWidth={1.5} />
  </g>
  )}
  </svg>
  <p className="px-2 pb-1 text-center text-[13px] font-semibold text-[var(--dim)]">
- <span className="text-[#28C99A]">1 ক্লিক = পাঠাবে</span> ·{" "}
- <span className="text-[#ffb020]">ডাবল ক্লিক = পাবে</span>
+ <span className="text-[#2FA37C]">1 ক্লিক = পাঠাবে</span> ·{" "}
+ <span className="text-[#E8934A]">ডাবল ক্লিক = পাবে</span>
  </p>
  </div>
 
  <div className="flex items-center gap-2">
  <button type="button" onClick={send}
- className="flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-[#FF831D] py-3 font-bold text-white">
+ className="flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-[#F07D1A] py-3 font-bold text-white">
  <Play size={17} aria-hidden /> প্যাকেট পাঠাও
  </button>
  <div className="card flex shrink-0 items-center gap-1 rounded-2xl px-1.5 py-1.5" role="group" aria-label="নোড সংখ্যা">
@@ -276,7 +276,7 @@ export default function TopologyPlayground() {
  <button key={i} type="button" onClick={() => toggleDead(i)} aria-pressed={dead.has(i)}
  aria-label={`নোড ${i + 1} ${dead.has(i) ? "চালু করো" : "বন্ধ করো"}`}
  className={`flex h-9 items-center justify-center gap-1 truncate rounded-xl px-0.5 text-[13px] font-bold ${dead.has(i)
- ? "bg-[#f43f8e]/20 text-[#fb6fa5]" : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
+ ? "bg-[#D65A7A]/20 text-[#D98AA0]" : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
  <Power size={13} aria-hidden /> {topo === "star" && i === 0 ? "Switch" : i + 1}
  </button>
  ))}
@@ -284,11 +284,11 @@ export default function TopologyPlayground() {
 
  {status && (
  <div role="status" className={`flex items-center gap-3 rounded-2xl border px-3.5 py-3 ${
- status.kind === "ok" ? "border-[#28C99A]/40 bg-[#28C99A]/10"
- : status.kind === "fail" ? "border-[#f43f8e]/40 bg-[#f43f8e]/10"
- : "border-[#FFA25E]/40 bg-[#FFA25E]/10"}`}>
+ status.kind === "ok" ? "border-[#2FA37C]/40 bg-[#2FA37C]/10"
+ : status.kind === "fail" ? "border-[#D65A7A]/40 bg-[#D65A7A]/10"
+ : "border-[#F09A4E]/40 bg-[#F09A4E]/10"}`}>
  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#0b1020] ${
- status.kind === "ok" ? "bg-[#28C99A]" : status.kind === "fail" ? "bg-[#f43f8e]" : "bg-[#FFA25E]"}`}>
+ status.kind === "ok" ? "bg-[#2FA37C]" : status.kind === "fail" ? "bg-[#D65A7A]" : "bg-[#F09A4E]"}`}>
  {status.kind === "ok" ? <Check size={19} strokeWidth={3} />
  : status.kind === "fail" ? <X size={19} strokeWidth={3} />
  : <Send size={17} strokeWidth={2.6} />}
@@ -301,8 +301,8 @@ export default function TopologyPlayground() {
  <span key={i} className="flex items-center gap-1">
  {i > 0 && <ChevronRight size={14} className="text-[var(--dim)]" />}
  <span className={`rounded-full px-2 py-0.5 text-[13px] font-bold leading-5 ${
- i === 0 ? "bg-[#28C99A]/20 text-[#28C99A]"
- : i === status.path!.length - 1 ? "bg-[#ffb020]/20 text-[#ffb020]"
+ i === 0 ? "bg-[#2FA37C]/20 text-[#2FA37C]"
+ : i === status.path!.length - 1 ? "bg-[#E8934A]/20 text-[#E8934A]"
  : "bg-[var(--surface2)] text-[var(--text)]"}`}>{typeof c === "number" ? bn(c) : c}</span>
  </span>
  ))}
