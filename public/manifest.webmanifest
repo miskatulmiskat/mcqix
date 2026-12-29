@@ -1,15 +1,15 @@
 {
   "name": "MCQix – HSC Prep App",
   "short_name": "MCQix",
-  "description": "Learn & Practice — HSC প্রস্তুতি: 5 বিষয়, 6,713টি MCQ ও 2,141টি CQ, Memorizing, দাগানো বই।",
+  "description": "HSC প্রস্তুতি: 5 বিষয়, 6,728 MCQ ও 2,141 CQ, রিভিশন, দাগানো বই।",
   "lang": "bn",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#060a18",
-  "theme_color": "#060a18",
+  "background_color": "#0B0E17",
+  "theme_color": "#0B0E17",
   "icons": [
     {
       "src": "/icons/icon-192.png",

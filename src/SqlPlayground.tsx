@@ -59,7 +59,7 @@ export default function SqlPlayground() {
  <button key={ex.name} type="button" aria-pressed={active === ex.name}
  onClick={() => { setSql(ex.sql); setActive(ex.name); }}
  className={`h-9 truncate rounded-xl px-0.5 text-[12px] font-bold ${active === ex.name
- ? "bg-[#245beb] text-white"
+ ? "bg-[#FF831D] text-white"
  : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
  {ex.name}
  </button>
@@ -75,7 +75,7 @@ export default function SqlPlayground() {
 
  <div className="flex gap-2">
  <button type="button" onClick={() => void exec(sql, true)} disabled={busy}
- className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#245beb] py-3 font-bold text-white disabled:opacity-50">
+ className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#FF831D] py-3 font-bold text-white disabled:opacity-50">
  <Play size={17} aria-hidden /> Run
  </button>
  <button type="button" onClick={reset} disabled={busy}
@@ -87,7 +87,7 @@ export default function SqlPlayground() {
 
  {!ready && <p className="text-center text-sm text-[var(--dim)]">SQLite লোড হচ্ছে…</p>}
  {error && <p role="alert" className="whitespace-pre-wrap rounded-2xl bg-[#f43f8e]/10 p-3.5 font-mono text-sm text-[#fb6fa5]">{error}</p>}
- {message && <p className="rounded-2xl bg-[#0ea371]/10 p-3.5 font-semibold text-[#0ea371]">{message}</p>}
+ {message && <p className="rounded-2xl bg-[#28C99A]/10 p-3.5 font-semibold text-[#28C99A]">{message}</p>}
 
  {tables.map((t, ti) => (
  <div key={ti} className="overflow-x-auto rounded-2xl border border-[var(--card-border)]">
