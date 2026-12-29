@@ -850,7 +850,7 @@ function MemorizingHome({ progress, qb, back, open }: {
 
  {/* 4 universal modes — Flashcard/Quick Test BIG main cards,
  Matching/Spelling a little smaller below. */}
- <div className="space-y-2.5">
+ <div className="section-card space-y-2.5">
  <div className="grid grid-cols-2 gap-2.5">
  {modes.slice(0, 2).map(({ label, sub, Icon, tile, onClick }) => (
  <button key={label} type="button" onClick={onClick} aria-label={`${label} — ${sub}`}
@@ -894,7 +894,7 @@ function MemorizingHome({ progress, qb, back, open }: {
  <ChevronRight className="shrink-0" aria-hidden />
  </button>
 
- <div className="space-y-3">
+ <div className="section-card space-y-2.5">
  {decks.map(({ key, title, Icon, sub, stat, pct, onClick }) => (
  <button key={key} type="button" onClick={onClick} aria-label={`${title} — ${sub}`}
  style={{ "--tile": "#C97B3D" } as CSSProperties} className="tile-color wm-card card-press relative flex w-full items-center gap-3 overflow-hidden rounded-[18px] p-3.5 pb-6 text-left">

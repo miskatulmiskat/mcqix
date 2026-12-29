@@ -73,7 +73,7 @@ const paperLabel = (paper: number) => (paper === 1 ? "1ম পত্র" : paper
 // "ict-kaj-*" names so saved progress/settings survive the rename).
 const APP_NAME = "MCQix – HSC Prep App";
 const APP_TAGLINE = "Learn & Practice";
-const APP_VERSION = "v4.10.0";
+const APP_VERSION = "v4.11.0";
 
 /* Never a black blank screen: any view crash shows retry/home. */
 class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: string; onHome: () => void }, { failed: boolean }> {
@@ -270,7 +270,7 @@ function loadSettings(): Settings {
   const fallback: Settings = {
     name: "", reminderEnabled: true, reminderTime: "20:00", lastNotified: "", dismissedDate: "",
     examName: "HSC পরীক্ষা", examDate: "2027-06-06", batch: "2027", classLevel: "দ্বাদশ",
-    theme: "light", photo: "", welcomeSeen: false, email: "", bio: "", googleName: "", authChoice: "",
+    theme: "dark", photo: "", welcomeSeen: false, email: "", bio: "", googleName: "", authChoice: "",
   };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
@@ -278,11 +278,12 @@ function loadSettings(): Settings {
     if (merged.examName === "HSC ICT পরীক্ষা") merged.examName = "HSC পরীক্ষা";
     // v4.2.0: old wrong default exam date stored on phones -> correct HSC date.
     if (merged.examDate === "2027-01-05") merged.examDate = "2027-06-06";
-    // v4.10.0: final warm-paper theme becomes the app look once
-    // (boss approved the researched demo). Dark stays one tap away
-    // in Settings and is never forced again after this.
-    if (!localStorage.getItem("ict-kaj-theme-v4100")) {
-      merged.theme = "light";
+    // v4.11.0: dark black theme becomes the app look once (boss
+    // order). Light stays one tap away in Settings and is never
+    // forced again after this.
+    if (!localStorage.getItem("ict-kaj-theme-v4110")) {
+      merged.theme = "dark";
+      localStorage.setItem("ict-kaj-theme-v4110", "1");
       localStorage.setItem("ict-kaj-theme-v4100", "1");
       localStorage.setItem("ict-kaj-theme-v490", "1");
       localStorage.setItem("ict-kaj-theme-v460", "1");
@@ -644,7 +645,7 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
     document.querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", settings.theme === "light" ? "#FAF7F1" : "#171410");
+      ?.setAttribute("content", settings.theme === "light" ? "#F7F7F7" : "#050505");
     document.querySelector('meta[name="color-scheme"]')
       ?.setAttribute("content", settings.theme);
   }, [settings.theme]);
@@ -965,7 +966,7 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
       </button>
 
       {/* Mock / Quick / বারবার আসা / দাগানো বই — subject is picked inside */}
-      <section aria-label="পরীক্ষা">
+      <section aria-label="পরীক্ষা" className="section-card">
         <h2 className="section-head"><span className="section-head-icon exam-head-icon"><Timer size={17} aria-hidden /></span>পরীক্ষা<span className="section-head-line" aria-hidden /></h2>
         <div className="grid grid-cols-2 gap-3">
           {([
@@ -1472,7 +1473,7 @@ function SubjectCards({ open }: { open: (v: View) => void }) {
   const stats = useQuery({ queryKey: ["subject-stats"], queryFn: fetchSubjectStats });
   const byId = new Map((stats.data?.subjects ?? []).map((x) => [x.id, x]));
   return (
-    <section aria-label="বিষয়সমূহ">
+    <section aria-label="বিষয়সমূহ" className="section-card">
       <h2 className="section-head"><span className="section-head-icon subject-head-icon"><BookOpen size={17} aria-hidden /></span>বিষয়<span className="section-head-line" aria-hidden /></h2>
       <div className="grid grid-cols-2 gap-3">
         {SUBJECTS.map((sub, si) => {
@@ -2076,7 +2077,7 @@ function ExamView({ mode, setMode, open, solo = false, back }: {
         </div>
       ) : (<>
         <h1 className="section-head page-title"><span className="section-head-icon exam-head-icon"><Target size={17} aria-hidden /></span>Exam<span className="section-head-line" aria-hidden /></h1>
-        <div role="tablist" aria-label="পরীক্ষার ধরন" className="grid grid-cols-2 gap-2.5">
+        <div role="tablist" aria-label="পরীক্ষার ধরন" className="section-card grid grid-cols-2 gap-2.5">
           {cards.map((c) => {
             const active = mode === c.m;
             return (
@@ -3460,7 +3461,7 @@ function PlaygroundView({ open }: { open: (v: View) => void }) {
   return (
     <div className="stagger space-y-3">
       <h1 className="section-head page-title"><span className="section-head-icon play-head-icon"><FlaskConical size={17} aria-hidden /></span>Playground<span className="section-head-line" aria-hidden /></h1>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="section-card grid grid-cols-2 gap-3">
         {groups.flatMap((g) => g.tools.map((t) => ({ ...t, chapter: g.chapter }))).map((t, i, all) => (
           <button key={t.tool} type="button" onClick={() => open({ name: "tool", tool: t.tool })}
             aria-label={`${t.title} খোলো, অধ্যায় ${bn(t.chapter)}`}
@@ -5097,7 +5098,7 @@ function ProfileView({ open, settings, updateSettings }: {
 
       {home.isPending && <LoadingSkeleton />}
 
-      <section className="grid grid-cols-2 gap-2" aria-label="আমার সংগ্রহ">
+      <section className="section-card grid grid-cols-2 gap-2" aria-label="আমার সংগ্রহ">
         {[
           {
             label: "সেভ করা প্রশ্ন", sub: d ? `${bn(d.bookmarkCount)}টি` : "বুকমার্ক",
