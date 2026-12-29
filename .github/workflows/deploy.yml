@@ -38,7 +38,7 @@ jobs:
           done
           cat /tmp/mcqix.zip.part00 /tmp/mcqix.zip.part01 /tmp/mcqix.zip.part02 > /tmp/mcqix.zip
           ls -lh /tmp/mcqix.zip*
-          if ! echo "054fa751fdf57571bef3c9cb2b4bdadb914439f37046982ea0bdc621ec8c7a2b  /tmp/mcqix.zip" | sha256sum -c -; then
+          if ! echo "ade3530d3244e33ab4fff7a6d69c0fbb373243ebde3ac35d617ed9e735eba08a  /tmp/mcqix.zip" | sha256sum -c -; then
             echo "SHA mismatch - parts not all updated yet, not touching main"
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
