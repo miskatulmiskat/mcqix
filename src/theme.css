@@ -1233,3 +1233,89 @@ nav button svg{width:22px;height:22px}
 .nav-memo-btn{width:54px;height:54px}
 input,select,textarea{font-size:15px}
 button{line-height:1.35}
+
+/* ---------- v4.7.0 premium fix (boss, 2026-12-29) ----------
+   Header like the demo: logo only on the left, streak right,
+   small bell/settings, no heavy box, no byline. Icons: light
+   tinted box with a clear coloured glyph (deep solid orange
+   boxes gone). Light white premium, soft orange, dark mode the
+   same identity. Memorizing/countdown cards = every other card.
+   Profile name dark and readable. One measured size scale. */
+:root{--accent:#F07D1A;--accent2:#F09A4E}
+:root[data-theme="light"]{--bg:#F6F7FB;--surface:#FFFFFF;--surface2:#EFF1F7;
+  --text:#171A26;--dim:#646B7E;--border:#E7EAF2;--card-border:#E7EAF2;
+  --accent:#EE7B1E;--accent2:#D96A08;--card-shadow:0 8px 24px rgba(23,26,52,.07),0 1px 3px rgba(23,26,52,.05)}
+/* Header: simple, no box */
+.app-header{background:linear-gradient(180deg,var(--bg) 82%,transparent);padding:8px 14px 6px}
+.header-bar{min-height:48px;padding:2px;background:transparent;border:none;box-shadow:none;border-radius:0}
+.header-logo{display:none}
+.header-chip{background:rgba(240,125,26,.12);box-shadow:inset 0 0 0 1px rgba(240,125,26,.24);color:var(--accent2)}
+.header-btn{background:var(--surface);box-shadow:inset 0 0 0 1px var(--card-border);color:var(--text)}
+.header-bar .header-chip,.header-bar .header-btn{height:36px}
+.header-bar .header-btn{width:36px}
+/* Cards: one white/navy surface everywhere, incl. countdown + Memorizing */
+.card,.hero-card,.memo-hero,.profile-hero,.tile-color,.exam-tile,
+.subject-tile,.memo-tile,.play-tile,.profile-collection{
+  background:var(--surface);color:var(--text);
+  border:1px solid var(--card-border);border-radius:20px;box-shadow:var(--card-shadow)}
+.tile-color{background:linear-gradient(155deg,color-mix(in srgb,var(--tile,#F07D1A) 5%,var(--surface)),var(--surface) 64%);
+  border-color:color-mix(in srgb,var(--tile,#F07D1A) 16%,var(--card-border))}
+/* Icons: light tint box, clear glyph, no deep solid box, no glow */
+.tile-color .icon-tile,.exam-tile .icon-tile,.subject-tile .icon-tile,
+.memo-tile .icon-tile,.play-tile .icon-tile,.profile-collection .icon-tile,
+.memo-hero-icon,.icon-tile,.exam-mode-icon{
+  width:48px;height:48px;border-radius:15px;flex-shrink:0;border:none;
+  background:color-mix(in srgb,var(--tile,#F07D1A) 15%,var(--surface));
+  color:color-mix(in srgb,var(--tile,#F07D1A) 85%,#fff 15%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tile,#F07D1A) 24%,transparent)}
+:root[data-theme="light"] .tile-color .icon-tile,
+:root[data-theme="light"] .exam-tile .icon-tile,
+:root[data-theme="light"] .subject-tile .icon-tile,
+:root[data-theme="light"] .memo-tile .icon-tile,
+:root[data-theme="light"] .play-tile .icon-tile,
+:root[data-theme="light"] .profile-collection .icon-tile,
+:root[data-theme="light"] .memo-hero-icon,
+:root[data-theme="light"] .icon-tile,
+:root[data-theme="light"] .exam-mode-icon{
+  background:color-mix(in srgb,var(--tile,#F07D1A) 14%,#fff);
+  color:color-mix(in srgb,var(--tile,#F07D1A) 80%,#000 20%)}
+.icon-tile.h-11{width:44px;height:44px;border-radius:14px}
+.icon-tile.h-10{width:42px;height:42px;border-radius:13px}
+.icon-tile.h-9{width:38px;height:38px;border-radius:12px}
+.icon-tile.h-8{width:34px;height:34px;border-radius:11px}
+.tile-color .icon-tile.grid{width:52px;height:52px;border-radius:16px}
+.exam-mode-active{background:linear-gradient(140deg,#F58A35,#EE7B1E);color:#fff}
+.exam-mode-active .exam-mode-icon{background:rgba(255,255,255,.24);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+/* Soft orange buttons/nav, never deep yellow */
+.bg-\[\#F07D1A\]{background-color:#F2852E}
+.nav-memo-btn{background:linear-gradient(150deg,#F5A15C,#F2852E 58%,#EE7B1E);
+  box-shadow:0 7px 16px rgba(240,125,26,.28),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn-glow,.btn-glow-teal{box-shadow:0 5px 14px rgba(240,125,26,.20)}
+.date-tile{background:linear-gradient(150deg,#F5A15C,#F2852E);box-shadow:none}
+.space-watermark{opacity:.045}
+/* Light mode: white-on-white fixed everywhere (profile name incl.) */
+:root[data-theme="light"] .card.text-white,
+:root[data-theme="light"] .hero-card.text-white,
+:root[data-theme="light"] .profile-hero,
+:root[data-theme="light"] .memo-hero{color:var(--text)}
+:root[data-theme="light"] .hero-card .text-white,
+:root[data-theme="light"] .card .text-white{color:var(--text)}
+:root[data-theme="light"] .bg-\[\#F07D1A\] .text-white,
+:root[data-theme="light"] .bg-\[\#F07D1A\].text-white,
+:root[data-theme="light"] .exam-mode-active .text-white,
+:root[data-theme="light"] .exam-mode-active .text-white\/85,
+:root[data-theme="light"] .bg-\[\#D65A7A\].text-white,
+:root[data-theme="light"] .bg-\[\#2FA37C\].text-white,
+:root[data-theme="light"] .bg-\[\#059669\].text-white{color:#fff}
+:root[data-theme="light"] .hero-card .text-\[\#9BA2B5\],
+:root[data-theme="light"] .hero-card .text-\[\#dfe4ff\],
+:root[data-theme="light"] .card .text-\[\#9BA2B5\],
+:root[data-theme="light"] .card .text-\[\#dfe4ff\]{color:var(--dim)}
+/* Size alignment: one scale in every section */
+.space-grid-tile,.subject-tile-wide{min-height:118px;padding:15px;gap:12px}
+.play-tile{min-height:72px}
+.profile-collection{min-height:76px}
+.exam-mode-card{min-height:74px}
+main .grid{gap:.75rem}
+.section-head{margin:4px 2px 10px;min-height:32px}
+.bottom-nav-bar{min-height:64px}

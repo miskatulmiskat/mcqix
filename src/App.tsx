@@ -73,7 +73,7 @@ const paperLabel = (paper: number) => (paper === 1 ? "1ম পত্র" : paper
 // "ict-kaj-*" names so saved progress/settings survive the rename).
 const APP_NAME = "MCQix – HSC Prep App";
 const APP_TAGLINE = "Learn & Practice";
-const APP_VERSION = "v4.6.0";
+const APP_VERSION = "v4.7.0";
 
 /* Never a black blank screen: any view crash shows retry/home. */
 class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: string; onHome: () => void }, { failed: boolean }> {
@@ -703,13 +703,9 @@ export function App() {
       )}
             {(view.name === "tab" || view.name === "exam-setup" || view.name === "vocab") && (
       <header className="app-header sticky top-0 z-20 pt-safe">
-        <div className="header-bar mx-auto flex max-w-3xl items-center gap-2.5">
-          <span className="header-logo grid shrink-0 place-items-center"><LogoMark size={34} /></span>
-          <span className="min-w-0 leading-none">
-            <span className="font-display block truncate text-[21px] font-extrabold leading-none tracking-tight text-[var(--text)]">MCQ<span className="text-[#F07D1A]">ix</span></span>
-            <span className="header-byline mt-1 block truncate text-[10px] font-bold uppercase tracking-[0.14em]">HSC Prep · Miskatul Miskat</span>
-          </span>
-          <div className="ml-auto flex items-center gap-2">
+        <div className="header-bar mx-auto flex max-w-3xl items-center gap-2">
+          <LogoMark size={40} />
+          <div className="ml-auto flex items-center gap-1.5">
             {!online && (
               <span className="flex items-center gap-1 rounded-full bg-[#E8934A]/15 px-2.5 py-1.5 text-xs font-bold text-[#E8934A]">
                 <WifiOff size={13} aria-hidden /> <span className="hidden min-[430px]:inline">অফলাইন</span>
@@ -717,21 +713,21 @@ export function App() {
             )}
             <button type="button" onClick={() => open({ name: "streak" })}
               aria-label={`স্ট্রিক ${bn(home.data?.streak ?? 0)} দিন, ক্যালেন্ডার দেখো`}
-              className="header-chip flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-extrabold text-[#F09A4E]">
+              className="header-chip flex h-9 items-center gap-1.5 rounded-full px-3 text-[15px] font-extrabold text-[#F09A4E]">
               <BurningFlame size={18} /> {toBn(home.data?.streak ?? 0)}
             </button>
             <button type="button"
               onClick={() => open({ name: "notifications" })}
               aria-label={notif.unread > 0 ? `নোটিফিকেশন, ${bn(notif.unread)}টি নতুন` : "নোটিফিকেশন"}
-              className="header-btn relative grid h-10 w-10 place-items-center rounded-full">
-              <Bell size={20} aria-hidden />
+              className="header-btn relative grid h-9 w-9 place-items-center rounded-full">
+              <Bell size={19} aria-hidden />
               {notif.unread > 0 && (
                 <span aria-hidden className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#D65A7A] px-1 text-[11px] font-extrabold text-white">{bn(notif.unread)}</span>
               )}
             </button>
             <button type="button" onClick={() => open({ name: "settings" })} aria-label="সেটিংস"
-              className="header-btn grid h-10 w-10 place-items-center rounded-full">
-              <SettingsIcon size={20} aria-hidden />
+              className="header-btn grid h-9 w-9 place-items-center rounded-full">
+              <SettingsIcon size={19} aria-hidden />
             </button>
           </div>
         </div>
@@ -3410,18 +3406,6 @@ function LogicGate() {
 
 /* ---------------- Playground ---------------- */
 function PlaygroundView({ open }: { open: (v: View) => void }) {
-  const home = useHome();
-  const d = home.data;
-  const quick = [
-    { label: "সেভ করা প্রশ্ন", sub: d ? `${bn(d.bookmarkCount)}টি বুকমার্ক` : "বুকমার্ক করা প্রশ্ন", icon: Bookmark, color: "#F07D1A",
-      act: () => open({ name: "set", title: "সেভ করা প্রশ্ন", kind: "bookmarks" }) },
-    { label: "ভুলের খাতা", sub: d ? `${bn(d.allWrongCount ?? d.wrongCount)}টি ভুল` : "ভুল প্রশ্ন আবার দেখো", icon: RotateCcw, color: "#C46A7A",
-      act: () => open({ name: "set", title: "ভুলের খাতা", kind: "wrong" }) },
-    { label: "বারবার আসা প্রশ্ন", sub: "গুরুত্বপূর্ণ প্রশ্ন", icon: Repeat2, color: "#8B7BB8",
-      act: () => open({ name: "pick", action: "important" }) },
-    { label: "দাগানো বই", sub: "বই পড়ে শেখো", icon: BookOpen, color: "#2FA37C",
-      act: () => open({ name: "book" }) },
-  ] as const;
   const groups: { chapter: number; tools: { tool: Tool; title: string; icon: typeof Code2; color: string; bg: string }[] }[] = [
     {
       chapter: 2,
@@ -3462,22 +3446,6 @@ function PlaygroundView({ open }: { open: (v: View) => void }) {
   return (
     <div className="stagger space-y-3">
       <h1 className="section-head"><span className="section-head-icon play-head-icon"><FlaskConical size={17} aria-hidden /></span>Playground<span className="section-head-line" aria-hidden /></h1>
-      <section aria-label="দ্রুত অ্যাক্সেস">
-        <div className="grid grid-cols-2 gap-2.5">
-          {quick.map((q) => (
-            <button key={q.label} type="button" onClick={q.act} aria-label={q.label}
-              style={{ "--tile": q.color } as CSSProperties}
-              className="tile-color play-quick card-press relative flex min-h-[92px] flex-col items-start justify-between gap-2.5 p-3.5 text-left">
-              <q.icon aria-hidden className="space-watermark" size={72} strokeWidth={1.4} />
-              <span className="icon-tile shrink-0"><q.icon size={23} aria-hidden /></span>
-              <span className="relative z-[1] min-w-0">
-                <span className="block text-[15px] font-extrabold leading-snug">{q.label}</span>
-                <span className="mt-0.5 block text-[12px] font-semibold text-[var(--dim)]">{q.sub}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
       <h2 className="section-head"><span className="section-head-icon play-head-icon"><Code2 size={17} aria-hidden /></span>ICT হাতে-কলমে<span className="section-head-line" aria-hidden /></h2>
       {groups.map((g) => {
         const ch = CHAPTERS[g.chapter - 1];
@@ -4981,7 +4949,7 @@ function ProfileView({ open, settings, updateSettings }: {
       {/* Section 1 — the user's own account, history and collections */}
       <section aria-label="আমার অ্যাকাউন্ট" className="space-y-3">
       <ProfileSectionHeading>আমার অ্যাকাউন্ট</ProfileSectionHeading>
-      <section className="hero-card profile-hero relative rounded-[22px] p-4 text-white">
+      <section className="hero-card profile-hero relative rounded-[22px] p-4">
         <div className="flex flex-col items-center text-center">
           {/* Display only — photo/name change lives inside Edit */}
           <span className="dev-border shrink-0 rounded-full p-[2.5px] shadow-[0_10px_28px_rgba(240,125,26,0.18)]">
@@ -5006,12 +4974,12 @@ function ProfileView({ open, settings, updateSettings }: {
               )}
             </h2>
             <p className="mt-1.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1 text-[13px] font-semibold text-[#9BA2B5] ring-1 ring-white/10">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface2)] px-3 py-1 text-[13px] font-semibold text-[var(--dim)] ring-1 ring-[var(--border)]">
                 HSC {bn(settings.batch)} ব্যাচ · {settings.classLevel} শ্রেণি
               </span>
             </p>
             {settings.bio ? (
-              <p className="mt-2 text-[15px] leading-snug text-[#dfe4ff]">{settings.bio}</p>
+              <p className="mt-2 text-[15px] leading-snug text-[var(--dim)]">{settings.bio}</p>
             ) : !editing ? (
               <button type="button" onClick={startEdit} className="mt-1.5 text-sm font-semibold text-[#F09A4E]">
                 + ছোট্ট বায়ো যোগ করো
@@ -5021,7 +4989,7 @@ function ProfileView({ open, settings, updateSettings }: {
           {!editing && (
             <button type="button" onClick={startEdit}
               aria-label="প্রোফাইল এডিট করো"
-              className="absolute right-4 top-3.5 z-10 flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-2 text-sm font-bold text-white ring-1 ring-white/15">
+              className="absolute right-4 top-3.5 z-10 flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface2)] px-3.5 py-2 text-sm font-bold text-[var(--text)] ring-1 ring-[var(--border)]">
               <Pencil size={14} aria-hidden /> এডিট
             </button>
           )}
@@ -5035,19 +5003,19 @@ function ProfileView({ open, settings, updateSettings }: {
             <span className="display-num flex items-center justify-center gap-1 text-[16px] font-extrabold text-[#E8934A]">
               <BurningFlame size={18} />{bn(d?.streak ?? 0)}
             </span>
-            <span className="block text-[12px] text-[#9BA2B5]">দিনের স্ট্রিক</span>
+            <span className="block text-[12px] text-[var(--dim)]">দিনের স্ট্রিক</span>
           </button>
           <div className="profile-stat rounded-2xl px-1 py-2.5">
             <span className="display-num flex items-center justify-center gap-1 text-[16px] font-extrabold text-[#2FA37C]">
               <Target size={17} aria-hidden />{acc === null ? "—" : `${bn(acc)}%`}
             </span>
-            <span className="block text-[12px] text-[#9BA2B5]">সঠিক হার</span>
+            <span className="block text-[12px] text-[var(--dim)]">সঠিক হার</span>
           </div>
           <div className="profile-stat rounded-2xl px-1 py-2.5">
             <span className="display-num flex items-center justify-center gap-1 text-[16px] font-extrabold text-[#F09A4E]">
               <BookOpen size={17} aria-hidden />{bn(allPracticed)}
             </span>
-            <span className="block text-[12px] text-[#9BA2B5]">মোট প্র্যাকটিস</span>
+            <span className="block text-[12px] text-[var(--dim)]">মোট প্র্যাকটিস</span>
           </div>
         </div>
 
@@ -5055,16 +5023,16 @@ function ProfileView({ open, settings, updateSettings }: {
           <p role="alert" className="mt-3 rounded-2xl bg-[#D65A7A]/15 px-3.5 py-2.5 text-sm font-semibold text-[#ffb3c1]">{photoError}</p>
         )}
         {editing && (
-          <div className="pop-in mt-4 rounded-3xl bg-white/[0.05] p-3.5 ring-1 ring-white/10">
+          <div className="pop-in mt-4 rounded-3xl bg-[var(--surface2)] p-3.5 ring-1 ring-[var(--border)]">
             <div className="flex items-center gap-3">
               <button type="button" onClick={() => fileRef.current?.click()}
                 aria-label="প্রোফাইলের ছবি বদলাও"
-                className="flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 text-sm font-bold ring-1 ring-white/15">
+                className="flex items-center gap-2 rounded-full bg-[var(--surface)] px-3.5 py-2 text-sm font-bold ring-1 ring-[var(--border)]">
                 <Camera size={15} aria-hidden /> ছবি বদলাও
               </button>
               {settings.photo && (
                 <button type="button" onClick={() => updateSettings({ photo: "" })}
-                  className="text-sm font-semibold text-[#9BA2B5] underline">
+                  className="text-sm font-semibold text-[var(--dim)] underline">
                   ছবি সরাও
                 </button>
               )}
@@ -5074,17 +5042,17 @@ function ProfileView({ open, settings, updateSettings }: {
               <span className="mb-1 block text-sm font-bold">নাম</span>
               <input value={nameDraft} onChange={(e) => setNameDraft(e.target.value)}
                 placeholder="তোমার নাম লেখো" aria-label="তোমার নাম" maxLength={60}
-                className="w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-2.5 text-white outline-none focus:border-[#F09A4E]" />
+                className="w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-[var(--text)] outline-none focus:border-[#F09A4E]" />
             </label>
 
             <label className="mt-3 block">
               <span className="mb-1 flex items-baseline justify-between text-sm font-bold">
                 বায়ো
-                <span className="text-xs font-semibold text-[#9BA2B5]">{bn(bioDraft.length)}/{bn(120)}</span>
+                <span className="text-xs font-semibold text-[var(--dim)]">{bn(bioDraft.length)}/{bn(120)}</span>
               </span>
               <textarea value={bioDraft} onChange={(e) => setBioDraft(e.target.value.slice(0, 120))}
                 placeholder="নিজের সম্পর্কে এক লাইনে লেখো…" aria-label="বায়ো" rows={2} maxLength={120}
-                className="w-full resize-none rounded-2xl border border-white/15 bg-white/5 px-4 py-2.5 text-white outline-none focus:border-[#F09A4E]" />
+                className="w-full resize-none rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-[var(--text)] outline-none focus:border-[#F09A4E]" />
             </label>
 
             <div className="mt-3 grid grid-cols-2 gap-2">
@@ -5092,7 +5060,7 @@ function ProfileView({ open, settings, updateSettings }: {
                 <span className="mb-1 block text-sm font-bold">শ্রেণি</span>
                 <select value={classDraft} aria-label="শ্রেণি বাছো"
                   onChange={(e) => setClassDraft(e.target.value)}
-                  className="w-full rounded-2xl border border-white/15 bg-[var(--surface2)] px-3.5 py-2.5 font-semibold text-white outline-none">
+                  className="w-full rounded-2xl border border-white/15 bg-[var(--surface)] px-3.5 py-2.5 font-semibold text-[var(--text)] outline-none">
                   <option value="একাদশ">একাদশ শ্রেণি</option>
                   <option value="দ্বাদশ">দ্বাদশ শ্রেণি</option>
                 </select>
@@ -5101,7 +5069,7 @@ function ProfileView({ open, settings, updateSettings }: {
                 <span className="mb-1 block text-sm font-bold">HSC ব্যাচ</span>
                 <select value={batchDraft} aria-label="HSC ব্যাচ বাছো"
                   onChange={(e) => setBatchDraft(e.target.value)}
-                  className="w-full rounded-2xl border border-white/15 bg-[var(--surface2)] px-3.5 py-2.5 font-semibold text-white outline-none">
+                  className="w-full rounded-2xl border border-white/15 bg-[var(--surface)] px-3.5 py-2.5 font-semibold text-[var(--text)] outline-none">
                   {["2026", "2027", "2028", "2029"].map((y) => (
                     <option key={y} value={y}>HSC {bn(y)}</option>
                   ))}
@@ -5115,7 +5083,7 @@ function ProfileView({ open, settings, updateSettings }: {
                 সেভ করো
               </button>
               <button type="button" onClick={() => setEditing(false)}
-                className="rounded-2xl bg-white/10 px-5 py-3 font-bold ring-1 ring-white/15">
+                className="rounded-2xl bg-[var(--surface)] px-5 py-3 font-bold ring-1 ring-[var(--border)]">
                 বাতিল
               </button>
             </div>
