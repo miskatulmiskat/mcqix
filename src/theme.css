@@ -2155,3 +2155,103 @@ nav button{color:var(--dim);font-weight:700}
 .profile-compact .rounded-full.bg-\[var\(--surface2\)\]{font-size:12px;padding:3px 9px}
 .profile-collection .text-\[15px\]{font-size:14px;white-space:nowrap}
 .exam-mode-card .text-white\/85,.exam-mode-card .text-sm{white-space:nowrap;font-size:13.5px}
+
+/* ---------- v4.13.0 (boss, 2026-12-29) ----------
+   No big card inside card: section name + small cards directly.
+   Blue much less: near-black neutral canvas, orange accent only.
+   Text stays big/clear; header layout untouched; watermark on. */
+:root{
+  --bg:#0B0B0D; --surface:#17171B; --surface2:#202027;
+  --text:#FFFFFF; --dim:#C9C9D1; --border:#34343E;
+  --accent:#FF8A2B; --accent2:#FFB067; --amber:#FFB020;
+  --mint:#3ED6A4; --coral:#FF8A75;
+  --card-border:#34343E;
+  --card-shadow:0 8px 22px rgba(0,0,0,.50);
+  --glass-bg:#111114;
+  --ambient:none;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F4F3F0; --surface:#FFFFFF; --surface2:#ECEAE6;
+  --text:#171512; --dim:#4A463F; --border:#D8D4CC;
+  --accent:#E8640C; --accent2:#C65308; --amber:#B45309;
+  --card-border:#D8D4CC;
+  --card-shadow:0 6px 18px rgba(23,21,18,.08),0 1px 3px rgba(23,21,18,.05);
+  --glass-bg:#FFFFFF;
+  color-scheme:light;
+}
+body{background:var(--bg);color:var(--text)}
+.card,.hero-card,.memo-hero,.profile-hero,.tile-color,.exam-tile,
+.subject-tile,.memo-tile,.play-tile,.profile-collection,.field{
+  background:var(--surface);color:var(--text);
+  border:1.5px solid var(--card-border);border-radius:18px;
+  box-shadow:var(--card-shadow);
+}
+.tile-color{background:linear-gradient(155deg,color-mix(in srgb,var(--tile,#EA6A12) 7%,var(--surface)),var(--surface) 64%)}
+.icon-tile,.memo-hero-icon,.profile-collection .icon-tile{--tile:#EA6A12}
+.space-watermark{color:var(--tile,#EA6A12);opacity:.10}
+.hero-card::after{display:none}
+/* Section = name + small cards, NO wrapping big card */
+.section-card{background:transparent!important;border:none!important;
+  box-shadow:none!important;padding:0!important;border-radius:0}
+.section-card .section-head{margin:4px 2px 8px}
+.section-card .tile-color,.section-card .card{
+  background:var(--surface);border-color:var(--card-border)}
+.section-card .tile-color{background:linear-gradient(155deg,color-mix(in srgb,var(--tile,#EA6A12) 7%,var(--surface)),var(--surface) 64%)}
+:root[data-theme="light"] .section-card{background:transparent!important}
+:root[data-theme="light"] .section-card .tile-color,
+:root[data-theme="light"] .section-card .card{background:var(--surface);border-color:var(--card-border)}
+/* Countdown: neutral black, ১৫৯ full */
+.countdown-card{background:linear-gradient(140deg,#1D1D22,#111114 64%)!important;
+  border:1.5px solid #34343E}
+/* Settings tidy, nothing clipped */
+.settings-view .card{border-radius:16px}
+.settings-view .truncate{white-space:normal;overflow:visible;text-overflow:clip}
+.settings-view select,.settings-view input{color:var(--text)}
+/* Profile tidy, settings icon in the corner */
+.profile-settings-btn{display:grid;place-items:center;width:40px;height:40px;flex-shrink:0;
+  border-radius:999px;background:var(--surface);color:var(--text);
+  border:1.5px solid var(--card-border);box-shadow:var(--card-shadow)}
+.profile-view .truncate{white-space:normal;overflow:visible;text-overflow:clip}
+.profile-compact .profile-name{color:var(--text)}
+/* Tool tabs + level tasks */
+.tool-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;
+  background:var(--surface);border:1.5px solid var(--card-border);border-radius:16px}
+.tool-tab{border-radius:12px;padding:9px;font-size:15px;font-weight:850;color:var(--dim)}
+.tool-tab-active{background:linear-gradient(140deg,#F58A3C,#EA6A12);color:#fff}
+.level-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 13px}
+.level-badge{display:grid;place-items:center;width:38px;height:38px;flex-shrink:0;border-radius:999px;
+  background:var(--surface2);border:1.5px solid var(--card-border);
+  font-size:15px;font-weight:900;color:var(--dim)}
+.level-badge-done{background:rgba(62,214,164,.16);color:var(--mint);border-color:rgba(62,214,164,.5)}
+.level-stars{display:flex;gap:2px;flex-shrink:0}
+.level-star-on{color:#FFB020}
+.level-star-off{color:var(--dim);opacity:.45}
+.task-panel{background:var(--surface);border:1.5px solid var(--card-border);
+  border-radius:18px;padding:14px;box-shadow:var(--card-shadow)}
+.level-answer{width:100%;resize:vertical;border-radius:14px;padding:12px 13px;
+  background:#0E0E11;border:1.5px solid var(--card-border);color:#fff;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;line-height:1.6;outline:none}
+.level-answer:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,138,43,.22)}
+.level-answer::placeholder{color:#8E8E99}
+:root[data-theme="light"] .level-answer{background:#17171B;color:#fff}
+.level-key{border-radius:10px;padding:7px 11px;font-size:13.5px;font-weight:800;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  background:var(--surface2);border:1.5px solid var(--card-border);color:var(--text)}
+.task-chip{background:var(--surface);border-color:var(--card-border)}
+/* Flashcard: dark premium face in both themes, always readable —
+   flip, জানি/জানি না, Syn/Ant, Forms, board tag, example,
+   pronunciation, save, Shuffle all stay as before. */
+.flip-face{background:linear-gradient(155deg,#1D1D22,#111114 64%)!important;
+  color:#fff!important;border:1.5px solid #34343E;border-radius:24px;
+  box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.flip-face .text-white{color:#fff!important}
+:root[data-theme="light"] .flip-face .text-white{color:#fff!important}
+.flip-face .bg-white\/10{background:rgba(255,255,255,.12)}
+.flip-face .bg-white\/\[0\.06\]{background:rgba(255,255,255,.08)}
+/* Flashcard flip repair: hero-card position:relative was overriding
+   .flip-face absolute, stacking front/back in flow and breaking the
+   flip. Faces must overlay inside a fixed-height scene. */
+.flip-scene{height:min(52dvh,460px);min-height:340px}
+.flip-inner{height:100%;min-height:0}
+.flip-face{position:absolute!important;inset:0;overflow-y:auto}

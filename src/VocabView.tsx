@@ -1392,12 +1392,14 @@ function FlashScreen({ title, cards, kind, progress, update, recordCard, logSess
  <div className={`flip-face hero-card flex flex-col items-center justify-center rounded-[28px] p-6 text-center text-white ${flipped ? "pointer-events-none" : ""}`}>
  <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-[#C9CEDE]">{cur.pos || (cur.qb ? ASKED_LABEL[cur.qb.asked] : "")}</span>
  <span className="mt-3 max-w-full break-words text-4xl font-extrabold leading-tight">{cur.word}</span>
+ <span className="mt-4"><SpeakerBtn word={cur.word} hidden={flipped} /></span>
  {cur.records.length > 0 && (
  <span className="absolute right-4 top-4"><BoardShortcut records={cur.records} /></span>
  )}
  </div>
  {/* back: meaning, synonym, antonym, example sentence */}
- <div className={`flip-face flip-back hero-card flex flex-col justify-center overflow-y-auto rounded-[28px] p-6 text-white ${flipped ? "" : "pointer-events-none"}`}>
+ <div className={`flip-face flip-back hero-card flex flex-col overflow-y-auto rounded-[28px] p-6 text-white ${flipped ? "" : "pointer-events-none"}`}>
+ <div className="my-auto w-full">
  <div className="flex items-start justify-between gap-3">
  <div className="min-w-0">
  <p className="break-words text-2xl font-extrabold leading-tight">{cur.word}</p>
@@ -1452,6 +1454,7 @@ function FlashScreen({ title, cards, kind, progress, update, recordCard, logSess
  “{cur.example}”
  </p>
  )}
+ </div>
  </div>
  </div>
  </div>

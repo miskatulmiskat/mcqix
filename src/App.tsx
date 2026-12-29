@@ -73,7 +73,7 @@ const paperLabel = (paper: number) => (paper === 1 ? "1ম পত্র" : paper
 // "ict-kaj-*" names so saved progress/settings survive the rename).
 const APP_NAME = "MCQix – HSC Prep App";
 const APP_TAGLINE = "Learn & Practice";
-const APP_VERSION = "v4.12.0";
+const APP_VERSION = "v4.13.0";
 
 /* Never a black blank screen: any view crash shows retry/home. */
 class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: string; onHome: () => void }, { failed: boolean }> {
@@ -278,11 +278,12 @@ function loadSettings(): Settings {
     if (merged.examName === "HSC ICT পরীক্ষা") merged.examName = "HSC পরীক্ষা";
     // v4.2.0: old wrong default exam date stored on phones -> correct HSC date.
     if (merged.examDate === "2027-01-05") merged.examDate = "2027-06-06";
-    // v4.12.0: readable dark theme becomes the app look once (boss
-    // order). Light stays one tap away in Settings and is never
-    // forced again after this.
-    if (!localStorage.getItem("ict-kaj-theme-v4120")) {
+    // v4.13.0: near-black, low-blue theme becomes the app look once
+    // (boss order). Light stays one tap away in Settings and is
+    // never forced again after this.
+    if (!localStorage.getItem("ict-kaj-theme-v4130")) {
       merged.theme = "dark";
+      localStorage.setItem("ict-kaj-theme-v4130", "1");
       localStorage.setItem("ict-kaj-theme-v4120", "1");
       localStorage.setItem("ict-kaj-theme-v4110", "1");
       localStorage.setItem("ict-kaj-theme-v4100", "1");
@@ -3421,149 +3422,243 @@ function LogicGate() {
 
 
 /* ---------------- Playground ---------------- */
-/* Playground tasks (boss, 2026-12-29): small task options; tap one,
-   solve the problem, correct shows at once. 3 hints step by step —
-   the last hint gives the full answer away. Solved tasks stay
-   ticked on-device. */
-interface PlayTask {
-  id: string; chapter: number; title: string; problem: string;
-  options: string[]; answer: number; hints: [string, string, string];
+/* Level tasks inside every tool (boss, 2026-12-29): no MCQ options —
+   the learner writes the syntax themselves in a box and submits.
+   Correct/wrong shows at once; 3 hints step by step, the last hint
+   gives the full answer. Stars: 3 = no hint, 2 = one hint, 1 = more.
+   Solved levels stay ticked on-device (same storage key as before). */
+interface LevelTask {
+  id: string; title: string; task: string; placeholder: string;
+  accept: RegExp[]; hints: [string, string, string]; keys?: string[];
 }
-const PLAY_TASKS: PlayTask[] = [
-  { id: "topo-1", chapter: 2, title: "Star Topology", problem: "Star topology-তে সব কম্পিউটার মাঝখানের কোন ডিভাইসের সাথে যুক্ত থাকে?",
-    options: ["Repeater", "Switch / Hub", "Modem", "Printer"], answer: 1,
-    hints: ["মাঝখানের ডিভাইসটা সবাইকে একসাথে জোড়া দেয়।", "নামটা S দিয়ে শুরু — নেটওয়ার্কের কেন্দ্র।", "উত্তর: Switch / Hub — Star topology-তে সব node কেন্দ্রের Switch/Hub-এর সাথে যুক্ত থাকে।"] },
-  { id: "topo-2", chapter: 2, title: "Bus Topology", problem: "Bus topology-তে সব কম্পিউটার যে একটা মূল ক্যাবলের সাথে যুক্ত থাকে, তাকে কী বলে?",
-    options: ["Backbone", "Twisted pair", "Coaxial hub", "Gateway"], answer: 0,
-    hints: ["শরীরের মেরুদণ্ডের ইংরেজি নামটা ভাবো।", "B দিয়ে শুরু, মানে মূল ভিত্তি।", "উত্তর: Backbone — Bus topology-র মূল ক্যাবলকেই backbone বলে।"] },
-  { id: "gate-1", chapter: 3, title: "AND Gate", problem: "AND gate-এ A = 1 আর B = 0 দিলে output কত হবে?",
-    options: ["1", "0", "A-এর সমান", "বলা যাবে না"], answer: 1,
-    hints: ["AND মানে দুটোই সত্য হলেই সত্য।", "একটা ইনপুট 0 থাকলে ফল কী হয় ভাবো।", "উত্তর: 0 — AND gate-এ যেকোনো একটা ইনপুট 0 হলেই output 0।"] },
-  { id: "gate-2", chapter: 3, title: "XOR Gate", problem: "XOR gate-এ দুটো ইনপুটই 1 দিলে output কত হবে?",
-    options: ["1", "0", "2", "বলা যাবে না"], answer: 1,
-    hints: ["XOR মানে ইনপুট দুটো আলাদা হলেই 1।", "এখানে দুটোই একই (1 আর 1)।", "উত্তর: 0 — XOR-এ ইনপুট একই হলে output 0, আলাদা হলে 1।"] },
-  { id: "html-1", chapter: 4, title: "Heading Tag", problem: "HTML-এ সবচেয়ে বড় heading দেখাতে কোন tag ব্যবহার হয়?",
-    options: ["<h6>", "<head>", "<h1>", "<title>"], answer: 2,
-    hints: ["Heading tag h দিয়ে শুরু, সাথে নম্বর।", "নম্বর যত ছোট, লেখা তত বড়।", "উত্তর: <h1> — সবচেয়ে বড় heading-এর tag, <h6> সবচেয়ে ছোট।"] },
-  { id: "html-2", chapter: 4, title: "Link Tag", problem: "HTML-এ অন্য পেজের link বানাতে কোন tag আর attribute লাগে?",
-    options: ["<link src>", "<a href>", "<img href>", "<p link>"], answer: 1,
-    hints: ["Anchor শব্দটা মনে করো।", "Tag এক অক্ষরের, attribute h দিয়ে শুরু।", "উত্তর: <a href=\"...\"> — a হলো anchor tag, href-এ link-এর ঠিকানা থাকে।"] },
-  { id: "c-1", chapter: 5, title: "C Output", problem: "int a = 5, b = 3; printf(\"%d\", a + b); — output কত?",
-    options: ["53", "8", "15", "Error"], answer: 1,
-    hints: ["a + b মানে দুটো সংখ্যার যোগফল।", "5 আর 3 যোগ করো।", "উত্তর: 8 — printf a + b-এর মান 5 + 3 = 8 ছাপাবে।"] },
-  { id: "c-2", chapter: 5, title: "C Loop", problem: "for (i = 1; i <= 3; i++) loop-টা মোট কতবার চলবে?",
-    options: ["2 বার", "3 বার", "4 বার", "অসীম বার"], answer: 1,
-    hints: ["i-এর মানগুলো একে একে লেখো: 1, তারপর…", "i <= 3 পর্যন্ত, মানে 3-ও চলবে।", "উত্তর: 3 বার — i = 1, 2, 3 এই তিনবার loop চলবে, i = 4 হলে থামবে।"] },
-  { id: "sql-1", chapter: 6, title: "SQL SELECT", problem: "students table-এর সব data দেখতে কোন query লিখবে?",
-    options: ["GET * FROM students", "SELECT * FROM students", "SHOW students", "READ students"], answer: 1,
-    hints: ["Data বেছে নেওয়ার ইংরেজি শব্দটা ভাবো।", "* মানে সব column।", "উত্তর: SELECT * FROM students — * দিয়ে সব column-এর সব row দেখায়।"] },
-  { id: "sql-2", chapter: 6, title: "SQL WHERE", problem: "SQL-এ শর্ত দিয়ে data খুঁজতে (যেমন class = 12) কোন keyword লাগে?",
-    options: ["WHEN", "IF", "WHERE", "FILTER"], answer: 2,
-    hints: ["“কোথায়” — এই প্রশ্নের ইংরেজি।", "W দিয়ে শুরু।", "উত্তর: WHERE — যেমন SELECT * FROM students WHERE class = 12;"] },
-];
+const LEVEL_TASKS: Record<Tool, LevelTask[]> = {
+  topology: [
+    { id: "topo-1", title: "Star-এর কেন্দ্র", task: "Star topology-তে সব কম্পিউটার মাঝখানের কোন ডিভাইসের সাথে যুক্ত থাকে? নামটা লেখো।", placeholder: "ডিভাইসের নাম লেখো…",
+      accept: [/^(switch|hub|switch\/hub|hub\/switch|সুইচ|হাব)$/],
+      hints: ["মাঝখানের ডিভাইসটা সবাইকে একসাথে জোড়া দেয়।", "নামটা S দিয়ে শুরু — নেটওয়ার্কের কেন্দ্র।", "পুরা উত্তর: Switch / Hub — Star topology-তে সব node কেন্দ্রের Switch বা Hub-এর সাথে যুক্ত থাকে।"] },
+    { id: "topo-2", title: "Bus-এর মূল ক্যাবল", task: "Bus topology-তে সব কম্পিউটার যে একটা মূল ক্যাবলের সাথে যুক্ত থাকে, তাকে কী বলে? লেখো।", placeholder: "নামটা লেখো…",
+      accept: [/^(backbone|backbone cable|ব্যাকবোন)$/],
+      hints: ["শরীরের মেরুদণ্ডের ইংরেজি নামটা ভাবো।", "B দিয়ে শুরু, মানে মূল ভিত্তি।", "পুরা উত্তর: Backbone — Bus topology-র মূল ক্যাবলকেই backbone বলে।"] },
+    { id: "topo-3", title: "Ring-এ ডেটা", task: "Ring topology-তে ডেটা একদিকে ঘোরে, নাকি দুইদিকে? লেখো।", placeholder: "একদিকে / দুইদিকে…",
+      accept: [/^(একদিকে|এক দিকে|one direction|unidirectional|single direction)$/],
+      hints: ["বৃত্ত ধরে ডেটা একটা নির্দিষ্ট পথে এগোয়।", "উল্টো পথে যাওয়ার সুযোগ নেই।", "পুরা উত্তর: একদিকে — Ring topology-তে ডেটা একদিকেই ঘোরে।"] },
+    { id: "topo-4", title: "সবাই সবার সাথে", task: "যে topology-তে প্রতিটা কম্পিউটার একে অপরের সাথে সরাসরি যুক্ত থাকে, তার নাম লেখো।", placeholder: "Topology-র নাম লেখো…",
+      accept: [/^(mesh|mesh topology|মেশ)$/],
+      hints: ["জালের মতো ছড়ানো সংযোগ ভাবো।", "M দিয়ে শুরু।", "পুরা উত্তর: Mesh — প্রতিটা node একে অপরের সাথে যুক্ত থাকে।"] },
+    { id: "topo-5", title: "গাছের মতো", task: "গাছের ডালপালার মতো স্তরে স্তরে সাজানো topology-র নাম লেখো।", placeholder: "Topology-র নাম লেখো…",
+      accept: [/^(tree|tree topology|ট্রি)$/],
+      hints: ["ইংরেজিতে গাছকে কী বলে ভাবো।", "T দিয়ে শুরু।", "পুরা উত্তর: Tree — স্তরে স্তরে ডালপালার মতো সাজানো থাকে।"] },
+    { id: "topo-6", title: "দুই নেটওয়ার্ক জোড়া", task: "দুটি আলাদা নেটওয়ার্ককে জোড়া দিতে কোন ডিভাইস লাগে? নামটা লেখো।", placeholder: "ডিভাইসের নাম লেখো…",
+      accept: [/^(router|রাউটার)$/],
+      hints: ["IP ঠিকানা দেখে পথ বেছে নেয়।", "R দিয়ে শুরু, বাসায় Wi-Fi-এর জন্য যেটা থাকে।", "পুরা উত্তর: Router — দুটি আলাদা নেটওয়ার্ক জোড়া দেয়।"] },
+  ],
+  gate: [
+    { id: "gate-1", title: "AND-এর expression", task: "A ও B-এর AND-এর Boolean expression লেখো।", placeholder: "যেমন: A.B", keys: ["A", "B", ".", "+", "⊕", "'"],
+      accept: [/^(a\.b|ab|a∧b|a and b|a&b)$/],
+      hints: ["AND বোঝাতে গুণের চিহ্নের মতো একটা চিহ্ন বসে।", "A আর B-এর মাঝে একটা ডট দাও।", "পুরা উত্তর: A.B — দুটোই 1 হলেই output 1।"] },
+    { id: "gate-2", title: "OR-এর expression", task: "A ও B-এর OR-এর Boolean expression লেখো।", placeholder: "যেমন: A+B", keys: ["A", "B", ".", "+", "⊕", "'"],
+      accept: [/^(a\+b|a∨b|a or b|a\|b)$/],
+      hints: ["OR বোঝাতে যোগের চিহ্ন বসে।", "A আর B-এর মাঝে + দাও।", "পুরা উত্তর: A+B — যেকোনো একটা 1 হলেই output 1।"] },
+    { id: "gate-3", title: "NOT লেখো", task: "A-এর NOT (উল্টো) Boolean-এ লেখো।", placeholder: "যেমন: A'", keys: ["A", "'", "¬"],
+      accept: [/^(a'|ā|¬a|not a|a̅|~a)$/],
+      hints: ["NOT বোঝাতে A-এর উপরে দাগ বা পাশে একটা চিহ্ন বসে।", "A-এর পরে ' চিহ্নটা দাও।", "পুরা উত্তর: A' — A = 1 হলে A' = 0, A = 0 হলে A' = 1।"] },
+    { id: "gate-4", title: "XOR-এর output", task: "XOR gate-এ দুটো ইনপুটই 1 দিলে output কত? সংখ্যাটা লেখো।", placeholder: "0 / 1…",
+      accept: [/^0$/],
+      hints: ["XOR মানে ইনপুট দুটো আলাদা হলেই 1।", "এখানে দুটোই একই (1 আর 1)।", "পুরা উত্তর: 0 — XOR-এ ইনপুট একই হলে output 0, আলাদা হলে 1।"] },
+    { id: "gate-5", title: "AND-এর উল্টো gate", task: "AND gate-এর output উল্টে দিলে যে gate হয়, তার নাম লেখো।", placeholder: "Gate-এর নাম লেখো…",
+      accept: [/^(nand|nand gate)$/],
+      hints: ["নামের আগে NOT-এর N যোগ হয়।", "N + AND মিলিয়ে ভাবো।", "পুরা উত্তর: NAND — AND-এর উল্টো output দেয়।"] },
+    { id: "gate-6", title: "Half adder-এর Sum", task: "Half adder-এ Sum-এর Boolean expression লেখো।", placeholder: "যেমন: A⊕B", keys: ["A", "B", "⊕", ".", "+"],
+      accept: [/^(a⊕b|a xor b|a⊕ b)$/],
+      hints: ["Sum আসে XOR gate থেকে।", "XOR-এর চিহ্নটা A আর B-এর মাঝে বসাও।", "পুরা উত্তর: Sum = A⊕B, আর Carry = A.B।"] },
+  ],
+  html: [
+    { id: "html-1", title: "বড় heading", task: "সবচেয়ে বড় heading-এ “আমার নাম” লেখো — পুরা tag-সহ লেখো।", placeholder: "<h1>আমার নাম</h1>", keys: ["<h1>", "</h1>", "<p>", "</p>"],
+      accept: [/^<h1>.+<\/h1>$/],
+      hints: ["Heading tag h দিয়ে শুরু, সাথে নম্বর।", "নম্বর যত ছোট, লেখা তত বড় — সবচেয়ে ছোট নম্বরটা নাও।", "পুরা উত্তর: <h1>আমার নাম</h1>"] },
+    { id: "html-2", title: "Link বানাও", task: "“ক্লিক করো” লেখায় link বানাও — tag আর attribute-সহ লেখো।", placeholder: "<a href=\"...\">ক্লিক করো</a>", keys: ["<a href=\"\">", "</a>", "<img src=\"\">"],
+      accept: [/^<a href=("[^"]*"|'[^']*')>.+<\/a>$/],
+      hints: ["Anchor শব্দটা মনে করো — tag এক অক্ষরের।", "ঠিকানা থাকে href attribute-এ।", "পুরা উত্তর: <a href=\"https://example.com\">ক্লিক করো</a>"] },
+    { id: "html-3", title: "ছবি বসাও", task: "photo.jpg ছবিটা পেজে বসানোর tag লেখো।", placeholder: "<img src=\"photo.jpg\">", keys: ["<img src=\"\">", "<a href=\"\">", "</a>"],
+      accept: [/^<img src=("[^"]*photo\.jpg"|'[^']*photo\.jpg')\s*\/?>$/],
+      hints: ["Image-এর ছোট রূপটা tag-এর নাম।", "ছবির ঠিকানা থাকে src attribute-এ, এই tag-এর closing tag নেই।", "পুরা উত্তর: <img src=\"photo.jpg\">"] },
+    { id: "html-4", title: "অনুচ্ছেদ", task: "“আমি ছাত্র” — এটা একটা অনুচ্ছেদ (paragraph) হিসেবে tag-সহ লেখো।", placeholder: "<p>আমি ছাত্র</p>", keys: ["<p>", "</p>", "<h1>", "</h1>"],
+      accept: [/^<p>.+<\/p>$/],
+      hints: ["Paragraph-এর প্রথম অক্ষরটাই tag।", "শুরু আর শেষ — দুটো tag লাগবে।", "পুরা উত্তর: <p>আমি ছাত্র</p>"] },
+    { id: "html-5", title: "তালিকা", task: "একটা তালিকার আইটেম “বাংলা” — list tag-সহ লেখো।", placeholder: "<ul><li>বাংলা</li></ul>", keys: ["<ul>", "<li>", "</li>", "</ul>"],
+      accept: [/^<ul>\s*<li>.+<\/li>\s*<\/ul>$/, /^<ol>\s*<li>.+<\/li>\s*<\/ol>$/, /^<li>.+<\/li>$/],
+      hints: ["তালিকা শুরু হয় ul দিয়ে, প্রতিটা আইটেম li দিয়ে।", "li-কে ul-এর ভিতরে রাখো।", "পুরা উত্তর: <ul><li>বাংলা</li></ul>"] },
+    { id: "html-6", title: "মোটা লেখা", task: "“গুরুত্বপূর্ণ” শব্দটা মোটা (bold) করে tag-সহ লেখো।", placeholder: "<b>গুরুত্বপূর্ণ</b>", keys: ["<b>", "</b>", "<strong>", "</strong>"],
+      accept: [/^<b>.+<\/b>$/, /^<strong>.+<\/strong>$/],
+      hints: ["Bold-এর প্রথম অক্ষরটাই tag হতে পারে।", "অথবা strong tag ব্যবহার করো।", "পুরা উত্তর: <b>গুরুত্বপূর্ণ</b> অথবা <strong>গুরুত্বপূর্ণ</strong>"] },
+  ],
+  c: [
+    { id: "c-1", title: "Hello ছাপাও", task: "C-তে Hello লেখাটা ছাপানোর লাইনটা লেখো।", placeholder: "printf(\"Hello\");", keys: ["printf(\"\");", "scanf(\"\");", ";"],
+      accept: [/^printf\("hello"\);?$/],
+      hints: ["ছাপানোর function-এর নাম printf।", "লেখাটা ডাবল কোটেশনের ভিতরে, শেষে সেমিকোলন।", "পুরা উত্তর: printf(\"Hello\");"] },
+    { id: "c-2", title: "ভেরিয়েবল বানাও", task: "a নামের int ভেরিয়েবল বানিয়ে তাতে 5 রাখো — লাইনটা লেখো।", placeholder: "int a = 5;", keys: ["int", "=", ";"],
+      accept: [/^int a\s*=\s*5;?$/],
+      hints: ["আগে ডেটা টাইপ, তারপর নাম।", "মান বসাতে = চিহ্ন, শেষে সেমিকোলন।", "পুরা উত্তর: int a = 5;"] },
+    { id: "c-3", title: "ইনপুট নাও", task: "কীবোর্ড থেকে একটা পূর্ণসংখ্যা a-তে নেওয়ার লাইনটা লেখো।", placeholder: "scanf(\"%d\", &a);", keys: ["scanf(\"\");", "%d", "&a", ";"],
+      accept: [/^scanf\("%d",\s*&a\);?$/],
+      hints: ["ইনপুট নেওয়ার function scanf, পূর্ণসংখ্যার format %d।", "a-এর আগে & চিহ্নটা ভুলো না।", "পুরা উত্তর: scanf(\"%d\", &a);"] },
+    { id: "c-4", title: "শর্ত লেখো", task: "a যদি 5-এর বেশি হয় — এই শর্তটা if দিয়ে লেখো।", placeholder: "if (a > 5)", keys: ["if ()", ">", "<"],
+      accept: [/^if\s*\(\s*a\s*>\s*5\s*\)\s*\{?$/],
+      hints: ["শর্তটা বন্ধনীর ভিতরে থাকে।", "“বেশি” বোঝাতে > চিহ্ন।", "পুরা উত্তর: if (a > 5)"] },
+    { id: "c-5", title: "Loop চালাও", task: "i = 1 থেকে 5 পর্যন্ত চলবে — for loop-এর প্রথম লাইনটা লেখো।", placeholder: "for (i = 1; i <= 5; i++)", keys: ["for ()", "i++", "<=", ";"],
+      accept: [/^for\s*\(\s*(int\s+)?i\s*=\s*1;\s*i\s*<=\s*5;\s*i\+\+\s*\)\s*\{?$/],
+      hints: ["for-এর ভিতরে তিনটা অংশ: শুরু, শর্ত, বাড়ানো।", "5 পর্যন্ত মানে শর্ত i <= 5, বাড়াতে i++।", "পুরা উত্তর: for (i = 1; i <= 5; i++)"] },
+    { id: "c-6", title: "প্রোগ্রাম শেষ", task: "main function ঠিকমতো শেষ হয়েছে বোঝাতে শেষ লাইনটা লেখো।", placeholder: "return 0;", keys: ["return", ";"],
+      accept: [/^return 0;?$/],
+      hints: ["ফেরত দেওয়ার ইংরেজি শব্দটা ভাবো।", "সফল হলে 0 ফেরত যায়।", "পুরা উত্তর: return 0;"] },
+  ],
+  sql: [
+    { id: "sql-1", title: "সব রেকর্ড দেখা", task: "student টেবিলের সব রেকর্ড দেখাও — query লেখো।", placeholder: "SELECT * FROM student;", keys: ["SELECT", "FROM", "WHERE", "*", ";"],
+      accept: [/^select \* from student;?$/],
+      hints: ["Data বেছে নেওয়ার keyword SELECT।", "* মানে সব column, টেবিলের নাম FROM-এর পরে।", "পুরা উত্তর: SELECT * FROM student;"] },
+    { id: "sql-2", title: "নির্দিষ্ট কলাম", task: "সব ছাত্রের শুধু name ও district দেখাও — query লেখো।", placeholder: "SELECT name, district FROM student;", keys: ["SELECT", "FROM", ",", ";"],
+      accept: [/^select (name, ?district|district, ?name) from student;?$/],
+      hints: ["* না দিয়ে কলামের নামগুলো লেখো।", "দুই কলামের মাঝে কমা।", "পুরা উত্তর: SELECT name, district FROM student;"] },
+    { id: "sql-3", title: "শর্ত দিয়ে খোঁজা", task: "যাদের district হলো Dhaka, তাদের name দেখাও — query লেখো।", placeholder: "SELECT name FROM student WHERE district = 'Dhaka';", keys: ["SELECT", "FROM", "WHERE", "=", ";"],
+      accept: [/^select (name|\*) from student where district\s*=\s*'dhaka';?$/],
+      hints: ["শর্ত দিতে WHERE লাগে।", "লেখা (text) মান একক কোটেশনের ভিতরে থাকে।", "পুরা উত্তর: SELECT name FROM student WHERE district = 'Dhaka';"] },
+    { id: "sql-4", title: "ক্রমে সাজানো", task: "result টেবিলে marks বেশি থেকে কম ক্রমে সাজিয়ে দেখাও — query লেখো।", placeholder: "SELECT * FROM result ORDER BY marks DESC;", keys: ["SELECT", "FROM", "ORDER BY", "DESC", ";"],
+      accept: [/^select .+ from result order by marks desc;?$/],
+      hints: ["সাজাতে ORDER BY লাগে।", "বেশি থেকে কম মানে DESC (descending)।", "পুরা উত্তর: SELECT * FROM result ORDER BY marks DESC;"] },
+    { id: "sql-5", title: "দুই টেবিল জোড়া", task: "প্রতিটি ছাত্রের name আর তার subject ও marks দেখাও (student ও result জোড়া লাগিয়ে) — query লেখো।", placeholder: "SELECT student.name, result.subject, result.marks FROM student JOIN result ON student.roll = result.roll;", keys: ["SELECT", "FROM", "JOIN", "ON", ";"],
+      accept: [/^select .+ from student join result on student\.roll\s*=\s*result\.roll;?$/, /^select .+ from result join student on result\.roll\s*=\s*student\.roll;?$/],
+      hints: ["দুই টেবিল জোড়া দিতে JOIN লাগে।", "কোন কলামে মিলবে সেটা ON দিয়ে বলতে হয় — দুই টেবিলেই roll আছে।", "পুরা উত্তর: SELECT student.name, result.subject, result.marks FROM student JOIN result ON student.roll = result.roll;"] },
+    { id: "sql-6", title: "টেবিল তৈরি", task: "teachers নামে একটি টেবিল বানাও — id (INTEGER, PRIMARY KEY) আর name (TEXT, NOT NULL)। query লেখো।", placeholder: "CREATE TABLE teachers (id INTEGER PRIMARY KEY, name TEXT NOT NULL);", keys: ["CREATE TABLE", "PRIMARY KEY", "NOT NULL", "(", ")", ";"],
+      accept: [/^create table teachers\s*\(\s*id integer primary key,\s*name text not null\s*\);?$/],
+      hints: ["টেবিল বানাতে CREATE TABLE ব্যবহার করো।", "বন্ধনীর ভিতরে কলাম, টাইপ আর শর্ত — মাঝে কমা।", "পুরা উত্তর: CREATE TABLE teachers (id INTEGER PRIMARY KEY, name TEXT NOT NULL);"] },
+  ],
+};
 const PLAY_TASK_KEY = "ict-kaj-play-tasks";
-function loadSolvedTasks(): string[] {
+function loadLevelStars(): Record<string, number> {
   try {
-    const raw = JSON.parse(localStorage.getItem(PLAY_TASK_KEY) ?? "[]") as unknown;
-    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : [];
-  } catch { return []; }
+    const raw = JSON.parse(localStorage.getItem(PLAY_TASK_KEY) ?? "{}") as unknown;
+    if (Array.isArray(raw)) return Object.fromEntries(raw.filter((x): x is string => typeof x === "string").map((id) => [id, 3]));
+    if (raw && typeof raw === "object") return raw as Record<string, number>;
+    return {};
+  } catch { return {}; }
 }
-function PlaygroundTasks() {
-  const [solved, setSolved] = useState<string[]>(loadSolvedTasks);
+const normAnswer = (v: string) => v.trim().toLowerCase().replace(/\s+/g, " ").replace(/[\u09e6-\u09ef]/g, (c) => String("০১২৩৪৫৬৭৮৯".indexOf(c)));
+function ToolLevelTasks({ tool }: { tool: Tool }) {
+  const tasks = LEVEL_TASKS[tool];
+  const [stars, setStars] = useState<Record<string, number>>(loadLevelStars);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [picked, setPicked] = useState<number | null>(null);
+  const [answer, setAnswer] = useState("");
   const [checked, setChecked] = useState<null | boolean>(null);
   const [hintCount, setHintCount] = useState(0);
-  const task = PLAY_TASKS.find((t) => t.id === openId) ?? null;
-  const openTask = (id: string) => {
-    setOpenId((cur) => (cur === id ? null : id));
-    setPicked(null); setChecked(null); setHintCount(0);
+  const task = tasks.find((t) => t.id === openId) ?? null;
+  const solvedCount = tasks.filter((t) => (stars[t.id] ?? 0) > 0).length;
+  const openTask = (id: string | null) => {
+    setOpenId(id); setAnswer(""); setChecked(null); setHintCount(0);
   };
   const check = () => {
-    if (!task || picked === null) return;
-    const ok = picked === task.answer;
+    if (!task || !answer.trim()) return;
+    const v = normAnswer(answer);
+    const ok = task.accept.some((re) => re.test(v));
     setChecked(ok);
-    if (ok && !solved.includes(task.id)) {
-      const next = [...solved, task.id];
-      setSolved(next);
+    if (ok) {
+      const earned = hintCount === 0 ? 3 : hintCount === 1 ? 2 : 1;
+      const next = { ...stars, [task.id]: Math.max(stars[task.id] ?? 0, earned) };
+      setStars(next);
       try { localStorage.setItem(PLAY_TASK_KEY, JSON.stringify(next)); } catch { /* ignore */ }
     }
   };
-  return (
-    <section className="section-card" aria-label="Playground Task">
-      <h2 className="section-head">
-        <span aria-hidden className="section-head-icon"><Target size={16} /></span>
-        Task
-        <span className="task-count">{bn(solved.length)}/{bn(PLAY_TASKS.length)} সঠিক</span>
-        <span aria-hidden className="section-head-line" />
-      </h2>
-      <div className="grid grid-cols-2 gap-2">
-        {PLAY_TASKS.map((t) => {
-          const done = solved.includes(t.id);
-          const active = openId === t.id;
-          return (
-            <button key={t.id} type="button" onClick={() => openTask(t.id)}
-              aria-expanded={active}
-              aria-label={`Task: ${t.title}, অধ্যায় ${bn(t.chapter)}${done ? ", সঠিক হয়েছে" : ""}`}
-              className={`task-chip ${active ? "task-chip-active" : ""}`}>
-              <span className="task-chip-title">{t.title}</span>
-              <span className="task-chip-meta">
-                <span className="chapter-badge">অধ্যায় {bn(t.chapter)}</span>
-                {done && <span className="task-done"><Check size={14} strokeWidth={3.2} aria-hidden /></span>}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      {task && (
-        <div className="task-panel pop-in" aria-label={`${task.title} task`}>
-          <p className="task-problem">{task.problem}</p>
-          <div className="mt-2.5 grid gap-2" role="radiogroup" aria-label="উত্তরের option">
-            {task.options.map((opt, i) => {
-              const state = checked === true && i === task.answer ? "task-opt-correct"
-                : checked === false && picked === i ? "task-opt-wrong"
-                : picked === i ? "task-opt-picked" : "";
-              return (
-                <button key={opt} type="button" role="radio" aria-checked={picked === i}
-                  onClick={() => { setPicked(i); setChecked(null); }}
-                  className={`task-opt ${state}`}>
-                  <span aria-hidden className="task-opt-letter">{"কখগঘ"[i]}</span>
-                  <span className="min-w-0 flex-1">{opt}</span>
-                  {checked === true && i === task.answer && <Check size={18} strokeWidth={3} aria-hidden />}
-                </button>
-              );
-            })}
-          </div>
-          {checked === true && (
-            <p role="status" className="task-result task-result-ok">✅ সঠিক হয়েছে!</p>
-          )}
-          {checked === false && (
-            <p role="status" className="task-result task-result-bad">হয়নি — আবার চেষ্টা করো, দরকার হলে hint নাও।</p>
-          )}
-          {hintCount > 0 && (
-            <div className="task-hints" aria-label="Hints">
-              {task.hints.slice(0, hintCount).map((h, i) => (
-                <p key={i} className={i === 2 ? "task-hint task-hint-final" : "task-hint"}>
-                  <b>Hint {bn(i + 1)}:</b> {h}
-                </p>
-              ))}
-            </div>
-          )}
-          <div className="mt-3 flex gap-2">
-            <button type="button" onClick={check} disabled={picked === null}
-              className="task-check-btn">
-              উত্তর যাচাই করো
-            </button>
-            {hintCount < 3 && (
-              <button type="button" onClick={() => setHintCount((c) => Math.min(3, c + 1))}
-                aria-label={`Hint নাও, ${bn(hintCount)}/${bn(3)} নেওয়া হয়েছে`}
-                className="task-hint-btn">
-                <Lightbulb size={17} aria-hidden /> Hint {bn(hintCount)}/{bn(3)}
+  if (!task) {
+    return (
+      <section aria-label="Level Task">
+        <h2 className="section-head">
+          <span aria-hidden className="section-head-icon"><Target size={16} /></span>
+          Level Task
+          <span className="task-count">{bn(solvedCount)}/{bn(tasks.length)} সঠিক</span>
+          <span aria-hidden className="section-head-line" />
+        </h2>
+        <div className="grid gap-2.5">
+          {tasks.map((t, i) => {
+            const st = stars[t.id] ?? 0;
+            return (
+              <button key={t.id} type="button" onClick={() => openTask(t.id)}
+                aria-label={`Level ${bn(i + 1)}: ${t.title}${st > 0 ? ", সঠিক হয়েছে" : ""}`}
+                className="level-row card card-press">
+                <span aria-hidden className={`level-badge ${st > 0 ? "level-badge-done" : ""}`}>
+                  {st > 0 ? <Check size={17} strokeWidth={3.2} /> : bn(i + 1)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15.5px] font-extrabold leading-snug">{t.title}</span>
+                  <span className="mt-0.5 block text-[13px] font-semibold leading-snug text-[var(--dim)]">{t.task}</span>
+                </span>
+                <span aria-hidden className="level-stars">
+                  {[1, 2, 3].map((n) => (
+                    <Star key={n} size={16} className={n <= st ? "level-star-on" : "level-star-off"} fill={n <= st ? "currentColor" : "none"} />
+                  ))}
+                </span>
               </button>
-            )}
-          </div>
+            );
+          })}
         </div>
-      )}
+      </section>
+    );
+  }
+  const idx = tasks.indexOf(task);
+  const nextTask = tasks[idx + 1];
+  return (
+    <section aria-label={`${task.title} level task`} className="pop-in">
+      <button type="button" onClick={() => openTask(null)}
+        className="mb-2.5 flex items-center gap-1 text-sm font-extrabold text-[var(--dim)]">
+        <ChevronLeft size={17} aria-hidden /> সব Level
+      </button>
+      <div className="task-panel">
+        <p className="text-[12px] font-extrabold uppercase tracking-wide text-[var(--accent2)]">Level {bn(idx + 1)} · {task.title}</p>
+        <p className="task-problem mt-1.5">{task.task}</p>
+        <label className="mt-3 block">
+          <span className="sr-only">নিজে লিখে উত্তর দাও</span>
+          <textarea value={answer} rows={3} spellCheck={false} autoCapitalize="off" autoCorrect="off"
+            onChange={(e) => { setAnswer(e.target.value); setChecked(null); }}
+            placeholder={task.placeholder} aria-label="নিজে লিখে উত্তর দাও"
+            className="level-answer" />
+        </label>
+        {task.keys && task.keys.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5" aria-label="শব্দ বসাও">
+            {task.keys.map((k) => (
+              <button key={k} type="button" aria-label={`${k} বসাও`}
+                onClick={() => { setAnswer((a) => (a && !a.endsWith(" ") && !a.endsWith("(") ? `${a} ${k}` : `${a}${k}`)); setChecked(null); }}
+                className="level-key">{k}</button>
+            ))}
+          </div>
+        )}
+        {checked === true && <p role="status" className="task-result task-result-ok">✅ সঠিক হয়েছে!</p>}
+        {checked === false && <p role="status" className="task-result task-result-bad">হয়নি — আবার চেষ্টা করো, দরকার হলে ইঙ্গিত নাও।</p>}
+        {hintCount > 0 && (
+          <div className="task-hints" aria-label="ইঙ্গিত">
+            {task.hints.slice(0, hintCount).map((h, i) => (
+              <p key={i} className={i === 2 ? "task-hint task-hint-final" : "task-hint"}>
+                <b>ইঙ্গিত {bn(i + 1)}:</b> {h}
+              </p>
+            ))}
+          </div>
+        )}
+        <button type="button" onClick={check} disabled={!answer.trim()} className="task-check-btn mt-3 w-full">
+          ✓ জমা দাও
+        </button>
+        <div className="mt-2.5 flex items-center justify-between gap-2">
+          {hintCount < 3 ? (
+            <button type="button" onClick={() => setHintCount((c) => Math.min(3, c + 1))}
+              aria-label={`ইঙ্গিত দেখাও, ${bn(hintCount)}/${bn(3)} নেওয়া হয়েছে`}
+              className="task-hint-btn">
+              <Lightbulb size={16} aria-hidden /> ইঙ্গিত দেখাও ({bn(hintCount)}/{bn(3)})
+            </button>
+          ) : <span />}
+          {checked === true && nextTask && (
+            <button type="button" onClick={() => openTask(nextTask.id)}
+              className="flex items-center gap-1 rounded-[13px] px-3 py-2.5 text-[15px] font-extrabold text-[var(--accent2)]">
+              পরের Level <ChevronRight size={17} aria-hidden />
+            </button>
+          )}
+        </div>
+      </div>
     </section>
   );
 }
@@ -3609,7 +3704,7 @@ function PlaygroundView({ open }: { open: (v: View) => void }) {
   return (
     <div className="stagger space-y-3">
       <h1 className="section-head page-title"><span className="section-head-icon play-head-icon"><FlaskConical size={17} aria-hidden /></span>Playground<span className="section-head-line" aria-hidden /></h1>
-      <div className="section-card grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3">
         {groups.flatMap((g) => g.tools.map((t) => ({ ...t, chapter: g.chapter }))).map((t, i, all) => (
           <button key={t.tool} type="button" onClick={() => open({ name: "tool", tool: t.tool })}
             aria-label={`${t.title} খোলো, অধ্যায় ${bn(t.chapter)}`}
@@ -3626,7 +3721,6 @@ function PlaygroundView({ open }: { open: (v: View) => void }) {
           </button>
         ))}
       </div>
-      <PlaygroundTasks />
     </div>
   );
 }
@@ -3642,6 +3736,7 @@ const TOOL_META: Record<Tool, { title: string; sub: string; color: string; bg: s
 function ToolView({ tool, back }: { tool: Tool; back: () => void }) {
   const meta = TOOL_META[tool];
   const Icon = meta.icon;
+  const [pane, setPane] = useState<"practice" | "task">("practice");
   return (
     <div className="view-enter space-y-3">
       <div className="flex items-stretch gap-2">
@@ -3662,7 +3757,14 @@ function ToolView({ tool, back }: { tool: Tool; back: () => void }) {
           <NoteButton tool={tool} color={meta.color} sub={meta.sub} />
         </header>
       </div>
-      {tool === "html" ? <HtmlRunner /> : tool === "gate" ? <LogicGate /> : tool === "c" ? <CRunner /> : tool === "sql" ? (
+      <div role="tablist" aria-label="প্র্যাকটিস ও Level Task" className="tool-tabs">
+        <button type="button" role="tab" aria-selected={pane === "practice"} onClick={() => setPane("practice")}
+          className={`tool-tab ${pane === "practice" ? "tool-tab-active" : ""}`}>প্র্যাকটিস</button>
+        <button type="button" role="tab" aria-selected={pane === "task"} onClick={() => setPane("task")}
+          className={`tool-tab ${pane === "task" ? "tool-tab-active" : ""}`}>Level Task</button>
+      </div>
+      {pane === "task" ? <ToolLevelTasks tool={tool} /> :
+        tool === "html" ? <HtmlRunner /> : tool === "gate" ? <LogicGate /> : tool === "c" ? <CRunner /> : tool === "sql" ? (
         <Suspense fallback={<LoadingSkeleton label="SQLite লোড হচ্ছে…" />}><SqlPlayground /></Suspense>
       ) : (
         <Suspense fallback={<LoadingSkeleton label="Topology লোড হচ্ছে…" />}><TopologyPlayground /></Suspense>
@@ -5102,7 +5204,13 @@ function ProfileView({ open, settings, updateSettings }: {
 
       {/* Section 1 — the user's own account, history and collections */}
       <section aria-label="আমার অ্যাকাউন্ট" className="space-y-3">
-      <h1 className="section-head page-title"><span className="section-head-icon"><User size={17} aria-hidden /></span>Profile<span className="section-head-line" aria-hidden /></h1>
+      <div className="flex items-center gap-2">
+        <h1 className="section-head page-title min-w-0 flex-1"><span className="section-head-icon"><User size={17} aria-hidden /></span>Profile<span className="section-head-line" aria-hidden /></h1>
+        <button type="button" onClick={() => open({ name: "settings" })} aria-label="সেটিংস খোলো"
+          className="profile-settings-btn">
+          <SettingsIcon size={19} aria-hidden />
+        </button>
+      </div>
       <section className="hero-card profile-hero profile-compact relative rounded-[22px] p-3.5">
         <div className="flex items-center gap-3 text-left">
           {/* Display only — photo/name change lives inside Edit */}
@@ -5281,9 +5389,8 @@ function ProfileView({ open, settings, updateSettings }: {
 
       <ProgressPeriods />
 
-      {/* Section 2 — updates & downloads */}
-      <section aria-label="আপডেট ও ডাউনলোড" className="space-y-3">
-        <ProfileSectionHeading>সেটিংস ও আপডেট</ProfileSectionHeading>
+      {/* One tidy list: settings, channel, developer, other app */}
+      <section aria-label="আরও" className="space-y-2.5">
         <button type="button" onClick={() => open({ name: "settings" })} className="card card-press flex w-full items-center gap-3 p-3.5 text-left"><span className="icon-tile h-11 w-11 shrink-0"><SettingsIcon size={21} className="text-[#D95D0B]" aria-hidden /></span><span className="min-w-0 flex-1"><span className="block font-bold">সেটিংস</span><span className="block text-sm text-[var(--dim)]">Account, countdown, Download everything</span></span><ChevronRight className="shrink-0 text-[var(--dim)]" aria-hidden /></button>
         <a href="https://whatsapp.com/channel/0029Vb9hs0ZAInPjTiDNqH3X" target="_blank" rel="noreferrer"
           aria-label="WhatsApp চ্যানেল ফলো করো — Miskatul Miskat, অ্যাপ আপডেট পেতে"
@@ -5301,12 +5408,6 @@ function ProfileView({ open, settings, updateSettings }: {
             <ChevronRight className="shrink-0 text-[var(--dim)]" aria-hidden />
           </span>
         </a>
-      </section>
-
-      {/* Section 3 — About Developer: compact entry; tapping opens the
-          full-screen biography page (DeveloperView). */}
-      <section aria-label="About Developer" className="space-y-3">
-        <ProfileSectionHeading>About Developer</ProfileSectionHeading>
         <button type="button" onClick={() => open({ name: "developer" })}
           aria-label="About Developer — Miskatul Miskat সম্পর্কে জানো"
           className="card card-press flex w-full items-center gap-3.5 p-3.5 text-left">
@@ -5320,36 +5421,25 @@ function ProfileView({ open, settings, updateSettings }: {
           </span>
           <ChevronRight className="shrink-0 text-[var(--dim)]" aria-hidden />
         </button>
+        <div className="card flex items-center gap-3.5 p-3.5">
+          <img src={studyCrackerLogo} alt="Study Cracker লোগো"
+            className="h-11 w-11 shrink-0 rounded-2xl bg-white object-cover" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold">Study Cracker</span>
+            <span className="block text-sm text-[var(--dim)]">ফ্রি স্টাডি টাইম ট্র্যাকার</span>
+          </span>
+          <a href="https://miskatulmiskat.pages.dev/download/" target="_blank" rel="noreferrer"
+            aria-label="Study Cracker ডাউনলোড করো"
+            className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#EA6A12] px-3.5 py-2 text-[13px] font-extrabold text-white">
+            <Download size={15} aria-hidden /> ডাউনলোড
+          </a>
+        </div>
       </section>
 
       <p className="brand-footer" aria-label="MCQix তৈরি করেছেন Miskatul Miskat">
         <LogoMark size={22} />
         <span><b>MCQix</b> · তৈরি করেছেন <b>Miskatul Miskat</b></span>
       </p>
-
-      {/* Install our other apps — on Profile, below About Developer */}
-      <section aria-label="Install our other apps" className="space-y-3">
-        <ProfileSectionHeading>Install our other apps</ProfileSectionHeading>
-        <div className="hero-card relative overflow-hidden rounded-[20px] p-3.5 text-white">
-          <div className="flex items-center gap-3.5">
-            <img src={studyCrackerLogo} alt="Study Cracker লোগো"
-              className="h-12 w-12 shrink-0 rounded-2xl bg-white object-cover ring-1 ring-white/25" />
-            <div className="min-w-0 flex-1">
-              <h3 className="text-lg font-extrabold leading-tight">Study Cracker</h3>
-              <p className="text-sm text-[#a9c6c0]">Track your study · ফ্রি স্টাডি টাইম ট্র্যাকার</p>
-            </div>
-          </div>
-          <p className="mt-3 text-[15px] leading-relaxed text-[#c9d8e8]">
-            পড়ার টাইমার, ডেইলি গোল, স্ট্রিক, পরীক্ষার কাউন্টডাউন আর বাংলায় রিমাইন্ডার —
-            অফলাইনেও চলে, লগইন লাগে না।
-          </p>
-          <a href="https://miskatulmiskat.pages.dev/download/" target="_blank" rel="noreferrer"
-            aria-label="Study Cracker ডাউনলোড করো"
-            className="btn-glow mt-4 flex items-center justify-center gap-2 rounded-2xl bg-[#EA6A12] py-3.5 text-[16px] font-bold text-white transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]">
-            <Download size={19} aria-hidden /> ডাউনলোড করো
-          </a>
-        </div>
-      </section>
 
     </div>
   );
