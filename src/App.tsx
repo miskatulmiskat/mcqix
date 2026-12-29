@@ -5,7 +5,7 @@ import {
 Bell, BookOpen, Bookmark, BookmarkCheck, Brain, CalendarDays, Camera, Check,
 ChevronDown, ChevronLeft, ChevronRight, CircuitBoard, Clock, Database, Code2, Cpu, Download, Earth, Eye, EyeOff, Facebook, Flame, Globe, Instagram,
 Flag, GraduationCap, Home, Layers, Library, Maximize, Minus, Moon, MoonStar, Network, Pencil, Play, Plus, RotateCcw, Scale, Search,
-Settings as SettingsIcon, Sprout, Sun , MessageCircle,
+Settings as SettingsIcon, Sprout, Sun , MessageCircle, Repeat2, FlaskConical, BarChart3,
 Shapes, Shuffle, Sparkles, Star, Target, Terminal, Timer, Trash2, Trophy, User, WifiOff,
 Highlighter, LayoutGrid, Undo2,
 X, Zap
@@ -72,7 +72,7 @@ const paperLabel = (paper: number) => (paper === 1 ? "1ম পত্র" : paper
 // "ict-kaj-*" names so saved progress/settings survive the rename).
 const APP_NAME = "MCQix – HSC Prep App";
 const APP_TAGLINE = "Learn & Practice";
-const APP_VERSION = "v4.2.0";
+const APP_VERSION = "v4.3.0";
 
 /* Never a black blank screen: any view crash shows retry/home. */
 class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: string; onHome: () => void }, { failed: boolean }> {
@@ -189,6 +189,7 @@ function SourceChips({ q }: { q: Question }) {
 }
 // English digits everywhere outside Memorizing (user, 2026-12-22).
 const bn = (v: number | string) => String(v).replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
+const toBn = (v: number | string) => String(v).replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]);
 
 // Branded skeleton loading state (shimmer blocks + label) so a slow load
 // never looks like a blank/broken page.
@@ -664,11 +665,11 @@ export function App() {
   // Leaderboard deleted for now (user, 2026-12-20 — will return later).
   // XP/score data stays in getHome; design notes in DATA-PLAN.md.
   const navItems = [
-    ["home", "Home", Home],
-    ["exam", "Exam", Target],
-    ["memorizing", "Memorizing", Brain],
-    ["playground", "Playground", Shapes],
-    ["profile", "Profile", User],
+    ["home", "হোম", Home],
+    ["exam", "পরীক্ষা", GraduationCap],
+    ["memorizing", "মেমোরাইজ", Layers],
+    ["playground", "হাতে-কলমে", FlaskConical],
+    ["profile", "অগ্রগতি", BarChart3],
   ] as const;
 
   return (
@@ -689,12 +690,9 @@ export function App() {
       )}
             {(view.name === "tab" || view.name === "exam-setup" || view.name === "vocab") && (
       <header className="sticky top-0 z-20 pt-safe" style={{background:"var(--bg)"}}>
-        <div className="mx-auto flex max-w-3xl items-center gap-2 px-3.5 py-2">
-          <LogoMark size={36} />
-          <div className="min-w-0">
-            <p className="font-display truncate text-[16px] font-extrabold leading-tight tracking-tight text-[var(--text)]">MCQ<span className="text-[#ff8a2b]">ix</span> <span className="text-[11px] font-bold text-[var(--dim)]">– HSC Prep App</span></p>
-            <p className="truncate text-[11px] font-semibold tracking-wide text-[var(--dim)]">{APP_TAGLINE} · 5 বিষয়</p>
-          </div>
+        <div className="mx-auto flex max-w-3xl items-center gap-2.5 px-4 py-2.5">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[#17110D] ring-1 ring-white/5"><LogoMark size={34} /></span>
+          <p className="font-display truncate text-[21px] font-extrabold leading-none tracking-tight text-[var(--text)]">MCQix</p>
           <div className="ml-auto flex items-center gap-2">
             {!online && (
               <span className="flex items-center gap-1 rounded-full bg-[#ffb020]/15 px-2.5 py-1.5 text-xs font-bold text-[#ffb020]">
@@ -703,17 +701,21 @@ export function App() {
             )}
             <button type="button" onClick={() => open({ name: "streak" })}
               aria-label={`স্ট্রিক ${bn(home.data?.streak ?? 0)} দিন, ক্যালেন্ডার দেখো`}
-              className="flex items-center gap-1 rounded-full border border-[#ffb020]/50 bg-[#ffb020]/10 px-2.5 py-1.5 text-[13px] font-extrabold text-[#ffb020]">
-              <BurningFlame size={16} /> {bn(home.data?.streak ?? 0)}
+              className="flex h-11 items-center gap-1.5 rounded-full bg-[#2A1B10] px-3.5 text-[15px] font-extrabold text-[#FFA25E]">
+              <BurningFlame size={18} /> {toBn(home.data?.streak ?? 0)}
             </button>
             <button type="button"
               onClick={() => open({ name: "notifications" })}
               aria-label={notif.unread > 0 ? `নোটিফিকেশন, ${bn(notif.unread)}টি নতুন` : "নোটিফিকেশন"}
-              className="card card-press relative grid h-9 w-9 place-items-center rounded-full">
-              <Bell size={18} aria-hidden />
+              className="relative grid h-11 w-11 place-items-center rounded-full bg-[#1B2038] text-white">
+              <Bell size={20} aria-hidden />
               {notif.unread > 0 && (
-                <span aria-hidden className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#f43f8e] px-1 text-[11px] font-extrabold text-white">{bn(notif.unread)}</span>
+                <span aria-hidden className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#f43f8e] px-1 text-[11px] font-extrabold text-white">{bn(notif.unread)}</span>
               )}
+            </button>
+            <button type="button" onClick={() => open({ name: "settings" })} aria-label="সেটিংস"
+              className="grid h-11 w-11 place-items-center rounded-full bg-[#1B2038] text-white">
+              <SettingsIcon size={20} aria-hidden />
             </button>
           </div>
         </div>
@@ -781,8 +783,8 @@ export function App() {
       {/* Hidden in the full-screen book reader and during an exam, where
           it overlapped the reader controls / invited accidental exits. */}
       {view.name !== "book" && view.name !== "exam" && !vocabImmersive && !keyboardOpen && (
-      <nav aria-label="প্রধান মেনু" className="fixed inset-x-0 bottom-0 z-20 px-3 pb-safe">
-        <div className="glass mx-auto mb-1.5 grid w-full max-w-[430px] grid-cols-5 gap-1 rounded-[20px] border border-[var(--card-border)] p-1 shadow-[0_10px_28px_rgba(2,4,18,0.34)]">
+      <nav aria-label="প্রধান মেনু" className="fixed inset-x-0 bottom-0 z-20 pb-safe">
+        <div className="mx-auto grid w-full max-w-3xl grid-cols-5 gap-1 border-t border-white/[0.07] bg-[#11142A] px-2 pb-1.5 pt-1.5">
           {navItems.map(([t, label, Icon]) => {
             const isMemo = t === "memorizing";
             // Sub-pages keep their parent tab highlighted: Playground
@@ -801,16 +803,10 @@ export function App() {
             return (
               <button key={t} type="button"
                 onClick={() => (isMemo ? open({ name: "vocab" }) : go(t))}
-                aria-label={isMemo ? "Memorizing — Flashcard, Quick Test, Matching, Spelling" : label}
+                aria-label={isMemo ? "মেমোরাইজ — Flashcard, Quick Test, Matching, Spelling" : label}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-w-0 flex-col items-center gap-0.5 overflow-hidden rounded-[18px] px-0.5 leading-tight transition-all ${isMemo ? `-mt-3 py-0.5 text-[10px] font-extrabold ${active ? "text-[#FF831D]" : "text-[var(--dim)]"}` : `py-1 text-[10px] font-bold ${active ? "bg-[#FF831D] text-white" : "text-[var(--dim)]"}`}`}>
-                {isMemo ? (
-                  <span className={`grid h-10 w-10 place-items-center rounded-full border-4 border-[var(--bg)] ${active ? "bg-[#FF831D] text-white" : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
-                    <Icon size={20} aria-hidden strokeWidth={2.4} />
-                  </span>
-                ) : (
-                  <Icon size={18} aria-hidden strokeWidth={active ? 2.4 : 2} />
-                )}
+                className={`flex min-w-0 flex-col items-center gap-1 overflow-hidden rounded-[16px] px-0.5 py-1.5 text-[11px] font-bold leading-tight transition-all ${active ? "bg-[#2A1B10] text-[#FF831D]" : "text-[#8B93AD]"}`}>
+                <Icon size={22} aria-hidden strokeWidth={active ? 2.4 : 2} />
                 <span className="block w-full truncate text-center">{label}</span>
               </button>
             );
@@ -849,22 +845,23 @@ function UpdateBanner() {
 /* Home bottom report card: fully visible premium summary — overall %
    ring, totals, streak, best subject, grade and per-subject bars. */
 function CountdownFace({ examName, examDate }: { examName: string; examDate: string }) {
-  const [y = 2027, m = 1, d = 5] = examDate.split("-").map(Number);
-  const months = ["জানু", "ফেব্রু", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টে", "অক্টো", "নভে", "ডিসে"];
+  const [y = 2027, m = 6, d = 6] = examDate.split("-").map(Number);
+  const months = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
+  const days = daysToExam(examDate);
   return (
-    <span className="flex items-center gap-3">
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--dim)]">{examName}: {formatBnDate(examDate)} <Pencil size={12} aria-hidden /></span>
-        <span className="mt-1 block">
-          {daysToExam(examDate) > 0 ? (
-            <span className="display-num text-[24px] font-extrabold leading-none">{bn(daysToExam(examDate))} <span className="text-[16px] font-semibold">দিন বাকি</span></span>
-          ) : (<span className="display-num text-[20px] font-extrabold leading-tight">পরীক্ষার দিন এসে গেছে</span>)}
-        </span>
+    <span className="flex items-center gap-3.5">
+      <span aria-hidden className="grid h-[58px] w-[58px] shrink-0 place-items-center rounded-[18px] bg-[#3A2415] text-[#FF831D]">
+        <CalendarDays size={28} />
       </span>
-      <span aria-hidden className="date-tile">
-        <span className="date-tile-month">{months[(m || 1) - 1]}</span>
-        <span className="date-tile-day">{bn(d || 1)}</span>
-        <span className="date-tile-year">{bn(y)}</span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5 text-[18px] font-extrabold leading-tight">{examName} <Pencil size={12} className="text-[var(--dim)]" aria-hidden /></span>
+        <span className="mt-1 block text-[13px] font-semibold text-[var(--dim)]">{toBn(d || 1)} {months[(m || 1) - 1]}, {toBn(y)}</span>
+      </span>
+      <span className="shrink-0 text-right">
+        {days > 0 ? (<>
+          <span className="display-num block text-[40px] font-extrabold leading-none text-[#FF831D]">{toBn(days)}</span>
+          <span className="mt-1 block text-[12px] font-semibold text-[var(--dim)]">দিন বাকি</span>
+        </>) : (<span className="display-num block text-[18px] font-extrabold leading-tight text-[#FF831D]">পরীক্ষার<br />দিন এসে গেছে</span>)}
       </span>
     </span>
   );
@@ -880,9 +877,9 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
   const [examNameDraft, setExamNameDraft] = useState(settings.examName);
   const [examDateDraft, setExamDateDraft] = useState(settings.examDate);
   return (
-    <div className="stagger space-y-2.5 pt-1">
+    <div className="stagger space-y-3.5 pt-1">
       {/* Exam countdown — tap to customize */}
-      <section className="hero-card overflow-hidden p-3">
+      <section className="hero-card overflow-hidden p-4">
         <button type="button" onClick={() => { setExamNameDraft(settings.examName); setExamDateDraft(settings.examDate); setEditingExam((e) => !e); }}
           aria-expanded={editingExam} aria-label="পরীক্ষার কাউন্টডাউন বদলাও"
           className="block w-full text-left">
@@ -924,51 +921,36 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
       {/* 1) Daily challenge first */}
       <button type="button"
         onClick={() => open({ name: "exam", title: "আজকের চ্যালেঞ্জ", scopeLabel: "সব বিষয় মিশিয়ে", minutes: 10, fetchArgs: { scope: "daily", count: 10 } })}
-        style={{ "--tile": "#FFB020" } as CSSProperties} className="tile-color card-press flex h-[56px] w-full items-center gap-2.5 rounded-[16px] px-3 text-left">
-        <span aria-hidden className="icon-tile grid h-9 w-9 shrink-0 place-items-center">
-          <Zap size={19} />
+        style={{ "--tile": "#FFB020" } as CSSProperties} className="tile-color card-press flex w-full items-center gap-3.5 rounded-[22px] p-4 text-left">
+        <span aria-hidden className="icon-tile grid h-[58px] w-[58px] shrink-0 place-items-center">
+          <Trophy size={28} />
         </span>
-        <span className="min-w-0 flex-1 text-[15px] font-bold">আজকের চ্যালেঞ্জ</span>
-        <ChevronRight className="shrink-0" aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[17px] font-extrabold leading-tight">আজকের চ্যালেঞ্জ</span>
+          <span className="mt-1 block text-[13px] font-semibold text-[var(--dim)]">১০টি প্রশ্ন</span>
+        </span>
+        <span aria-hidden className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#FF831D] px-4 py-3 text-[14px] font-extrabold text-[#1F0F02]">
+          <Play size={15} fill="currentColor" /> শুরু করো
+        </span>
       </button>
 
       {/* Mock / Quick / বারবার আসা / দাগানো বই — subject is picked inside */}
       <section aria-label="এক্সাম">
-        <div className="grid grid-cols-2 gap-2.5">
-          <button type="button"
-            onClick={() => openExamTab("mock")}
-            aria-label="Mock Test"
-            style={{ "--tile": "#FF831D" } as CSSProperties} className="tile-color card-press flex h-[76px] items-center gap-2.5 rounded-[16px] p-3 text-left">
-            <span className="icon-tile h-10 w-10 shrink-0">
-              <Target size={22} aria-hidden />
-            </span>
-            <span className="block text-[15px] font-extrabold leading-snug">Mock Test</span>
-            
-          </button>
-          <button type="button"
-            onClick={() => openExamTab("quick")}
-            aria-label="Quick Test"
-            style={{ "--tile": "#FFB020" } as CSSProperties} className="tile-color card-press flex h-[76px] items-center gap-2.5 rounded-[16px] p-3 text-left">
-            <span className="icon-tile h-10 w-10 shrink-0">
-              <Zap size={22} aria-hidden />
-            </span>
-            <span className="block text-[15px] font-extrabold leading-snug">Quick Test</span>
-            
-          </button>
-          <button type="button"
-            onClick={() => open({ name: "pick", action: "important" })}
-            aria-label="বারবার আসা প্রশ্ন — বিষয় বাছো"
-            style={{ "--tile": "#9B7CF5" } as CSSProperties} className="tile-color card-press flex h-[76px] items-center gap-2.5 rounded-[16px] p-3 text-left">
-            <span className="icon-tile h-10 w-10 shrink-0"><Flame size={22} aria-hidden /></span>
-            <span className="block text-[15px] font-extrabold leading-snug">বারবার আসা প্রশ্ন</span>
-            
-          </button>
-          <button type="button" onClick={() => open({ name: "book" })}
-            aria-label="দাগানো বই"
-            style={{ "--tile": "#4B9AFF" } as CSSProperties} className="tile-color card-press flex h-[76px] items-center gap-2.5 rounded-[16px] p-3 text-left">
-            <span className="icon-tile h-10 w-10 shrink-0"><BookOpen size={22} aria-hidden /></span>
-            <span className="block text-[15px] font-extrabold leading-snug">দাগানো বই</span>
-          </button>
+        <div className="grid grid-cols-2 gap-3">
+          {([
+            { label: "Mock Test", color: "#FF831D", Icon: GraduationCap, act: () => openExamTab("mock") },
+            { label: "Quick Test", color: "#FFB020", Icon: Zap, act: () => openExamTab("quick") },
+            { label: "বারবার আসা প্রশ্ন", color: "#9B7CF5", Icon: Repeat2, act: () => open({ name: "pick", action: "important" }) },
+            { label: "দাগানো বই", color: "#4B9AFF", Icon: BookOpen, act: () => open({ name: "book" }) },
+          ] as const).map(({ label, color, Icon, act }) => (
+            <button key={label} type="button" onClick={act} aria-label={label}
+              style={{ "--tile": color } as CSSProperties}
+              className="tile-color space-grid-tile card-press text-left">
+              <Icon aria-hidden className="space-watermark" size={96} strokeWidth={1.4} />
+              <span className="icon-tile"><Icon size={27} aria-hidden /></span>
+              <span className="relative z-[1] block text-[16px] font-extrabold leading-snug">{label}</span>
+            </button>
+          ))}
         </div>
       </section>
 
@@ -1460,10 +1442,8 @@ function SubjectCards({ open }: { open: (v: View) => void }) {
   const byId = new Map((stats.data?.subjects ?? []).map((x) => [x.id, x]));
   return (
     <section aria-label="বিষয়সমূহ">
-      <h2 className="mb-2 flex items-center gap-2 text-[16px] font-extrabold">
-        <span className="icon-tile h-8 w-8"><BookOpen size={16} className="text-[#FFA25E]" aria-hidden /></span> বিষয়সমূহ
-      </h2>
-      <div className="grid grid-cols-2 gap-2.5">
+      <h2 className="mb-2.5 text-[19px] font-extrabold">বিষয়</h2>
+      <div className="grid grid-cols-2 gap-3">
         {SUBJECTS.map((sub, si) => {
           const st = byId.get(sub.id);
           return (
@@ -1471,13 +1451,12 @@ function SubjectCards({ open }: { open: (v: View) => void }) {
               onClick={() => open({ name: "subject", subject: sub.id })}
               aria-label={`${sub.fullName}${st ? ` — ${bn(st.mcq)}টি MCQ${st.cq ? `, ${bn(st.cq)}টি CQ` : ""}` : ""}`}
               style={{ "--tile": sub.color } as CSSProperties}
-              className={`tile-color card-press flex h-[76px] items-center gap-2.5 rounded-[16px] p-3 text-left ${si === SUBJECTS.length - 1 ? "col-span-2" : ""}`}>
-              <span className="icon-tile h-10 w-10 shrink-0">
-                <sub.icon size={22} aria-hidden />
-              </span>
-              <span className="block">
-                <span className="block text-[15px] font-extrabold leading-snug">{sub.name}</span>
-                {st && <span className="block text-[12px] font-semibold text-white/85">{bn(st.mcq)} MCQ{st.cq ? ` · ${bn(st.cq)} CQ` : ""}</span>}
+              className={`tile-color space-grid-tile card-press text-left ${si === SUBJECTS.length - 1 ? "col-span-2" : ""}`}>
+              <sub.icon aria-hidden className="space-watermark" size={96} strokeWidth={1.4} />
+              <span className="icon-tile"><sub.icon size={27} aria-hidden /></span>
+              <span className="relative z-[1] block">
+                <span className="block text-[16px] font-extrabold leading-snug">{sub.name}</span>
+                {st && <span className="mt-0.5 block text-[12px] font-semibold text-[var(--dim)]">{bn(st.mcq)} MCQ{st.cq ? ` · ${bn(st.cq)} CQ` : ""}</span>}
               </span>
             </button>
           );

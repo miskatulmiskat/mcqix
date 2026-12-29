@@ -679,3 +679,30 @@ main h2{margin-bottom:.5rem}
 main .card .icon-tile.h-11{width:40px;height:40px}
 main .space-y-5>:not([hidden])~:not([hidden]){margin-top:.875rem}
 main .space-y-6>:not([hidden])~:not([hidden]){margin-top:1rem}
+
+/* ---------- v4.3.0 Space UI exact (boss screenshot comparison) ----------
+   Dark tint cards (not full gradient), big solid colour icon box
+   top-left, label bottom, faint watermark icon bottom-right.
+   Same card style in every section. Features unchanged. */
+:root{--bg:#0A0D1A;--surface:#151A33;--surface2:#1E2445;--radius:22px}
+.card{border-radius:20px;background:linear-gradient(155deg,#181E3D,#12172F);border:1px solid rgba(255,255,255,.06)}
+.hero-card{border-radius:24px;background:linear-gradient(140deg,#1A2044,#12172F 62%,#2A1C22);border:1px solid rgba(255,255,255,.07)}
+.tile-color{
+  background:linear-gradient(150deg,color-mix(in srgb,var(--tile,#FF831D) 17%,#12172F),color-mix(in srgb,var(--tile,#FF831D) 7%,#0E1226));
+  color:var(--text);border:1px solid color-mix(in srgb,var(--tile,#FF831D) 32%,transparent);
+  box-shadow:0 12px 28px rgba(2,4,18,.38),inset 0 1px 0 rgba(255,255,255,.05);
+  position:relative;overflow:hidden;border-radius:22px;
+}
+.tile-color::after{display:none}
+.tile-color .icon-tile{
+  width:58px;height:58px;border-radius:18px;flex-shrink:0;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--tile,#FF831D) 88%,#fff),var(--tile,#FF831D));
+  border:none;color:#fff;box-shadow:0 10px 22px color-mix(in srgb,var(--tile,#FF831D) 42%,transparent);
+}
+.space-grid-tile{display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-height:138px;padding:16px}
+.space-watermark{position:absolute;right:-14px;bottom:-18px;color:var(--tile,#FF831D);opacity:.13;pointer-events:none}
+.tile-color .text-\[var\(--dim\)\]{color:var(--dim)}
+/* Wide row tiles keep row layout, icon box slightly smaller */
+.tile-color:not(.space-grid-tile) .icon-tile{width:52px;height:52px;border-radius:16px}
+:root[data-theme="light"] .card{background:linear-gradient(155deg,#fff,#FFF6EC)}
+:root[data-theme="light"] .tile-color{background:linear-gradient(150deg,color-mix(in srgb,var(--tile,#FF831D) 16%,#fff),color-mix(in srgb,var(--tile,#FF831D) 6%,#fff));color:var(--text)}
