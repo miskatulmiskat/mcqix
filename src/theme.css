@@ -621,3 +621,22 @@ progress{accent-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.card,.card-press{transition:none}.card-press:active,.card-press:hover{transform:none}}
 
 .tile-color .text-\[var\(--dim\)\]{color:rgba(255,255,255,.85)}
+
+/* ---------- v4.1.1 light-theme legibility ----------
+   Faded dark-theme greys / white overlays were illegible on light
+   cards. Inside light cards (not the always-dark hero), remap them
+   to readable light-theme colours; dim text darkened a step. */
+:root[data-theme="light"]{--dim:#4B5064}
+:root[data-theme="light"] .card .text-\[\#9BA2B5\],
+:root[data-theme="light"] .card .text-\[\#C9CEDE\],
+:root[data-theme="light"] .card .text-\[\#a8b3cf\]{color:#4B5064}
+:root[data-theme="light"] .card .bg-white\/5,
+:root[data-theme="light"] .card .bg-white\/10,
+:root[data-theme="light"] .card .bg-white\/\[0\.06\],
+:root[data-theme="light"] .card .bg-white\/\[0\.07\]{background:var(--surface2)}
+:root[data-theme="light"] .card .text-white\/85,
+:root[data-theme="light"] .card .text-white\/70,
+:root[data-theme="light"] .card .text-white\/60{color:var(--dim)}
+:root[data-theme="light"] .opacity-70{opacity:.88}
+:root[data-theme="light"] .opacity-60{opacity:.82}
+:root[data-theme="light"] .opacity-50{opacity:.75}

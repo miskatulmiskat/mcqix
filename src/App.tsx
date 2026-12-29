@@ -72,7 +72,7 @@ const paperLabel = (paper: number) => (paper === 1 ? "1ম পত্র" : paper
 // "ict-kaj-*" names so saved progress/settings survive the rename).
 const APP_NAME = "MCQix – HSC Prep App";
 const APP_TAGLINE = "Learn & Practice";
-const APP_VERSION = "v4.1.0";
+const APP_VERSION = "v4.1.1";
 
 /* Never a black blank screen: any view crash shows retry/home. */
 class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: string; onHome: () => void }, { failed: boolean }> {
@@ -783,7 +783,19 @@ export function App() {
         <div className="glass mx-auto mb-1.5 grid w-full max-w-[430px] grid-cols-5 gap-1 rounded-[20px] border border-[var(--card-border)] p-1 shadow-[0_10px_28px_rgba(2,4,18,0.34)]">
           {navItems.map(([t, label, Icon]) => {
             const isMemo = t === "memorizing";
-            const active = isMemo ? view.name === "vocab" : tab === t && (view.name === "tab" || (t === "exam" && view.name === "exam-setup"));
+            // Sub-pages keep their parent tab highlighted: Playground
+            // tools, Profile/Settings/Account/Developer, and subject /
+            // bank / book pages (opened from Home) alike.
+            const viewName: string = view.name;
+            const activeTab: Tab =
+              viewName === "vocab" ? "memorizing"
+              : viewName === "tool" ? "playground"
+              : viewName === "settings" || viewName === "account" || viewName === "developer" ? "profile"
+              : viewName === "subject" || viewName === "sbank" || viewName === "bank" || viewName === "book" || viewName === "pick" ? "home"
+              : view.name === "set" || view.name === "cq"
+                ? (view.kind === "bookmarks" || view.kind === "wrong" ? "profile" : tab)
+              : tab;
+            const active = t === activeTab;
             return (
               <button key={t} type="button"
                 onClick={() => (isMemo ? open({ name: "vocab" }) : go(t))}
@@ -2783,7 +2795,7 @@ function ExamRunner({ view, back, open }: {
           <div className="mx-auto mt-3 grid max-w-md grid-cols-3 gap-2 text-center">
             <div className="rounded-2xl bg-white/5 px-1 py-2.5">
               <p className="font-bold text-[#28C99A]">{bn(accuracy)}%</p>
-              <p className="text-[11px] text-[#9BA2B5]">অ্যাকুরেসি</p>
+              <p className="text-[11px] leading-snug text-[#C9CEDE]">চেষ্টা করা প্রশ্নের মধ্যে অ্যাকুরেসি</p>
             </div>
             <div className="rounded-2xl bg-white/5 px-1 py-2.5">
               <p className="font-bold">{bn(Math.floor(timeTaken / 60))}:{bn(String(timeTaken % 60).padStart(2, "0"))}</p>
@@ -3632,6 +3644,7 @@ function loadHighlights(): Record<number, HlStroke[]> {
 function BookPageImg({ src, alt, filter }: { src: string; alt: string; filter?: string }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [show, setShow] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -3651,7 +3664,13 @@ function BookPageImg({ src, alt, filter }: { src: string; alt: string; filter?: 
     <div ref={ref} className="absolute inset-0 bg-white">
       {show && (
         <img src={src} alt={alt} draggable={false} style={{ filter }}
+          onLoad={() => setLoaded(true)} onError={() => setLoaded(true)}
           className="block h-full w-full select-none" />
+      )}
+      {!loaded && (
+        <div className="absolute inset-0 grid place-items-center" role="status" aria-label="পৃষ্ঠা লোড হচ্ছে">
+          <span aria-hidden className="h-9 w-9 animate-spin rounded-full border-[3px] border-[#FF831D]/25 border-t-[#FF831D]" />
+        </div>
       )}
     </div>
   );

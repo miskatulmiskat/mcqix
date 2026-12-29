@@ -1333,7 +1333,7 @@ function FlashScreen({ title, cards, kind, progress, update, recordCard, logSess
 
  if (done || !cur) {
  return (
- <div className="stagger space-y-4">
+ <div className="stagger mx-auto w-full max-w-xl space-y-4">
  <BackBar title={title} back={back} />
  <div className="card pop-in p-6 text-center">
  <p className="text-4xl" aria-hidden>🎉</p>
@@ -1356,14 +1356,14 @@ function FlashScreen({ title, cards, kind, progress, update, recordCard, logSess
  ? progress.bookmarks.includes(cur.vocabId)
  : (progress.savedWords ?? []).includes(cur.word.toLowerCase());
  return (
- <div className="flex min-h-[calc(100dvh-8rem)] flex-col">
+ <div className="mx-auto flex w-full max-w-xl flex-col sm:min-h-0">
  <BackBar title={title} sub={`কার্ড ${bn(idx + 1)}/${bn(deck.length)} · জানা ${bn(known)}টি`} back={back} />
  <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-[var(--surface2)]">
  <div className="h-full rounded-full bg-[#FF831D] transition-all"
  style={{ width: `${(idx / deck.length) * 100}%` }} />
  </div>
 
- <div key={cur.key} className="flip-scene card-next h-[54dvh] min-h-[340px]">
+ <div key={cur.key} className="flip-scene card-next h-[54dvh] max-h-[520px] min-h-[340px] sm:h-[460px] sm:min-h-0">
  <div role="button" tabIndex={0} onClick={flip}
  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } }}
  aria-label={flipped ? "কার্ডের সামনে দেখো" : "কার্ড উল্টিয়ে অর্থ দেখো"}
@@ -1878,7 +1878,7 @@ function QuickScreen({ direct, subject = "english", wrongKeys, recordCard, logSe
  const tag = u.kind === "vocab" ? (WORD_TAG.get(u.q.word.id) ?? "Unit Based") : null;
 
  return (
- <div className="flex min-h-[calc(100dvh-8rem)] flex-col">
+ <div className="mx-auto flex w-full max-w-xl flex-col sm:min-h-0">
  <BackBar title={direct ? direct.title : "Quick Test"}
  sub={`প্রশ্ন ${bn(idx + 1)}/${bn(questions.length)} · স্কোর ${bn(scoreSoFar)}${round > 1 ? ` · ভুলগুলো আবার (${bn(round)})` : ""}`}
  back={() => { setImmersive(false); back(); }} />
@@ -2185,7 +2185,7 @@ function SpellingScreen({ title, pool, recordCard, wrongKeys, logSession, back }
  }
 
  return (
- <div className="flex min-h-[calc(100dvh-8rem)] flex-col">
+ <div className="mx-auto flex w-full max-w-xl flex-col sm:min-h-0">
  <BackBar title={title} sub={`শব্দ ${bn(Math.min(idx + 1, words.length))}/${bn(words.length)} · স্কোর ${bn(score)}`} back={back} />
  <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-[var(--surface2)]">
  <div className="h-full rounded-full bg-[#FF831D] transition-all"
