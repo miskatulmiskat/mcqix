@@ -59,7 +59,7 @@ export default function SqlPlayground() {
  <button key={ex.name} type="button" aria-pressed={active === ex.name}
  onClick={() => { setSql(ex.sql); setActive(ex.name); }}
  className={`h-9 truncate rounded-xl px-0.5 text-[12px] font-bold ${active === ex.name
- ? "bg-[#F07D1A] text-white"
+ ? "bg-[#2563EB] text-white"
  : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
  {ex.name}
  </button>
@@ -75,7 +75,7 @@ export default function SqlPlayground() {
 
  <div className="flex gap-2">
  <button type="button" onClick={() => void exec(sql, true)} disabled={busy}
- className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#F07D1A] py-3 font-bold text-white disabled:opacity-50">
+ className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#2563EB] py-3 font-bold text-white disabled:opacity-50">
  <Play size={17} aria-hidden /> Run
  </button>
  <button type="button" onClick={reset} disabled={busy}

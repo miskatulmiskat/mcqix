@@ -451,7 +451,7 @@ function CountChips({ count, setCount, custom, setCustom, error }: {
  <button key={n} type="button" aria-pressed={count === n && !custom}
  aria-label={`${bn(n)}টি MCQ`}
  onClick={() => { setCount(n); setCustom(""); }}
- className={`display-num rounded-2xl py-3.5 text-lg font-extrabold ${count === n && !custom ? "bg-[#F07D1A] text-white" : "card"}`}>
+ className={`display-num rounded-2xl py-3.5 text-lg font-extrabold ${count === n && !custom ? "bg-[#2563EB] text-white" : "card"}`}>
  {bn(n)}টি
  </button>
  ))}
@@ -466,7 +466,7 @@ function CountChips({ count, setCount, custom, setCustom, error }: {
  if (n >= 1 && n <= 200) setCount(n);
  }}
  className="field display-num mt-2.5 w-full rounded-2xl px-4 py-3.5 text-center text-lg font-extrabold outline-none" />
- {error && <p className="mt-2 text-center text-sm font-bold text-[#E8934A]">{error}</p>}
+ {error && <p className="mt-2 text-center text-sm font-bold text-[#60A5FA]">{error}</p>}
  </section>
  );
 }
@@ -495,7 +495,7 @@ function SpeakerBtn({ word, hidden = false }: { word: string; hidden?: boolean }
  <button type="button" aria-label={`${word} উচ্চারণ শোনো`} aria-hidden={hidden}
  tabIndex={hidden ? -1 : undefined}
  onClick={(e) => { e.stopPropagation(); speak(word); }}
- className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface2)] text-[#F09A4E]">
+ className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface2)] text-[#3B82F6]">
  <Volume2 size={17} aria-hidden />
  </button>
  );
@@ -516,7 +516,7 @@ function WordDetail({ w, progress, update }: {
  </div>
  <div className="mt-2.5 grid grid-cols-2 gap-2">
  <div className="rounded-2xl bg-[var(--surface2)]/80 px-3 py-2">
- <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#F09A4E]">Synonym</p>
+ <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#3B82F6]">Synonym</p>
  <div className="mt-0.5 break-words font-bold"><SynAnt value={w.synonym} /></div>
  </div>
  <div className="rounded-2xl bg-[var(--surface2)]/80 px-3 py-2">
@@ -538,7 +538,7 @@ function WordDetail({ w, progress, update }: {
  )}
  <button type="button" onClick={() => update((p) => toggleVocabBookmark(p, w.id))}
  aria-pressed={bookmarked}
- className={`mt-3 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${bookmarked ? "bg-[#E8934A]/20 text-[#E8934A]" : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
+ className={`mt-3 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${bookmarked ? "bg-[#60A5FA]/20 text-[#60A5FA]" : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
  {bookmarked ? <BookmarkCheck size={14} aria-hidden /> : <Bookmark size={14} aria-hidden />}
  {bookmarked ? "সেভ করা আছে" : "সেভ করো"}
  </button>
@@ -591,7 +591,7 @@ function WordRow({ w, progress, update, forceOpen = false }: {
  <div className="rounded-2xl border border-[var(--card-border)] bg-[var(--surface2)]/80 p-3">
  <div className="grid grid-cols-2 gap-2">
  <div className="rounded-xl bg-[var(--surface)] px-2.5 py-2">
- <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#F09A4E]">Synonym</p>
+ <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#3B82F6]">Synonym</p>
  <p className="mt-0.5 break-words text-sm font-bold leading-snug">{w.synonym.split(",").slice(0, 3).join(",") || "—"}</p>
  </div>
  <div className="rounded-xl bg-[var(--surface)] px-2.5 py-2">
@@ -602,7 +602,7 @@ function WordRow({ w, progress, update, forceOpen = false }: {
  <div className="mt-2 flex justify-end">
  <button type="button" onClick={() => setOwnOpen(true)}
  aria-label={`${w.word} শব্দের পুরো ব্যাখ্যা দেখো`}
- className="flex items-center gap-0.5 rounded-full bg-[#F07D1A] px-3.5 py-1.5 text-xs font-extrabold text-white">
+ className="flex items-center gap-0.5 rounded-full bg-[#2563EB] px-3.5 py-1.5 text-xs font-extrabold text-white">
  ব্যাখ্যা <ChevronDown size={13} aria-hidden />
  </button>
  </div>
@@ -706,13 +706,13 @@ function MemorizingHome({ progress, qb, back, open }: {
  };
 
  const modes = [
- { label: "Flashcard", tile: "#F07D1A", sub: "কার্ড উল্টিয়ে শেখো", Icon: Layers, iconColor: "text-[#F09A4E]", cardCls: "", subCls: "text-[var(--dim)]",
+ { label: "Flashcard", tile: "#2563EB", sub: "কার্ড উল্টিয়ে শেখো", Icon: Layers, iconColor: "text-[#3B82F6]", cardCls: "", subCls: "text-[var(--dim)]",
  onClick: () => ask("Flashcard", (s) => open({ name: "flash", title: `Flashcard · ${s === "bangla" ? "বাংলা" : "English"}`, kind: "flashcard", cards: subjectFlash(s, priorityWordKeys(progress, qb)) })) },
- { label: "Quick Test", tile: "#E8934A", sub: "MCQ প্র্যাকটিস", Icon: Zap, iconColor: "text-[#F09A4E]", cardCls: "", subCls: "text-[var(--dim)]",
+ { label: "Quick Test", tile: "#0EA5E9", sub: "MCQ প্র্যাকটিস", Icon: Zap, iconColor: "text-[#3B82F6]", cardCls: "", subCls: "text-[var(--dim)]",
  onClick: () => ask("Quick Test", (s) => open({ name: "quick", subject: s })) },
- { label: "Matching", tile: "#8B7BB8", sub: "শব্দ-অর্থ মেলাও", Icon: LayoutGrid, iconColor: "text-[#F09A4E]", cardCls: "", subCls: "text-[var(--dim)]",
+ { label: "Matching", tile: "#8B7BB8", sub: "শব্দ-অর্থ মেলাও", Icon: LayoutGrid, iconColor: "text-[#3B82F6]", cardCls: "", subCls: "text-[var(--dim)]",
  onClick: () => ask("Matching", (s) => open({ name: "matching", title: `Matching · ${s === "bangla" ? "বাংলা" : "English"}`, pool: subjectCards(s, true) })) },
- { label: "Spelling", tile: "#2FA37C", sub: "অর্থ দেখে লেখো", Icon: PenLine, iconColor: "text-[#F09A4E]", cardCls: "", subCls: "text-[var(--dim)]",
+ { label: "Spelling", tile: "#2FA37C", sub: "অর্থ দেখে লেখো", Icon: PenLine, iconColor: "text-[#3B82F6]", cardCls: "", subCls: "text-[var(--dim)]",
  onClick: () => ask("Spelling", (s) => open({ name: "spelling", title: `Spelling · ${s === "bangla" ? "বাংলা" : "English"}`, pool: subjectCards(s, true).filter((c) => /^[A-Za-z][A-Za-z-]*$/.test(c.word)) })) },
  ] as const;
 
@@ -722,7 +722,7 @@ function MemorizingHome({ progress, qb, back, open }: {
  sub: `Board প্রশ্ন ${bn(2018)}–${bn(2026)} · ${bn(QB_RECORDS.length)}টি`,
  stat: `শেখা ${bn(qbLearned)}/${bn(QB_RECORDS.length)} · মুখস্থ ${bn(qbMastered)}টি`,
  pct: Math.round((qbLearned / QB_RECORDS.length) * 100),
- tile: "from-[#F07D1A] to-[#F07D1A]",
+ tile: "from-[#2563EB] to-[#2563EB]",
  onClick: () => open({ name: "qbank" }),
  },
  ];
@@ -730,7 +730,7 @@ function MemorizingHome({ progress, qb, back, open }: {
  const recurringCount = QB_MERGED_WORDS.filter((m) => m.records.filter((r) => r.id < 2000).length >= 3).length;
  return (
  <div className="memo-page stagger space-y-3">
- <div className="memo-hero">
+ <div className="memo-hero page-title-row">
   <button type="button" onClick={back} aria-label="পেছনে যাও"
  className="memo-back card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
  <ChevronLeft aria-hidden />
@@ -754,12 +754,12 @@ function MemorizingHome({ progress, qb, back, open }: {
  <div className="grid grid-cols-2 gap-3">
  <button type="button" aria-label="বাংলা"
  onClick={() => { const r = askSubject.run; setAskSubject(null); r("bangla"); }}
- className="card-press rounded-2xl bg-[#F07D1A] p-4 text-center text-[17px] font-extrabold text-white">
+ className="card-press rounded-2xl bg-[#2563EB] p-4 text-center text-[17px] font-extrabold text-white">
  বাংলা
  </button>
  <button type="button" aria-label="English"
  onClick={() => { const r = askSubject.run; setAskSubject(null); r("english"); }}
- className="card-press rounded-2xl bg-[#F07D1A] p-4 text-center text-[17px] font-extrabold text-white">
+ className="card-press rounded-2xl bg-[#2563EB] p-4 text-center text-[17px] font-extrabold text-white">
  English
  </button>
  </div>
@@ -827,7 +827,7 @@ function MemorizingHome({ progress, qb, back, open }: {
  }
  open({ name: "flash", title: `আজকের রিভিশন · ${s === "bangla" ? "বাংলা" : "English"}`, cards, kind: "daily" });
  })}
- style={{ "--tile": "#F07D1A" } as CSSProperties} className="tile-color card-press relative flex w-full items-center gap-3 rounded-[18px] p-3.5 pb-6 text-left">
+ style={{ "--tile": "#2563EB" } as CSSProperties} className="tile-color card-press relative flex w-full items-center gap-3 rounded-[18px] p-3.5 pb-6 text-left">
  <span aria-hidden className="icon-tile h-11 w-11 shrink-0">
  <CalendarCheck size={24} />
  </span>
@@ -842,7 +842,7 @@ function MemorizingHome({ progress, qb, back, open }: {
  </span>
  <ChevronRight className="shrink-0" aria-hidden />
  <span className="absolute inset-x-3.5 bottom-2.5 block h-1 overflow-hidden rounded-full bg-[var(--surface2)]" aria-hidden>
- <span className="block h-full rounded-full bg-[#F07D1A]"
+ <span className="block h-full rounded-full bg-[#2563EB]"
  style={{ width: `${Math.round(((learned + qbLearned) / (ALL_VOCAB_WORDS.length + QB_RECORDS.length)) * 100)}%` }} />
  </span>
  </button>
@@ -906,7 +906,7 @@ function MemorizingHome({ progress, qb, back, open }: {
  </span>
  <ChevronRight className="shrink-0" aria-hidden />
  <span className="absolute inset-x-3.5 bottom-2.5 block h-1 overflow-hidden rounded-full bg-[var(--surface2)]" aria-hidden>
- <span className="block h-full rounded-full bg-[#F07D1A]"
+ <span className="block h-full rounded-full bg-[#2563EB]"
  style={{ width: `${pct}%` }} />
  </span>
  </button>
@@ -918,7 +918,7 @@ function MemorizingHome({ progress, qb, back, open }: {
  className="card p-3.5">
  <h3 className="mb-2.5 flex items-center gap-2 text-[15px] font-bold">
  <span aria-hidden className="icon-tile h-8 w-8">
- <Bookmark className="text-[#F09A4E]" size={17} />
+ <Bookmark className="text-[#3B82F6]" size={17} />
  </span>
  আমার খাতা
  </h3>
@@ -927,7 +927,7 @@ function MemorizingHome({ progress, qb, back, open }: {
  aria-label={`সেভ করা শব্দ, ${bn(savedCount)}টি`}
  onClick={() => open({ name: "wordList", title: "সেভ করা শব্দ", words: bookmarkWords, records: savedQbRecords })}
  className="rounded-2xl bg-[var(--surface2)] px-2 py-3 text-center ring-1 ring-[var(--card-border)] disabled:opacity-45">
- <Bookmark size={22} className="mx-auto text-[#F09A4E]" aria-hidden />
+ <Bookmark size={22} className="mx-auto text-[#3B82F6]" aria-hidden />
  <span className="display-num mt-1 block text-[20px] font-extrabold leading-none">{bn(savedCount)}</span>
  <span className="mt-1 block text-xs font-bold text-[var(--dim)]">সেভ করা</span>
  </button>
@@ -935,7 +935,7 @@ function MemorizingHome({ progress, qb, back, open }: {
  aria-label={`জানি না শব্দ, ${bn(unknownCount)}টি`}
  onClick={() => open({ name: "wordList", title: "জানি না শব্দ", words: unknownWords, records: unknownRecords })}
  className="rounded-2xl bg-[var(--surface2)] px-2 py-3 text-center ring-1 ring-[var(--card-border)] disabled:opacity-45">
- <X size={22} className="mx-auto text-[#F09A4E]" aria-hidden />
+ <X size={22} className="mx-auto text-[#3B82F6]" aria-hidden />
  <span className="display-num mt-1 block text-[20px] font-extrabold leading-none">{bn(unknownCount)}</span>
  <span className="mt-1 block text-xs font-bold text-[var(--dim)]">জানি না</span>
  </button>
@@ -1040,7 +1040,7 @@ function ParivashikScreen({ back, open, wrongKeys }: { back: () => void; open: (
  <button type="button" aria-pressed={recurringOnly}
  aria-label={`বারবার আসা পারিভাষিক শব্দ, ${bn(recurring.length)}টি`}
  onClick={() => { setRecurringOnly((v) => !v); setVisible(40); }}
- className={`card card-press flex w-full items-center gap-3 px-4 py-3.5 text-left ${recurringOnly ? "ring-1 ring-[#E8934A]/60" : ""}`}>
+ className={`card card-press flex w-full items-center gap-3 px-4 py-3.5 text-left ${recurringOnly ? "ring-1 ring-[#60A5FA]/60" : ""}`}>
  <span className="min-w-0 flex-1">
  <span className="block font-bold">🔥 বারবার আসা</span>
  <span className="block text-xs text-[var(--dim)]">3+ বার · {bn(recurring.length)}টি শব্দ</span>
@@ -1135,7 +1135,7 @@ function VocabDeckScreen({ progress, update, back, open, openPractice, openFlash
  <div key={unit.no} className="card overflow-hidden">
  <button type="button" onClick={() => setOpenUnits(expanded ? openUnits.filter((n) => n !== unit.no) : [...openUnits, unit.no])}
  aria-expanded={expanded} className="flex w-full items-center gap-3 p-4 text-left">
- <span className="icon-tile display-num h-10 w-10 shrink-0 font-bold text-[#F09A4E]">{bn(unit.no)}</span>
+ <span className="icon-tile display-num h-10 w-10 shrink-0 font-bold text-[#3B82F6]">{bn(unit.no)}</span>
  <span className="min-w-0 flex-1">
  <span className="block truncate font-bold">Unit {bn(unit.no)} · {unit.name}</span>
  <span className="block text-xs text-[var(--dim)]">
@@ -1149,12 +1149,12 @@ function VocabDeckScreen({ progress, update, back, open, openPractice, openFlash
  <div className="grid grid-cols-2 gap-2 p-1 pb-2">
  <button type="button" onClick={() => openUnitFlash(unit)}
  aria-label={`পুরো Unit ${bn(unit.no)} Flashcard, ${bn(unitWords.length)}টি শব্দ`}
- className="btn-glow flex items-center justify-center gap-1.5 rounded-2xl bg-[#F07D1A] py-3 text-sm font-extrabold text-white">
+ className="btn-glow flex items-center justify-center gap-1.5 rounded-2xl bg-[#2563EB] py-3 text-sm font-extrabold text-white">
  <Layers size={16} aria-hidden /> পুরো Unit · Flashcard
  </button>
  <button type="button" onClick={() => openUnitQuick(unit)}
  aria-label={`পুরো Unit ${bn(unit.no)} Practice`}
- className="btn-glow flex items-center justify-center gap-1.5 rounded-2xl bg-[#F07D1A] py-3 text-sm font-extrabold text-white">
+ className="btn-glow flex items-center justify-center gap-1.5 rounded-2xl bg-[#2563EB] py-3 text-sm font-extrabold text-white">
  <Zap size={16} aria-hidden /> পুরো Unit · Practice
  </button>
  </div>
@@ -1170,7 +1170,7 @@ function VocabDeckScreen({ progress, update, back, open, openPractice, openFlash
  Lesson {bn(lesson.no)} · {lesson.title}
  </span>
  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-[var(--surface2)]">
- <span className="block h-full rounded-full bg-[#F07D1A]" style={{ width: `${pct}%` }} />
+ <span className="block h-full rounded-full bg-[#2563EB]" style={{ width: `${pct}%` }} />
  </span>
  </span>
  <span className="display-num shrink-0 text-xs font-bold text-[var(--dim)]">
@@ -1217,7 +1217,7 @@ function LessonScreen({ unit, lesson, progress, update, back, openFlash, openQui
  onFlash={() => openFlash(shuffle(lesson.words))}
  onPractice={openQuick} />} />
  <div className="-mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--surface2)]" aria-hidden>
- <div className="h-full rounded-full bg-[#F07D1A] transition-all"
+ <div className="h-full rounded-full bg-[#2563EB] transition-all"
  style={{ width: `${lesson.words.length ? Math.round((learned / lesson.words.length) * 100) : 0}%` }} />
  </div>
  <div className="space-y-2">
@@ -1360,7 +1360,7 @@ function FlashScreen({ title, cards, kind, progress, update, recordCard, logSess
  : "সবগুলো জানা — দারুণ!"}
  </p>
  <button type="button" onClick={back}
- className="btn-glow mt-4 w-full rounded-2xl bg-[#F07D1A] py-3.5 font-bold text-white">
+ className="btn-glow mt-4 w-full rounded-2xl bg-[#2563EB] py-3.5 font-bold text-white">
  শেষ
  </button>
  </div>
@@ -1375,7 +1375,7 @@ function FlashScreen({ title, cards, kind, progress, update, recordCard, logSess
  <div className="mx-auto flex w-full max-w-xl flex-col sm:min-h-0">
  <BackBar title={title} sub={`কার্ড ${bn(idx + 1)}/${bn(deck.length)} · জানা ${bn(known)}টি`} back={back} />
  <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-[var(--surface2)]">
- <div className="h-full rounded-full bg-[#F07D1A] transition-all"
+ <div className="h-full rounded-full bg-[#2563EB] transition-all"
  style={{ width: `${(idx / deck.length) * 100}%` }} />
  </div>
 
@@ -1410,7 +1410,7 @@ function FlashScreen({ title, cards, kind, progress, update, recordCard, logSess
  {cur.qb && cur.qb.id < 2000 && (
  <p className="mt-1.5 text-sm text-[#C9CEDE]">
  Board উত্তর ({ASKED_LABEL[cur.qb.asked]}): <span className="font-bold text-white">{cur.qb.answer}</span>
- {cur.qb.doubtful && <span className="ml-2 rounded-full bg-[#E8934A]/20 px-2 py-0.5 text-[11px] font-bold text-[#E8934A]">সন্দেহজনক প্রশ্ন</span>}
+ {cur.qb.doubtful && <span className="ml-2 rounded-full bg-[#60A5FA]/20 px-2 py-0.5 text-[11px] font-bold text-[#60A5FA]">সন্দেহজনক প্রশ্ন</span>}
  </p>
  )}
  {cur.source === "vocab" && (
@@ -1467,7 +1467,7 @@ function FlashScreen({ title, cards, kind, progress, update, recordCard, logSess
  onClick={() => update((p) => cur.vocabId !== undefined
  ? toggleVocabBookmark(p, cur.vocabId)
  : toggleSavedWord(p, cur.word.toLowerCase()))}
- className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-bold ${bookmarked ? "bg-[#E8934A]/20 text-[#E8934A]" : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
+ className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-bold ${bookmarked ? "bg-[#60A5FA]/20 text-[#60A5FA]" : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
  {bookmarked ? <BookmarkCheck size={15} aria-hidden /> : <Bookmark size={15} aria-hidden />} সেভ
  </button>
  </div>
@@ -1480,7 +1480,7 @@ function FlashScreen({ title, cards, kind, progress, update, recordCard, logSess
  </button>
  <button type="button" onClick={() => mark(true)} disabled={!seen}
  aria-label={seen ? "জানি" : "আগে কার্ড উল্টিয়ে অর্থ দেখো"}
- className="flex items-center justify-center gap-2 rounded-2xl bg-[#F07D1A] py-4 text-lg font-extrabold text-white disabled:opacity-40">
+ className="flex items-center justify-center gap-2 rounded-2xl bg-[#2563EB] py-4 text-lg font-extrabold text-white disabled:opacity-40">
  <Check size={20} aria-hidden /> জানি
  </button>
  </div>
@@ -1792,7 +1792,7 @@ function QuickScreen({ direct, subject = "english", wrongKeys, recordCard, logSe
  <button type="button" aria-pressed={mode === "all"}
  aria-label="All সম্পূর্ণ — সব resource থেকে"
  onClick={() => setMode("all")}
- className={`hero-card card-press rounded-3xl p-5 text-left text-white ${mode === "all" ? "ring-2 ring-[#F09A4E]" : "opacity-70"}`}>
+ className={`hero-card card-press rounded-3xl p-5 text-left text-white ${mode === "all" ? "ring-2 ring-[#3B82F6]" : "opacity-70"}`}>
  <span className="block text-xl font-extrabold">All</span>
  <span className="mt-0.5 block text-sm text-[#C9CEDE]">সম্পূর্ণ</span>
  </button>
@@ -1807,7 +1807,7 @@ function QuickScreen({ direct, subject = "english", wrongKeys, recordCard, logSe
  <CountChips count={count} setCount={setCount}
  custom={custom} setCustom={setCustom} error={countError} />
  <button type="button" onClick={start}
- className="btn-glow w-full rounded-2xl bg-[#F07D1A] py-4 text-lg font-extrabold text-white">
+ className="btn-glow w-full rounded-2xl bg-[#2563EB] py-4 text-lg font-extrabold text-white">
  টেস্ট শুরু করো
  </button>
  </div>
@@ -1837,7 +1837,7 @@ function QuickScreen({ direct, subject = "english", wrongKeys, recordCard, logSe
  <RotateCcw size={17} aria-hidden /> আবার দাও
  </button>
  <button type="button" onClick={back}
- className="btn-glow rounded-2xl bg-[#F07D1A] py-3.5 font-bold text-white">
+ className="btn-glow rounded-2xl bg-[#2563EB] py-3.5 font-bold text-white">
  শেষ
  </button>
  </div>
@@ -1899,14 +1899,14 @@ function QuickScreen({ direct, subject = "english", wrongKeys, recordCard, logSe
  sub={`প্রশ্ন ${bn(idx + 1)}/${bn(questions.length)} · স্কোর ${bn(scoreSoFar)}${round > 1 ? ` · ভুলগুলো আবার (${bn(round)})` : ""}`}
  back={() => { setImmersive(false); back(); }} />
  <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-[var(--surface2)]">
- <div className="h-full rounded-full bg-[#F07D1A] transition-all"
+ <div className="h-full rounded-full bg-[#2563EB] transition-all"
  style={{ width: `${(idx / questions.length) * 100}%` }} />
  </div>
  <div className="card p-5">
  <span className="flex flex-wrap items-center gap-2">
  <span className="rounded-full bg-[var(--surface2)] px-2.5 py-1 text-xs font-bold text-[var(--dim)]">{typeLabel}</span>
  {u.kind === "qbank" && u.q.r.doubtful && (
- <span className="rounded-full bg-[#E8934A]/15 px-2 py-0.5 text-[11px] font-bold text-[#E8934A]">সন্দেহজনক প্রশ্ন</span>
+ <span className="rounded-full bg-[#60A5FA]/15 px-2 py-0.5 text-[11px] font-bold text-[#60A5FA]">সন্দেহজনক প্রশ্ন</span>
  )}
  <span className="ml-auto flex shrink-0 items-center gap-2">
  {tag && <span className="text-xs text-[var(--dim)]">{tag}</span>}
@@ -1952,7 +1952,7 @@ function QuickScreen({ direct, subject = "english", wrongKeys, recordCard, logSe
  </div>
  <div className="sticky bottom-3 z-10 mt-3 pb-1">
  <button type="button" onClick={next}
- className="btn-glow w-full rounded-2xl bg-[#F07D1A] py-4 text-lg font-extrabold text-white">
+ className="btn-glow w-full rounded-2xl bg-[#2563EB] py-4 text-lg font-extrabold text-white">
  {idx + 1 >= questions.length ? "ফলাফল দেখো" : "পরের প্রশ্ন"}
  </button>
  </div>
@@ -2052,7 +2052,7 @@ function MatchingScreen({ title, pool, recordCard, wrongKeys, logSession, back }
  sub={`মিলেছে ${bn(matched.size)}/${bn(words.length)} · ভুল ${bn(mistakes)}টি · ${bn(Math.floor(seconds / 60))}:${bn(String(seconds % 60).padStart(2, "0"))}`}
  back={back} />
  <div className="-mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--surface2)]" aria-hidden>
- <div className="h-full rounded-full bg-[#F07D1A] transition-all"
+ <div className="h-full rounded-full bg-[#2563EB] transition-all"
  style={{ width: `${words.length ? Math.round((matched.size / words.length) * 100) : 0}%` }} />
  </div>
  {done ? (
@@ -2067,7 +2067,7 @@ function MatchingScreen({ title, pool, recordCard, wrongKeys, logSession, back }
  <RotateCcw size={17} aria-hidden /> আবার খেলো
  </button>
  <button type="button" onClick={back}
- className="btn-glow rounded-2xl bg-[#F07D1A] py-3.5 font-bold text-white">
+ className="btn-glow rounded-2xl bg-[#2563EB] py-3.5 font-bold text-white">
  শেষ
  </button>
  </div>
@@ -2085,7 +2085,7 @@ function MatchingScreen({ title, pool, recordCard, wrongKeys, logSession, back }
  isMatched
  ? "border border-[#2FA37C]/50 bg-[#2FA37C]/10 text-[#2FA37C]"
  : selected === w.key
- ? "bg-[#F07D1A] text-white ring-2 ring-[#F09A4E]/60"
+ ? "bg-[#2563EB] text-white ring-2 ring-[#3B82F6]/60"
  : "card card-press"}`}>
  <span>{w.word}</span>
  {w.records.length > 0 && !isMatched && (
@@ -2191,7 +2191,7 @@ function SpellingScreen({ title, pool, recordCard, wrongKeys, logSession, back }
  <RotateCcw size={17} aria-hidden /> আবার দাও
  </button>
  <button type="button" onClick={back}
- className="btn-glow rounded-2xl bg-[#F07D1A] py-3.5 font-bold text-white">
+ className="btn-glow rounded-2xl bg-[#2563EB] py-3.5 font-bold text-white">
  শেষ
  </button>
  </div>
@@ -2204,7 +2204,7 @@ function SpellingScreen({ title, pool, recordCard, wrongKeys, logSession, back }
  <div className="mx-auto flex w-full max-w-xl flex-col sm:min-h-0">
  <BackBar title={title} sub={`শব্দ ${bn(Math.min(idx + 1, words.length))}/${bn(words.length)} · স্কোর ${bn(score)}`} back={back} />
  <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-[var(--surface2)]">
- <div className="h-full rounded-full bg-[#F07D1A] transition-all"
+ <div className="h-full rounded-full bg-[#2563EB] transition-all"
  style={{ width: `${(idx / words.length) * 100}%` }} />
  </div>
  <div className="card relative p-5 text-center">
@@ -2227,7 +2227,7 @@ function SpellingScreen({ title, pool, recordCard, wrongKeys, logSession, back }
  disabled={checked !== null}
  className={`field w-full rounded-2xl px-4 py-4 text-center text-xl font-bold outline-none ${
  checked === true ? "border-[#2FA37C]/70" : checked === false ? "border-[#D65A7A]/70" : ""}`} />
- {error && <p className="text-center text-sm font-medium text-[#E8934A]">{error}</p>}
+ {error && <p className="text-center text-sm font-medium text-[#60A5FA]">{error}</p>}
  {checked !== null && (
  <>
  <p className={`pop-in text-center font-bold ${checked ? "text-[#2FA37C]" : "text-[#D98AA0]"}`}>
@@ -2239,7 +2239,7 @@ function SpellingScreen({ title, pool, recordCard, wrongKeys, logSession, back }
  </>
  )}
  <button type="submit"
- className="btn-glow w-full rounded-2xl bg-[#F07D1A] py-4 text-lg font-extrabold text-white">
+ className="btn-glow w-full rounded-2xl bg-[#2563EB] py-4 text-lg font-extrabold text-white">
  {checked === null ? "যাচাই করো" : checked && idx + 1 >= words.length ? "ফলাফল দেখো" : "পরের শব্দ"}
  </button>
  </form>
