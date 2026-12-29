@@ -7,7 +7,7 @@ ChevronDown, ChevronLeft, ChevronRight, CircuitBoard, Clock, Database, Code2, Cp
 Flag, GraduationCap, Home, Layers, Library, Maximize, Minus, Moon, MoonStar, Network, Pencil, Play, Plus, RotateCcw, Scale, Search,
 Settings as SettingsIcon, Sprout, Sun , MessageCircle, Repeat2, FlaskConical, BarChart3,
 Shapes, Shuffle, Sparkles, Star, Target, Terminal, Timer, Trash2, Trophy, User, WifiOff,
-Highlighter, LayoutGrid, Undo2,
+Highlighter, LayoutGrid, Lightbulb, Undo2,
 X, Zap
 } from "lucide-react";
 import { api } from "./api";
@@ -73,7 +73,7 @@ const paperLabel = (paper: number) => (paper === 1 ? "1ম পত্র" : paper
 // "ict-kaj-*" names so saved progress/settings survive the rename).
 const APP_NAME = "MCQix – HSC Prep App";
 const APP_TAGLINE = "Learn & Practice";
-const APP_VERSION = "v4.11.0";
+const APP_VERSION = "v4.12.0";
 
 /* Never a black blank screen: any view crash shows retry/home. */
 class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: string; onHome: () => void }, { failed: boolean }> {
@@ -278,11 +278,12 @@ function loadSettings(): Settings {
     if (merged.examName === "HSC ICT পরীক্ষা") merged.examName = "HSC পরীক্ষা";
     // v4.2.0: old wrong default exam date stored on phones -> correct HSC date.
     if (merged.examDate === "2027-01-05") merged.examDate = "2027-06-06";
-    // v4.11.0: dark black theme becomes the app look once (boss
+    // v4.12.0: readable dark theme becomes the app look once (boss
     // order). Light stays one tap away in Settings and is never
     // forced again after this.
-    if (!localStorage.getItem("ict-kaj-theme-v4110")) {
+    if (!localStorage.getItem("ict-kaj-theme-v4120")) {
       merged.theme = "dark";
+      localStorage.setItem("ict-kaj-theme-v4120", "1");
       localStorage.setItem("ict-kaj-theme-v4110", "1");
       localStorage.setItem("ict-kaj-theme-v4100", "1");
       localStorage.setItem("ict-kaj-theme-v490", "1");
@@ -3420,6 +3421,153 @@ function LogicGate() {
 
 
 /* ---------------- Playground ---------------- */
+/* Playground tasks (boss, 2026-12-29): small task options; tap one,
+   solve the problem, correct shows at once. 3 hints step by step —
+   the last hint gives the full answer away. Solved tasks stay
+   ticked on-device. */
+interface PlayTask {
+  id: string; chapter: number; title: string; problem: string;
+  options: string[]; answer: number; hints: [string, string, string];
+}
+const PLAY_TASKS: PlayTask[] = [
+  { id: "topo-1", chapter: 2, title: "Star Topology", problem: "Star topology-তে সব কম্পিউটার মাঝখানের কোন ডিভাইসের সাথে যুক্ত থাকে?",
+    options: ["Repeater", "Switch / Hub", "Modem", "Printer"], answer: 1,
+    hints: ["মাঝখানের ডিভাইসটা সবাইকে একসাথে জোড়া দেয়।", "নামটা S দিয়ে শুরু — নেটওয়ার্কের কেন্দ্র।", "উত্তর: Switch / Hub — Star topology-তে সব node কেন্দ্রের Switch/Hub-এর সাথে যুক্ত থাকে।"] },
+  { id: "topo-2", chapter: 2, title: "Bus Topology", problem: "Bus topology-তে সব কম্পিউটার যে একটা মূল ক্যাবলের সাথে যুক্ত থাকে, তাকে কী বলে?",
+    options: ["Backbone", "Twisted pair", "Coaxial hub", "Gateway"], answer: 0,
+    hints: ["শরীরের মেরুদণ্ডের ইংরেজি নামটা ভাবো।", "B দিয়ে শুরু, মানে মূল ভিত্তি।", "উত্তর: Backbone — Bus topology-র মূল ক্যাবলকেই backbone বলে।"] },
+  { id: "gate-1", chapter: 3, title: "AND Gate", problem: "AND gate-এ A = 1 আর B = 0 দিলে output কত হবে?",
+    options: ["1", "0", "A-এর সমান", "বলা যাবে না"], answer: 1,
+    hints: ["AND মানে দুটোই সত্য হলেই সত্য।", "একটা ইনপুট 0 থাকলে ফল কী হয় ভাবো।", "উত্তর: 0 — AND gate-এ যেকোনো একটা ইনপুট 0 হলেই output 0।"] },
+  { id: "gate-2", chapter: 3, title: "XOR Gate", problem: "XOR gate-এ দুটো ইনপুটই 1 দিলে output কত হবে?",
+    options: ["1", "0", "2", "বলা যাবে না"], answer: 1,
+    hints: ["XOR মানে ইনপুট দুটো আলাদা হলেই 1।", "এখানে দুটোই একই (1 আর 1)।", "উত্তর: 0 — XOR-এ ইনপুট একই হলে output 0, আলাদা হলে 1।"] },
+  { id: "html-1", chapter: 4, title: "Heading Tag", problem: "HTML-এ সবচেয়ে বড় heading দেখাতে কোন tag ব্যবহার হয়?",
+    options: ["<h6>", "<head>", "<h1>", "<title>"], answer: 2,
+    hints: ["Heading tag h দিয়ে শুরু, সাথে নম্বর।", "নম্বর যত ছোট, লেখা তত বড়।", "উত্তর: <h1> — সবচেয়ে বড় heading-এর tag, <h6> সবচেয়ে ছোট।"] },
+  { id: "html-2", chapter: 4, title: "Link Tag", problem: "HTML-এ অন্য পেজের link বানাতে কোন tag আর attribute লাগে?",
+    options: ["<link src>", "<a href>", "<img href>", "<p link>"], answer: 1,
+    hints: ["Anchor শব্দটা মনে করো।", "Tag এক অক্ষরের, attribute h দিয়ে শুরু।", "উত্তর: <a href=\"...\"> — a হলো anchor tag, href-এ link-এর ঠিকানা থাকে।"] },
+  { id: "c-1", chapter: 5, title: "C Output", problem: "int a = 5, b = 3; printf(\"%d\", a + b); — output কত?",
+    options: ["53", "8", "15", "Error"], answer: 1,
+    hints: ["a + b মানে দুটো সংখ্যার যোগফল।", "5 আর 3 যোগ করো।", "উত্তর: 8 — printf a + b-এর মান 5 + 3 = 8 ছাপাবে।"] },
+  { id: "c-2", chapter: 5, title: "C Loop", problem: "for (i = 1; i <= 3; i++) loop-টা মোট কতবার চলবে?",
+    options: ["2 বার", "3 বার", "4 বার", "অসীম বার"], answer: 1,
+    hints: ["i-এর মানগুলো একে একে লেখো: 1, তারপর…", "i <= 3 পর্যন্ত, মানে 3-ও চলবে।", "উত্তর: 3 বার — i = 1, 2, 3 এই তিনবার loop চলবে, i = 4 হলে থামবে।"] },
+  { id: "sql-1", chapter: 6, title: "SQL SELECT", problem: "students table-এর সব data দেখতে কোন query লিখবে?",
+    options: ["GET * FROM students", "SELECT * FROM students", "SHOW students", "READ students"], answer: 1,
+    hints: ["Data বেছে নেওয়ার ইংরেজি শব্দটা ভাবো।", "* মানে সব column।", "উত্তর: SELECT * FROM students — * দিয়ে সব column-এর সব row দেখায়।"] },
+  { id: "sql-2", chapter: 6, title: "SQL WHERE", problem: "SQL-এ শর্ত দিয়ে data খুঁজতে (যেমন class = 12) কোন keyword লাগে?",
+    options: ["WHEN", "IF", "WHERE", "FILTER"], answer: 2,
+    hints: ["“কোথায়” — এই প্রশ্নের ইংরেজি।", "W দিয়ে শুরু।", "উত্তর: WHERE — যেমন SELECT * FROM students WHERE class = 12;"] },
+];
+const PLAY_TASK_KEY = "ict-kaj-play-tasks";
+function loadSolvedTasks(): string[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PLAY_TASK_KEY) ?? "[]") as unknown;
+    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : [];
+  } catch { return []; }
+}
+function PlaygroundTasks() {
+  const [solved, setSolved] = useState<string[]>(loadSolvedTasks);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [checked, setChecked] = useState<null | boolean>(null);
+  const [hintCount, setHintCount] = useState(0);
+  const task = PLAY_TASKS.find((t) => t.id === openId) ?? null;
+  const openTask = (id: string) => {
+    setOpenId((cur) => (cur === id ? null : id));
+    setPicked(null); setChecked(null); setHintCount(0);
+  };
+  const check = () => {
+    if (!task || picked === null) return;
+    const ok = picked === task.answer;
+    setChecked(ok);
+    if (ok && !solved.includes(task.id)) {
+      const next = [...solved, task.id];
+      setSolved(next);
+      try { localStorage.setItem(PLAY_TASK_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+    }
+  };
+  return (
+    <section className="section-card" aria-label="Playground Task">
+      <h2 className="section-head">
+        <span aria-hidden className="section-head-icon"><Target size={16} /></span>
+        Task
+        <span className="task-count">{bn(solved.length)}/{bn(PLAY_TASKS.length)} সঠিক</span>
+        <span aria-hidden className="section-head-line" />
+      </h2>
+      <div className="grid grid-cols-2 gap-2">
+        {PLAY_TASKS.map((t) => {
+          const done = solved.includes(t.id);
+          const active = openId === t.id;
+          return (
+            <button key={t.id} type="button" onClick={() => openTask(t.id)}
+              aria-expanded={active}
+              aria-label={`Task: ${t.title}, অধ্যায় ${bn(t.chapter)}${done ? ", সঠিক হয়েছে" : ""}`}
+              className={`task-chip ${active ? "task-chip-active" : ""}`}>
+              <span className="task-chip-title">{t.title}</span>
+              <span className="task-chip-meta">
+                <span className="chapter-badge">অধ্যায় {bn(t.chapter)}</span>
+                {done && <span className="task-done"><Check size={14} strokeWidth={3.2} aria-hidden /></span>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {task && (
+        <div className="task-panel pop-in" aria-label={`${task.title} task`}>
+          <p className="task-problem">{task.problem}</p>
+          <div className="mt-2.5 grid gap-2" role="radiogroup" aria-label="উত্তরের option">
+            {task.options.map((opt, i) => {
+              const state = checked === true && i === task.answer ? "task-opt-correct"
+                : checked === false && picked === i ? "task-opt-wrong"
+                : picked === i ? "task-opt-picked" : "";
+              return (
+                <button key={opt} type="button" role="radio" aria-checked={picked === i}
+                  onClick={() => { setPicked(i); setChecked(null); }}
+                  className={`task-opt ${state}`}>
+                  <span aria-hidden className="task-opt-letter">{"কখগঘ"[i]}</span>
+                  <span className="min-w-0 flex-1">{opt}</span>
+                  {checked === true && i === task.answer && <Check size={18} strokeWidth={3} aria-hidden />}
+                </button>
+              );
+            })}
+          </div>
+          {checked === true && (
+            <p role="status" className="task-result task-result-ok">✅ সঠিক হয়েছে!</p>
+          )}
+          {checked === false && (
+            <p role="status" className="task-result task-result-bad">হয়নি — আবার চেষ্টা করো, দরকার হলে hint নাও।</p>
+          )}
+          {hintCount > 0 && (
+            <div className="task-hints" aria-label="Hints">
+              {task.hints.slice(0, hintCount).map((h, i) => (
+                <p key={i} className={i === 2 ? "task-hint task-hint-final" : "task-hint"}>
+                  <b>Hint {bn(i + 1)}:</b> {h}
+                </p>
+              ))}
+            </div>
+          )}
+          <div className="mt-3 flex gap-2">
+            <button type="button" onClick={check} disabled={picked === null}
+              className="task-check-btn">
+              উত্তর যাচাই করো
+            </button>
+            {hintCount < 3 && (
+              <button type="button" onClick={() => setHintCount((c) => Math.min(3, c + 1))}
+                aria-label={`Hint নাও, ${bn(hintCount)}/${bn(3)} নেওয়া হয়েছে`}
+                className="task-hint-btn">
+                <Lightbulb size={17} aria-hidden /> Hint {bn(hintCount)}/{bn(3)}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function PlaygroundView({ open }: { open: (v: View) => void }) {
   const groups: { chapter: number; tools: { tool: Tool; title: string; icon: typeof Code2; color: string; bg: string }[] }[] = [
     {
@@ -3478,6 +3626,7 @@ function PlaygroundView({ open }: { open: (v: View) => void }) {
           </button>
         ))}
       </div>
+      <PlaygroundTasks />
     </div>
   );
 }
@@ -4949,7 +5098,7 @@ function ProfileView({ open, settings, updateSettings }: {
   };
 
   return (
-    <div className="stagger space-y-3">
+    <div className="stagger space-y-3 profile-view">
 
       {/* Section 1 — the user's own account, history and collections */}
       <section aria-label="আমার অ্যাকাউন্ট" className="space-y-3">
@@ -5536,7 +5685,7 @@ function SettingsView({ back, settings, updateSettings, open }: {
       const keys = [
         "ict-kaj-outbox", "ict-kaj-last-mock", "ict-kaj-vocab-progress",
         "mcqix-exam-seen", "ict-kaj-book-page", "ict-kaj-book-marks",
-        "ict-kaj-book-highlights", "ict-kaj-notifications-read",
+        "ict-kaj-book-highlights", "ict-kaj-notifications-read", "ict-kaj-play-tasks",
       ];
       for (const k of keys) { try { localStorage.removeItem(k); } catch { /* ignore */ } }
       try {
@@ -5566,8 +5715,8 @@ function SettingsView({ back, settings, updateSettings, open }: {
   );
 
   return (
-    <div className="stagger space-y-3">
-      <div className="flex items-center gap-2.5">
+    <div className="stagger space-y-3 settings-view">
+      <div className="settings-top flex items-center gap-2.5">
         <button type="button" onClick={back} aria-label="পেছনে যাও" className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
           <ChevronLeft aria-hidden />
         </button>
