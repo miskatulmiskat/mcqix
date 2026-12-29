@@ -729,9 +729,23 @@ function MemorizingHome({ progress, qb, back, open }: {
 
  const recurringCount = QB_MERGED_WORDS.filter((m) => m.records.filter((r) => r.id < 2000).length >= 3).length;
  return (
- <div className="stagger space-y-3">
- <BackBar title="Memorizing"
- sub={`Unit Based ${bn(ALL_VOCAB_WORDS.length)}টি শব্দ · Question Bank ${bn(QB_RECORDS.length)}টি`} back={back} />
+ <div className="memo-page stagger space-y-3">
+ <div className="memo-hero">
+  <button type="button" onClick={back} aria-label="পেছনে যাও"
+ className="memo-back card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
+ <ChevronLeft aria-hidden />
+ </button>
+ <span aria-hidden className="memo-hero-icon"><Layers size={26} /></span>
+ <div className="min-w-0 flex-1">
+ <h2 className="truncate text-[22px] font-extrabold leading-tight">Memorizing</h2>
+ <p className="truncate text-[13px] font-semibold text-[var(--dim)]">
+ Unit Based {bn(ALL_VOCAB_WORDS.length)}টি শব্দ · Question Bank {bn(QB_RECORDS.length)}টি
+ </p>
+ </div>
+ {dueCount > 0 && (
+ <span className="memo-due-pill shrink-0">রিভিশন {bn(dueCount)}</span>
+ )}
+ </div>
 
  {askSubject && (
  <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-5" role="dialog" aria-label={`${askSubject.title} — বিষয় বেছে নাও`}>
@@ -839,22 +853,24 @@ function MemorizingHome({ progress, qb, back, open }: {
  <div className="grid grid-cols-2 gap-2.5">
  {modes.slice(0, 2).map(({ label, sub, Icon, tile, onClick }) => (
  <button key={label} type="button" onClick={onClick} aria-label={`${label} — ${sub}`}
- style={{ "--tile": tile } as CSSProperties} className="tile-color space-grid-tile card-press text-left">
- <span aria-hidden className="icon-tile h-10 w-10">
- <Icon size={22} />
+ style={{ "--tile": tile } as CSSProperties} className="tile-color memo-tile space-grid-tile card-press text-left">
+ <Icon aria-hidden className="space-watermark" size={96} strokeWidth={1.4} />
+ <span aria-hidden className="icon-tile">
+ <Icon size={27} />
  </span>
- <span className="min-w-0"><span className="block truncate text-[14px] font-extrabold leading-snug">{label}</span><span className="block truncate text-[11px] font-semibold text-white/85">{sub}</span></span>
+ <span className="relative z-[1] min-w-0 block"><span className="block truncate text-[16px] font-extrabold leading-snug">{label}</span><span className="mt-0.5 block truncate text-[12px] font-semibold text-[var(--dim)]">{sub}</span></span>
  </button>
  ))}
  </div>
  <div className="grid grid-cols-2 gap-2.5">
  {modes.slice(2).map(({ label, sub, Icon, tile, onClick }) => (
  <button key={label} type="button" onClick={onClick} aria-label={`${label} — ${sub}`}
- style={{ "--tile": tile } as CSSProperties} className="tile-color space-grid-tile card-press text-left">
- <span aria-hidden className="icon-tile h-10 w-10">
- <Icon size={22} />
+ style={{ "--tile": tile } as CSSProperties} className="tile-color memo-tile space-grid-tile card-press text-left">
+ <Icon aria-hidden className="space-watermark" size={96} strokeWidth={1.4} />
+ <span aria-hidden className="icon-tile">
+ <Icon size={27} />
  </span>
- <span className="min-w-0"><span className="block truncate text-[14px] font-extrabold leading-snug">{label}</span><span className="block truncate text-[11px] font-semibold text-white/85">{sub}</span></span>
+ <span className="relative z-[1] min-w-0 block"><span className="block truncate text-[16px] font-extrabold leading-snug">{label}</span><span className="mt-0.5 block truncate text-[12px] font-semibold text-[var(--dim)]">{sub}</span></span>
  </button>
  ))}
  </div>

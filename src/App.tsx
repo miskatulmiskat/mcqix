@@ -26,6 +26,7 @@ import { registerBackInterceptor, runBackInterceptors } from "./backGuard";
 import { useNotifications, markNotificationRead, markAllNotificationsRead } from "./notifications";
 import { useUpdateAvailable, applyUpdate } from "./update";
 import { Q_IMAGES } from "./qImages";
+import { loadUserData } from "./store";
 
 // English Vocabulary (bundled word data) loads on demand so Home stays light.
 const VocabView = lazy(() => import("./VocabView"));
@@ -72,7 +73,7 @@ const paperLabel = (paper: number) => (paper === 1 ? "1ম পত্র" : paper
 // "ict-kaj-*" names so saved progress/settings survive the rename).
 const APP_NAME = "MCQix – HSC Prep App";
 const APP_TAGLINE = "Learn & Practice";
-const APP_VERSION = "v4.3.0";
+const APP_VERSION = "v4.4.0";
 
 /* Never a black blank screen: any view crash shows retry/home. */
 class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: string; onHome: () => void }, { failed: boolean }> {
@@ -196,6 +197,11 @@ const toBn = (v: number | string) => String(v).replace(/[0-9]/g, (d) => "০১�
 function LoadingSkeleton({ label = "লোড হচ্ছে…" }: { label?: string }) {
   return (
     <div role="status" aria-label={label} className="space-y-3 py-2">
+      <div className="flex flex-col items-center gap-2 py-3" aria-hidden>
+        <span className="loading-ring"><LogoMark size={40} /></span>
+        <span className="font-display text-[18px] font-extrabold">MCQ<span className="text-[#FF831D]">ix</span></span>
+        <span className="loading-bar"><i /></span>
+      </div>
       <div className="skeleton h-28" aria-hidden />
       <div className="skeleton h-16" aria-hidden />
       <div className="grid grid-cols-2 gap-3" aria-hidden>
@@ -665,11 +671,11 @@ export function App() {
   // Leaderboard deleted for now (user, 2026-12-20 — will return later).
   // XP/score data stays in getHome; design notes in DATA-PLAN.md.
   const navItems = [
-    ["home", "হোম", Home],
-    ["exam", "পরীক্ষা", GraduationCap],
-    ["memorizing", "মেমোরাইজ", Layers],
-    ["playground", "হাতে-কলমে", FlaskConical],
-    ["profile", "অগ্রগতি", BarChart3],
+    ["home", "Home", Home],
+    ["exam", "Exam", GraduationCap],
+    ["memorizing", "Memorizing", Layers],
+    ["playground", "Playground", FlaskConical],
+    ["profile", "Profile", User],
   ] as const;
 
   return (
@@ -689,10 +695,10 @@ export function App() {
         <AuthGate updateSettings={updateSettings} />
       )}
             {(view.name === "tab" || view.name === "exam-setup" || view.name === "vocab") && (
-      <header className="sticky top-0 z-20 pt-safe" style={{background:"var(--bg)"}}>
-        <div className="mx-auto flex max-w-3xl items-center gap-2.5 px-4 py-2.5">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[#17110D] ring-1 ring-white/5"><LogoMark size={34} /></span>
-          <p className="font-display truncate text-[21px] font-extrabold leading-none tracking-tight text-[var(--text)]">MCQix</p>
+      <header className="app-header sticky top-0 z-20 pt-safe">
+        <div className="header-bar mx-auto flex max-w-3xl items-center gap-2.5">
+          <span className="header-logo grid shrink-0 place-items-center"><LogoMark size={32} /></span>
+          <p className="font-display truncate text-[21px] font-extrabold leading-none tracking-tight text-[var(--text)]">MCQ<span className="text-[#FF831D]">ix</span></p>
           <div className="ml-auto flex items-center gap-2">
             {!online && (
               <span className="flex items-center gap-1 rounded-full bg-[#ffb020]/15 px-2.5 py-1.5 text-xs font-bold text-[#ffb020]">
@@ -701,20 +707,20 @@ export function App() {
             )}
             <button type="button" onClick={() => open({ name: "streak" })}
               aria-label={`স্ট্রিক ${bn(home.data?.streak ?? 0)} দিন, ক্যালেন্ডার দেখো`}
-              className="flex h-11 items-center gap-1.5 rounded-full bg-[#2A1B10] px-3.5 text-[15px] font-extrabold text-[#FFA25E]">
+              className="header-chip flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-extrabold text-[#FFA25E]">
               <BurningFlame size={18} /> {toBn(home.data?.streak ?? 0)}
             </button>
             <button type="button"
               onClick={() => open({ name: "notifications" })}
               aria-label={notif.unread > 0 ? `নোটিফিকেশন, ${bn(notif.unread)}টি নতুন` : "নোটিফিকেশন"}
-              className="relative grid h-11 w-11 place-items-center rounded-full bg-[#1B2038] text-white">
+              className="header-btn relative grid h-10 w-10 place-items-center rounded-full text-white">
               <Bell size={20} aria-hidden />
               {notif.unread > 0 && (
                 <span aria-hidden className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#f43f8e] px-1 text-[11px] font-extrabold text-white">{bn(notif.unread)}</span>
               )}
             </button>
             <button type="button" onClick={() => open({ name: "settings" })} aria-label="সেটিংস"
-              className="grid h-11 w-11 place-items-center rounded-full bg-[#1B2038] text-white">
+              className="header-btn grid h-10 w-10 place-items-center rounded-full text-white">
               <SettingsIcon size={20} aria-hidden />
             </button>
           </div>
@@ -783,8 +789,8 @@ export function App() {
       {/* Hidden in the full-screen book reader and during an exam, where
           it overlapped the reader controls / invited accidental exits. */}
       {view.name !== "book" && view.name !== "exam" && !vocabImmersive && !keyboardOpen && (
-      <nav aria-label="প্রধান মেনু" className="fixed inset-x-0 bottom-0 z-20 pb-safe">
-        <div className="mx-auto grid w-full max-w-3xl grid-cols-5 gap-1 border-t border-white/[0.07] bg-[#11142A] px-2 pb-1.5 pt-1.5">
+      <nav aria-label="Main menu" className="fixed inset-x-0 bottom-0 z-20 pb-safe">
+        <div className="bottom-nav-bar mx-auto grid w-full max-w-3xl grid-cols-5 gap-1 px-2 pb-1.5 pt-2">
           {navItems.map(([t, label, Icon]) => {
             const isMemo = t === "memorizing";
             // Sub-pages keep their parent tab highlighted: Playground
@@ -803,10 +809,16 @@ export function App() {
             return (
               <button key={t} type="button"
                 onClick={() => (isMemo ? open({ name: "vocab" }) : go(t))}
-                aria-label={isMemo ? "মেমোরাইজ — Flashcard, Quick Test, Matching, Spelling" : label}
+                aria-label={isMemo ? "Memorizing — Flashcard, Quick Test, Matching, Spelling" : label}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-w-0 flex-col items-center gap-1 overflow-hidden rounded-[16px] px-0.5 py-1.5 text-[11px] font-bold leading-tight transition-all ${active ? "bg-[#2A1B10] text-[#FF831D]" : "text-[#8B93AD]"}`}>
-                <Icon size={22} aria-hidden strokeWidth={active ? 2.4 : 2} />
+                className={isMemo
+                  ? `nav-memo flex min-w-0 flex-col items-center gap-0.5 px-0.5 text-[11px] font-extrabold leading-tight ${active ? "nav-memo-active" : ""}`
+                  : `flex min-w-0 flex-col items-center gap-1 overflow-hidden rounded-[16px] px-0.5 py-1.5 text-[11px] font-bold leading-tight transition-all ${active ? "bg-[#2A1B10] text-[#FF831D]" : "text-[#8B93AD]"}`}>
+                {isMemo ? (
+                  <span aria-hidden className="nav-memo-btn"><Icon size={25} strokeWidth={2.3} /></span>
+                ) : (
+                  <Icon size={22} aria-hidden strokeWidth={active ? 2.4 : 2} />
+                )}
                 <span className="block w-full truncate text-center">{label}</span>
               </button>
             );
@@ -935,20 +947,21 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
       </button>
 
       {/* Mock / Quick / বারবার আসা / দাগানো বই — subject is picked inside */}
-      <section aria-label="এক্সাম">
+      <section aria-label="পরীক্ষা">
+        <h2 className="section-head"><span className="section-head-icon exam-head-icon"><Timer size={17} aria-hidden /></span>পরীক্ষা<span className="section-head-line" aria-hidden /></h2>
         <div className="grid grid-cols-2 gap-3">
           {([
-            { label: "Mock Test", color: "#FF831D", Icon: GraduationCap, act: () => openExamTab("mock") },
-            { label: "Quick Test", color: "#FFB020", Icon: Zap, act: () => openExamTab("quick") },
-            { label: "বারবার আসা প্রশ্ন", color: "#9B7CF5", Icon: Repeat2, act: () => open({ name: "pick", action: "important" }) },
-            { label: "দাগানো বই", color: "#4B9AFF", Icon: BookOpen, act: () => open({ name: "book" }) },
-          ] as const).map(({ label, color, Icon, act }) => (
+            { label: "Mock Test", sub: "সময় ধরে পরীক্ষা", color: "#FF831D", Icon: GraduationCap, act: () => openExamTab("mock") },
+            { label: "Quick Test", sub: "সাথে সাথে উত্তর", color: "#FFB020", Icon: Zap, act: () => openExamTab("quick") },
+            { label: "বারবার আসা প্রশ্ন", sub: "গুরুত্বপূর্ণ প্রশ্ন", color: "#9B7CF5", Icon: Repeat2, act: () => open({ name: "pick", action: "important" }) },
+            { label: "দাগানো বই", sub: "বই পড়ে শেখো", color: "#4B9AFF", Icon: BookOpen, act: () => open({ name: "book" }) },
+          ] as const).map(({ label, sub, color, Icon, act }) => (
             <button key={label} type="button" onClick={act} aria-label={label}
               style={{ "--tile": color } as CSSProperties}
-              className="tile-color space-grid-tile card-press text-left">
+              className="tile-color exam-tile space-grid-tile card-press text-left">
               <Icon aria-hidden className="space-watermark" size={96} strokeWidth={1.4} />
               <span className="icon-tile"><Icon size={27} aria-hidden /></span>
-              <span className="relative z-[1] block text-[16px] font-extrabold leading-snug">{label}</span>
+              <span className="relative z-[1] block"><span className="block text-[16px] font-extrabold leading-snug">{label}</span><span className="mt-0.5 block text-[12px] font-semibold text-[var(--dim)]">{sub}</span></span>
             </button>
           ))}
         </div>
@@ -1442,7 +1455,7 @@ function SubjectCards({ open }: { open: (v: View) => void }) {
   const byId = new Map((stats.data?.subjects ?? []).map((x) => [x.id, x]));
   return (
     <section aria-label="বিষয়সমূহ">
-      <h2 className="mb-2.5 text-[19px] font-extrabold">বিষয়</h2>
+      <h2 className="section-head"><span className="section-head-icon subject-head-icon"><BookOpen size={17} aria-hidden /></span>বিষয়<span className="section-head-line" aria-hidden /></h2>
       <div className="grid grid-cols-2 gap-3">
         {SUBJECTS.map((sub, si) => {
           const st = byId.get(sub.id);
@@ -1451,7 +1464,7 @@ function SubjectCards({ open }: { open: (v: View) => void }) {
               onClick={() => open({ name: "subject", subject: sub.id })}
               aria-label={`${sub.fullName}${st ? ` — ${bn(st.mcq)}টি MCQ${st.cq ? `, ${bn(st.cq)}টি CQ` : ""}` : ""}`}
               style={{ "--tile": sub.color } as CSSProperties}
-              className={`tile-color space-grid-tile card-press text-left ${si === SUBJECTS.length - 1 ? "col-span-2" : ""}`}>
+              className={`tile-color subject-tile space-grid-tile card-press text-left ${si === SUBJECTS.length - 1 ? "col-span-2 subject-tile-wide" : ""}`}>
               <sub.icon aria-hidden className="space-watermark" size={96} strokeWidth={1.4} />
               <span className="icon-tile"><sub.icon size={27} aria-hidden /></span>
               <span className="relative z-[1] block">
@@ -2043,26 +2056,25 @@ function ExamView({ mode, setMode, open, solo = false, back }: {
             {mode === "mock" ? "Mock Test" : "Quick Test"}
           </h1>
         </div>
-      ) : (
-        <div role="tablist" aria-label="পরীক্ষার ধরন" className="grid grid-cols-2 gap-2">
+      ) : (<>
+        <h1 className="section-head"><span className="section-head-icon exam-head-icon"><Target size={17} aria-hidden /></span>Exam<span className="section-head-line" aria-hidden /></h1>
+        <div role="tablist" aria-label="পরীক্ষার ধরন" className="grid grid-cols-2 gap-2.5">
           {cards.map((c) => {
             const active = mode === c.m;
             return (
               <button key={c.m} type="button" role="tab" aria-selected={active}
                 onClick={() => setMode(c.m)}
                 aria-label={`${c.title} — ${c.sub}`}
-                className={`card-press flex h-[52px] items-center rounded-[16px] border px-3.5 text-left transition-all ${active
-                  ? "border-transparent bg-[#FF831D] text-white"
-                  : "card text-[var(--dim)]"}`}>
-                <span className="flex items-center gap-2 text-[15px] font-extrabold leading-tight">
-                  <c.icon size={18} aria-hidden /> {c.title}
-                  {active && <Check size={15} strokeWidth={3} aria-hidden />}
+                className={`exam-mode-card card-press flex items-center rounded-[18px] border px-3.5 py-3 text-left transition-all ${active ? "exam-mode-active" : "card text-[var(--dim)]"}`}>
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2 text-[16px] font-extrabold leading-tight"><c.icon size={19} aria-hidden /> {c.title}{active && <Check size={15} strokeWidth={3} aria-hidden />}</span>
+                  <span className={`mt-1 block text-[12px] font-semibold ${active ? "text-white/85" : "text-[var(--dim)]"}`}>{c.sub}</span>
                 </span>
               </button>
             );
           })}
         </div>
-      )}
+      </>)}
       <TestSetup key={mode} mode={mode} open={open} />
     </div>
   );
@@ -3426,6 +3438,7 @@ function PlaygroundView({ open }: { open: (v: View) => void }) {
   ];
   return (
     <div className="stagger space-y-3">
+      <h1 className="section-head"><span className="section-head-icon play-head-icon"><FlaskConical size={17} aria-hidden /></span>Playground<span className="section-head-line" aria-hidden /></h1>
       {groups.map((g) => {
         const ch = CHAPTERS[g.chapter - 1];
         return (
@@ -3439,11 +3452,12 @@ function PlaygroundView({ open }: { open: (v: View) => void }) {
                 <button key={t.tool} type="button" onClick={() => open({ name: "tool", tool: t.tool })}
                   aria-label={`${t.title} খোলো`}
                   style={{ "--tile": t.color } as CSSProperties}
-                  className="tile-color card-press flex h-[58px] w-full items-center gap-2.5 rounded-[16px] px-3 text-left">
-                  <span className="icon-tile h-10 w-10 shrink-0">
-                    <t.icon size={22} aria-hidden />
+                  className="tile-color play-tile card-press relative flex w-full items-center gap-3 rounded-[18px] px-3.5 py-3 text-left">
+                  <t.icon aria-hidden className="space-watermark" size={72} strokeWidth={1.4} />
+                  <span className="icon-tile shrink-0">
+                    <t.icon size={24} aria-hidden />
                   </span>
-                  <span className="min-w-0 flex-1 text-[15px] font-bold leading-snug">{t.title}</span>
+                  <span className="relative z-[1] min-w-0 flex-1"><span className="block text-[15px] font-bold leading-snug">{t.title}</span><span className="mt-0.5 block text-[12px] font-semibold text-[var(--dim)]">অধ্যায় {bn(g.chapter)} · হাতে-কলমে শেখো</span></span>
                   <ChevronRight size={18} className="shrink-0 text-white/85" aria-hidden />
                 </button>
               ))}
@@ -4747,6 +4761,111 @@ function OfflineDownloadCard() {
 }
 
 /* ---------------- Profile ---------------- */
+/* Weekly / monthly progress from real saved activity only:
+   attempts (MCQ) + vocab sessions (Memorizing), mock count apart.
+   No activity = honest zero, never invented numbers. */
+function ProgressPeriods() {
+  const [period, setPeriod] = useState<"week" | "month">("week");
+  const stats = useMemo(() => {
+    const data = loadUserData();
+    const dayKey = (ms: number) =>
+      new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+    const today = new Date(`${dayKey(Date.now())}T12:00:00`);
+    const keyOf = (offset: number) => {
+      const d = new Date(today); d.setDate(d.getDate() - offset);
+      return d.toLocaleDateString("en-CA");
+    };
+    type Day = { total: number; correct: number; mocks: number };
+    const byDay = new Map<string, Day>();
+    const add = (ms: number, total: number, correct: number, mocks = 0) => {
+      if (!Number.isFinite(ms)) return;
+      const k = dayKey(ms);
+      const d = byDay.get(k) ?? { total: 0, correct: 0, mocks: 0 };
+      d.total += total; d.correct += correct; d.mocks += mocks;
+      byDay.set(k, d);
+    };
+    for (const a of data.attempts) add(a.createdAt, 1, a.correct ? 1 : 0);
+    for (const v of data.vocab) add(v.createdAt, v.total, v.correct);
+    for (const m of data.mocks) add(m.createdAt, 0, 0, 1);
+    const range = (from: number, to: number) => {
+      let total = 0, correct = 0, mocks = 0, active = 0;
+      for (let i = from; i <= to; i++) {
+        const d = byDay.get(keyOf(i));
+        if (!d) continue;
+        total += d.total; correct += d.correct; mocks += d.mocks;
+        if (d.total > 0 || d.mocks > 0) active++;
+      }
+      return { total, correct, mocks, active,
+        acc: total > 0 ? Math.round((correct / total) * 100) : null };
+    };
+    const days7 = Array.from({ length: 7 }, (_, i) => {
+      const offset = 6 - i;
+      const d = new Date(today); d.setDate(d.getDate() - offset);
+      return { label: ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহ", "শুক্র", "শনি"][d.getDay()],
+        count: byDay.get(keyOf(offset))?.total ?? 0, today: offset === 0 };
+    });
+    return { week: range(0, 6), prevWeek: range(7, 13),
+      month: range(0, 29), prevMonth: range(30, 59), days7 };
+  }, []);
+  const cur = period === "week" ? stats.week : stats.month;
+  const prev = period === "week" ? stats.prevWeek : stats.prevMonth;
+  const diff = cur.total - prev.total;
+  const maxDay = Math.max(1, ...stats.days7.map((d) => d.count));
+  return (
+    <section aria-label="সাপ্তাহিক ও মাসিক অগ্রগতি" className="card p-3.5">
+      <div className="flex items-center gap-2.5">
+        <span aria-hidden className="icon-tile h-10 w-10 shrink-0">
+          <BarChart3 size={20} className="text-[#FFA25E]" />
+        </span>
+        <h3 className="min-w-0 flex-1 text-[17px] font-extrabold">অগ্রগতি</h3>
+        <div className="flex shrink-0 rounded-full bg-[var(--surface2)] p-1" role="tablist" aria-label="সময় বাছো">
+          {([["week", "সাপ্তাহিক"], ["month", "মাসিক"]] as const).map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={period === k}
+              onClick={() => setPeriod(k)}
+              className={`rounded-full px-3 py-1.5 text-[13px] font-extrabold transition-colors ${period === k ? "bg-[#FF831D] text-white" : "text-[var(--dim)]"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="mt-1 text-[13px] text-[var(--dim)]">
+        {period === "week" ? "শেষ ৭ দিন" : "শেষ ৩০ দিন"} · আগের {period === "week" ? "৭" : "৩০"} দিনের তুলনায়{" "}
+        <span className={`font-extrabold ${diff > 0 ? "text-[#28C99A]" : diff < 0 ? "text-[#F06B76]" : ""}`}>
+          {diff > 0 ? `+${bn(diff)}` : bn(diff)}
+        </span>
+      </p>
+      <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+        {[
+          [`${bn(cur.total)}`, "প্র্যাকটিস"],
+          [cur.acc === null ? "—" : `${bn(cur.acc)}%`, "সঠিক হার"],
+          [`${bn(cur.active)} দিন`, "সক্রিয়"],
+          [`${bn(cur.mocks)}টি`, "পরীক্ষা"],
+        ].map(([value, label]) => (
+          <div key={label} className="profile-stat rounded-2xl px-1 py-2.5">
+            <span className="display-num block text-[16px] font-extrabold">{value}</span>
+            <span className="block text-[12px] text-[var(--dim)]">{label}</span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 flex h-[76px] items-end gap-2" aria-label="শেষ ৭ দিনের প্র্যাকটিস">
+        {stats.days7.map((d, i) => (
+          <div key={i} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+            <span className="text-[11px] font-bold text-[var(--dim)]">{d.count > 0 ? bn(d.count) : ""}</span>
+            <span aria-hidden className={`w-full max-w-[26px] rounded-t-lg ${d.today ? "bg-[#FF831D]" : "bg-[#FF831D]/35"}`}
+              style={{ height: `${Math.max(5, Math.round((d.count / maxDay) * 42))}px` }} />
+            <span className={`text-[11px] font-bold ${d.today ? "text-[#FFA25E]" : "text-[var(--dim)]"}`}>{d.label}</span>
+          </div>
+        ))}
+      </div>
+      {cur.total === 0 && (
+        <p className="mt-2 text-center text-[13px] text-[var(--dim)]">
+          এই সময়ে প্র্যাকটিস হয়নি — শুরু করলেই এখানে হিসাব আসবে।
+        </p>
+      )}
+    </section>
+  );
+}
+
 function ProfileView({ open, settings, updateSettings }: {
   open: (v: View) => void;
   settings: Settings;
@@ -4822,7 +4941,7 @@ function ProfileView({ open, settings, updateSettings }: {
       {/* Section 1 — the user's own account, history and collections */}
       <section aria-label="আমার অ্যাকাউন্ট" className="space-y-3">
       <ProfileSectionHeading>আমার অ্যাকাউন্ট</ProfileSectionHeading>
-      <section className="hero-card relative rounded-[20px] p-3.5 text-white">
+      <section className="hero-card profile-hero relative rounded-[22px] p-4 text-white">
         <div className="flex flex-col items-center text-center">
           {/* Display only — photo/name change lives inside Edit */}
           <span className="dev-border shrink-0 rounded-full p-[2.5px] shadow-[0_10px_28px_rgba(255,131,29,0.18)]">
@@ -4872,19 +4991,19 @@ function ProfileView({ open, settings, updateSettings }: {
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           <button type="button" onClick={() => open({ name: "streak" })}
             aria-label="স্ট্রিক ক্যালেন্ডার দেখো"
-            className="rounded-2xl bg-[var(--surface2)] px-1 py-2 ring-1 ring-[var(--card-border)]">
+            className="profile-stat rounded-2xl px-1 py-2.5">
             <span className="display-num flex items-center justify-center gap-1 text-[16px] font-extrabold text-[#ffb020]">
               <BurningFlame size={18} />{bn(d?.streak ?? 0)}
             </span>
             <span className="block text-[12px] text-[#9BA2B5]">দিনের স্ট্রিক</span>
           </button>
-          <div className="rounded-2xl bg-[var(--surface2)] px-1 py-2 ring-1 ring-[var(--card-border)]">
+          <div className="profile-stat rounded-2xl px-1 py-2.5">
             <span className="display-num flex items-center justify-center gap-1 text-[16px] font-extrabold text-[#28C99A]">
               <Target size={17} aria-hidden />{acc === null ? "—" : `${bn(acc)}%`}
             </span>
             <span className="block text-[12px] text-[#9BA2B5]">সঠিক হার</span>
           </div>
-          <div className="rounded-2xl bg-[var(--surface2)] px-1 py-2 ring-1 ring-[var(--card-border)]">
+          <div className="profile-stat rounded-2xl px-1 py-2.5">
             <span className="display-num flex items-center justify-center gap-1 text-[16px] font-extrabold text-[#FFA25E]">
               <BookOpen size={17} aria-hidden />{bn(allPracticed)}
             </span>
@@ -4980,7 +5099,7 @@ function ProfileView({ open, settings, updateSettings }: {
           },
         ].map((row) => (
           <button key={row.label} type="button" onClick={row.onClick}
-            className={`card card-press flex h-[76px] items-center gap-2.5 p-3 text-left`}
+            className="card profile-collection card-press flex h-[76px] items-center gap-2.5 p-3 text-left"
 >
             <span className="icon-tile h-10 w-10 shrink-0">
               <row.icon size={22} className="text-[#FFA25E]" aria-hidden />
@@ -4995,6 +5114,8 @@ function ProfileView({ open, settings, updateSettings }: {
       </section>
 
       </section>
+
+      <ProgressPeriods />
 
       {/* Section 2 — updates & downloads */}
       <section aria-label="আপডেট ও ডাউনলোড" className="space-y-3">
@@ -5425,13 +5546,19 @@ function SettingsView({ back, settings, updateSettings, open }: {
   );
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2">
+    <div className="stagger space-y-3">
+      <div className="flex items-center gap-2.5">
         <button type="button" onClick={back} aria-label="পেছনে যাও" className="card card-press grid h-10 w-10 shrink-0 place-items-center rounded-full">
           <ChevronLeft aria-hidden />
         </button>
-        <LogoMark size={32} /><h1 className="flex items-center gap-2 text-[17px] font-extrabold">সেটিংস</h1>
+        <span aria-hidden className="header-logo grid shrink-0 place-items-center"><LogoMark size={32} /></span>
+        <div className="min-w-0">
+          <h1 className="text-[20px] font-extrabold leading-tight">সেটিংস</h1>
+          <p className="text-[13px] text-[var(--dim)]">থিম, পরীক্ষা, অফলাইন আর অ্যাকাউন্ট</p>
+        </div>
       </div>
+
+      <h2 className="section-head"><span aria-hidden className="section-head-icon exam-head-icon"><Moon size={17} /></span>দেখতে কেমন<span aria-hidden className="section-head-line" /></h2>
 
       {/* ডার্ক মোড */}
       <section className="card flex items-center gap-3 p-3.5" aria-label="ডার্ক মোড">
@@ -5450,6 +5577,7 @@ function SettingsView({ back, settings, updateSettings, open }: {
         </button>
       </section>
 
+      <h2 className="section-head"><span aria-hidden className="section-head-icon subject-head-icon"><Timer size={17} /></span>পড়াশোনা<span aria-hidden className="section-head-line" /></h2>
       {/* পরীক্ষার কাউন্টডাউন — click করলে live preview */}
       <section className="card overflow-hidden" aria-label="পরীক্ষার কাউন্টডাউন">
         <button type="button" aria-expanded={countdownOpen}
@@ -5496,8 +5624,10 @@ function SettingsView({ back, settings, updateSettings, open }: {
         )}
       </section>
 
+      <h2 className="section-head"><span aria-hidden className="section-head-icon play-head-icon"><Download size={17} /></span>অফলাইন<span aria-hidden className="section-head-line" /></h2>
       <OfflineDownloadCard />
 
+      <h2 className="section-head"><span aria-hidden className="section-head-icon"><Database size={17} /></span>ডেটা<span aria-hidden className="section-head-line" /></h2>
       {/* ছোট ডেটা রিসেট */}
       <section className="card p-3.5" aria-label="ডেটা রিসেট">
         <div className="flex items-center gap-3">
@@ -5528,6 +5658,7 @@ function SettingsView({ back, settings, updateSettings, open }: {
         )}
       </section>
 
+      <h2 className="section-head"><span aria-hidden className="section-head-icon exam-head-icon"><User size={17} /></span>অ্যাকাউন্ট<span aria-hidden className="section-head-line" /></h2>
       {/* Account — highlighted, সবার শেষে */}
       <button type="button" onClick={() => open({ name: "account" })}
         aria-label={signedIn ? `Account — ${settings.googleName || settings.name}` : "Account — You are a guest, sign up করো"}

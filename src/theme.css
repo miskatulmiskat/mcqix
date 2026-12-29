@@ -706,3 +706,276 @@ main .space-y-6>:not([hidden])~:not([hidden]){margin-top:1rem}
 .tile-color:not(.space-grid-tile) .icon-tile{width:52px;height:52px;border-radius:16px}
 :root[data-theme="light"] .card{background:linear-gradient(155deg,#fff,#FFF6EC)}
 :root[data-theme="light"] .tile-color{background:linear-gradient(150deg,color-mix(in srgb,var(--tile,#FF831D) 16%,#fff),color-mix(in srgb,var(--tile,#FF831D) 6%,#fff));color:var(--text)}
+
+/* ---------- v4.4.0 soft glow, distinct sections, new header ----------
+   Boss: icon glow too strong; exam vs subject looked the same;
+   Memorizing needs its own watermark; new header style; English
+   bottom nav; Exam/Playground/Profile upgraded. Every card, icon
+   and text size proportioned: icon box 52, grid tile ~132 tall,
+   label 16 / sub 12, header 60, nav icon 22 label 11. */
+.tile-color .icon-tile{
+  width:52px;height:52px;border-radius:16px;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--tile,#FF831D) 82%,#fff 6%),color-mix(in srgb,var(--tile,#FF831D) 88%,#000 8%));
+  box-shadow:0 5px 12px color-mix(in srgb,var(--tile,#FF831D) 18%,transparent),inset 0 1px 0 rgba(255,255,255,.14);
+}
+.tile-color:not(.space-grid-tile) .icon-tile{width:50px;height:50px;border-radius:15px}
+.space-grid-tile{min-height:132px;padding:15px;gap:14px}
+.space-watermark{opacity:.09}
+.btn-glow,.btn-glow-teal{box-shadow:0 5px 14px rgba(255,131,29,.22)}
+.burning-flame{filter:drop-shadow(0 0 3px rgba(255,140,40,.55))}
+.hero-card::after{background:radial-gradient(circle,rgba(255,131,29,.13),transparent 68%)}
+.date-tile{box-shadow:0 5px 12px rgba(255,131,29,.22)}
+
+/* New header: floating glass bar, gradient-ring logo, soft chips */
+.app-header{background:linear-gradient(180deg,var(--bg) 72%,transparent);padding:6px 10px 8px}
+.header-bar{
+  min-height:60px;padding:7px 10px 7px 8px;border-radius:20px;
+  background:linear-gradient(150deg,rgba(30,36,69,.92),rgba(17,20,42,.92));
+  border:1px solid rgba(255,255,255,.07);
+  box-shadow:0 10px 26px rgba(2,4,18,.35),inset 0 1px 0 rgba(255,255,255,.06);
+}
+.header-logo{
+  width:44px;height:44px;border-radius:14px;background:#17110D;
+  box-shadow:inset 0 0 0 1px rgba(255,131,29,.35),0 4px 10px rgba(2,4,18,.3);
+}
+.header-chip{background:rgba(255,131,29,.13);box-shadow:inset 0 0 0 1px rgba(255,131,29,.22)}
+.header-btn{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:var(--text)}
+:root[data-theme="light"] .header-bar{background:linear-gradient(150deg,#fff,#FFF6EC);border-color:rgba(255,131,29,.25);box-shadow:0 10px 24px rgba(120,70,20,.12)}
+:root[data-theme="light"] .header-btn{background:rgba(20,22,31,.05);box-shadow:inset 0 0 0 1px rgba(20,22,31,.08)}
+
+/* Section headings: icon chip + title + fading line */
+.section-head{display:flex;align-items:center;gap:9px;margin:2px 2px 10px;font-size:18px;font-weight:800;line-height:1.2}
+.section-head-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;flex-shrink:0}
+.exam-head-icon{background:rgba(255,131,29,.15);color:#FFA25E}
+.subject-head-icon{background:rgba(75,154,255,.15);color:#7DB4FF}
+.play-head-icon{background:rgba(40,201,154,.15);color:#3ED3AC}
+.section-head-line{flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.16),transparent)}
+:root[data-theme="light"] .section-head-line{background:linear-gradient(90deg,rgba(20,22,31,.18),transparent)}
+
+/* Exam cards: timer/target feel — top accent bar + dashed ring */
+.exam-tile{border-radius:20px}
+.exam-tile::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;
+  background:linear-gradient(90deg,var(--tile,#FF831D),transparent 78%);opacity:.85}
+.exam-tile .icon-tile{border-radius:50%;width:52px;height:52px;
+  box-shadow:0 5px 12px color-mix(in srgb,var(--tile,#FF831D) 16%,transparent),inset 0 0 0 2px rgba(255,255,255,.22)}
+/* Subject cards: book feel — left spine + page lines */
+.subject-tile{border-radius:16px 22px 22px 16px}
+.subject-tile::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;
+  background:linear-gradient(180deg,var(--tile,#FF831D),color-mix(in srgb,var(--tile,#FF831D) 45%,transparent));opacity:.8}
+.subject-tile .icon-tile{border-radius:13px}
+.subject-tile-wide{min-height:104px}
+
+/* Memorizing: letter watermark, different from icon watermarks */
+.memo-tile{border-radius:22px}
+.letter-watermark{position:absolute;right:6px;bottom:-22px;font-size:96px;font-weight:800;line-height:1;
+  color:var(--tile,#FF831D);opacity:.10;pointer-events:none;font-family:"Anek Bangla",sans-serif}
+.memo-tile .icon-tile{border-radius:16px}
+
+/* Exam mode cards */
+.exam-mode-card{min-height:72px}
+.exam-mode-active{border-color:transparent;color:#fff;
+  background:linear-gradient(140deg,#FF8F38,#F96D0D);
+  box-shadow:0 8px 18px rgba(255,131,29,.22),inset 0 1px 0 rgba(255,255,255,.18)}
+
+/* Playground tool cards */
+.play-tile{min-height:74px}
+.play-tile .icon-tile{width:50px;height:50px;border-radius:15px}
+.play-tile .space-watermark{right:-8px;bottom:-14px;opacity:.08}
+
+/* Profile new style */
+.profile-hero{background:linear-gradient(150deg,#1E2450,#141A36 58%,#2A1C22)}
+.profile-stat{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.profile-collection{border-radius:18px}
+.profile-collection .icon-tile{width:44px;height:44px;border-radius:14px;background:rgba(255,131,29,.13);border:none}
+
+/* Bottom nav proportions (English labels) */
+nav button{font-size:11px;letter-spacing:.01em}
+nav button svg{width:22px;height:22px}
+
+/* In-app loading: logo + name + bar, never a blank black screen */
+.loading-ring{position:relative;width:64px;height:64px;display:grid;place-items:center;border-radius:20px;background:#17110D;box-shadow:inset 0 0 0 1px rgba(255,131,29,.3)}
+.loading-ring::before{content:"";position:absolute;inset:-5px;border-radius:24px;border:2px solid rgba(255,131,29,.16);border-top-color:#FF831D;animation:ict-spin .9s linear infinite}
+@keyframes ict-spin{to{transform:rotate(360deg)}}
+.loading-bar{width:140px;height:5px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+.loading-bar i{display:block;height:100%;width:42%;border-radius:99px;background:linear-gradient(90deg,#FFA25E,#FF831D);animation:loading-bar 1.15s ease-in-out infinite}
+@keyframes loading-bar{0%{transform:translateX(-110%)}55%{transform:translateX(150%)}100%{transform:translateX(290%)}}
+@media (prefers-reduced-motion:reduce){.loading-ring::before,.loading-bar i{animation:none}}
+
+/* ---------- v4.4.0 premium finish + Memorizing centre tab ----------
+   Boss: Memorizing stays in the middle but must stand out; whole
+   app premium finish. Centre tab = raised round orange button,
+   Memorizing page has its own hero identity, and every surface
+   gets refined borders/shadows/typography. Glow stays soft. */
+
+/* Bottom nav: premium glass bar, centre Memorizing raised */
+.bottom-nav-bar{
+  background:linear-gradient(180deg,rgba(24,29,56,.97),rgba(14,17,36,.98));
+  border-top:1px solid rgba(255,131,29,.20);
+  box-shadow:0 -12px 32px rgba(2,4,18,.45),inset 0 1px 0 rgba(255,255,255,.06);
+  overflow:visible;
+}
+:root[data-theme="light"] .bottom-nav-bar{
+  background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(255,246,236,.98));
+  border-top-color:rgba(255,131,29,.35);
+  box-shadow:0 -12px 30px rgba(120,70,20,.14),inset 0 1px 0 #fff;
+}
+.nav-memo{color:#FFA25E;overflow:visible;background:transparent}
+.nav-memo-btn{
+  display:grid;place-items:center;width:54px;height:54px;border-radius:50%;
+  margin-top:-24px;margin-bottom:1px;color:#fff;
+  background:linear-gradient(150deg,#FFA25E,#FF831D 55%,#F96D0D);
+  border:3px solid var(--bg);
+  box-shadow:0 8px 20px rgba(255,131,29,.34),inset 0 1px 0 rgba(255,255,255,.35);
+  transition:transform .18s cubic-bezier(.22,.9,.3,1),box-shadow .18s ease;
+}
+.nav-memo:active .nav-memo-btn{transform:scale(.93)}
+.nav-memo-active{color:#FF831D}
+.nav-memo-active .nav-memo-btn{
+  box-shadow:0 8px 22px rgba(255,131,29,.42),0 0 0 3px rgba(255,131,29,.28),inset 0 1px 0 rgba(255,255,255,.35);
+}
+nav button[aria-current="page"].nav-memo svg{animation:none}
+@media (prefers-reduced-motion:reduce){.nav-memo-btn{transition:none}}
+
+/* Memorizing page identity: violet-orange hero, letter watermark */
+.memo-hero{
+  position:relative;overflow:hidden;display:flex;align-items:center;gap:11px;
+  padding:14px;border-radius:22px;color:var(--text);
+  background:linear-gradient(140deg,rgba(155,124,245,.20),#171C38 52%,rgba(255,131,29,.16));
+  border:1px solid rgba(155,124,245,.34);
+  box-shadow:0 14px 32px rgba(2,4,18,.40),inset 0 1px 0 rgba(255,255,255,.07);
+}
+:root[data-theme="light"] .memo-hero{
+  background:linear-gradient(140deg,rgba(155,124,245,.16),#fff 55%,rgba(255,131,29,.14));
+  box-shadow:0 14px 30px rgba(90,60,160,.14),inset 0 1px 0 #fff;
+}
+.memo-hero-letters{
+  position:absolute;right:8px;top:-26px;font-size:92px;font-weight:800;line-height:1;
+  color:#9B7CF5;opacity:.13;pointer-events:none;font-family:"Anek Bangla",sans-serif;
+}
+.memo-hero-icon{
+  display:grid;place-items:center;width:52px;height:52px;flex-shrink:0;border-radius:50%;color:#fff;
+  background:linear-gradient(150deg,#B79CFF,#8B5CF6 58%,#6D3BD1);
+  box-shadow:0 7px 16px rgba(139,92,246,.30),inset 0 1px 0 rgba(255,255,255,.30);
+}
+.memo-back{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.10);color:var(--text)}
+:root[data-theme="light"] .memo-back{background:rgba(20,22,31,.05);box-shadow:inset 0 0 0 1px rgba(20,22,31,.09)}
+.memo-due-pill{
+  padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800;color:#FFA25E;
+  background:rgba(255,131,29,.14);box-shadow:inset 0 0 0 1px rgba(255,131,29,.30);
+}
+.memo-page .memo-tile{border-color:color-mix(in srgb,var(--tile,#FF831D) 40%,transparent)}
+.memo-page .field{border-color:rgba(155,124,245,.34)}
+
+/* Premium finish app-wide: refined surfaces, type, states */
+body{letter-spacing:.002em}
+h1,h2,.font-display{letter-spacing:-.01em}
+.card{
+  border-color:rgba(255,255,255,.07);
+  box-shadow:0 12px 30px rgba(2,4,18,.36),inset 0 1px 0 rgba(255,255,255,.055);
+}
+:root[data-theme="light"] .card{border-color:rgba(255,131,29,.20);box-shadow:0 12px 28px rgba(120,70,20,.11),inset 0 1px 0 #fff}
+.tile-color{box-shadow:0 12px 28px rgba(2,4,18,.36),inset 0 1px 0 rgba(255,255,255,.06)}
+@media (hover:hover){
+  .card-press:hover{border-color:rgba(255,131,29,.42);box-shadow:0 16px 36px rgba(2,4,18,.42),inset 0 1px 0 rgba(255,255,255,.07)}
+}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{
+  outline:2px solid rgba(255,162,94,.9);outline-offset:2px;
+}
+.header-bar{box-shadow:0 12px 30px rgba(2,4,18,.40),inset 0 1px 0 rgba(255,255,255,.07)}
+.section-head{letter-spacing:-.01em}
+.field{border-radius:16px}
+input,select,textarea{caret-color:var(--accent)}
+::placeholder{color:var(--dim);opacity:.72}
+[role="dialog"]>div{box-shadow:0 24px 60px rgba(2,4,18,.55),inset 0 1px 0 rgba(255,255,255,.07)}
+
+/* ---------- v4.4.0 one theme everywhere (boss, 2026-12-29) ----------
+   Whole app one theme, one look: no section or card may feel like
+   a different place. Exam / Subject / Memorizing / Playground /
+   Profile / Settings / QBank all share the same card surface,
+   radius, border, shadow, icon-box size+shape, watermark, section
+   heading, header and spacing. Tile accent colour still varies by
+   item (home identity), the FORM never does. The ONLY distinct
+   element left is the raised Memorizing centre nav button; the
+   Memorizing page itself uses the common theme. */
+:root{--radius:20px}
+.card,.hero-card,.tile-color,.exam-tile,.subject-tile,.memo-tile,
+.play-tile,.profile-collection,.memo-hero,.field,.flip-face,
+[role="dialog"]>div{border-radius:20px}
+.card,.hero-card,.memo-hero,.profile-hero{
+  background:linear-gradient(155deg,#181E3D,#12172F);
+  border:1px solid rgba(255,255,255,.07);color:var(--text);
+  box-shadow:0 12px 30px rgba(2,4,18,.36),inset 0 1px 0 rgba(255,255,255,.055);
+}
+:root[data-theme="light"] .card,:root[data-theme="light"] .hero-card,
+:root[data-theme="light"] .memo-hero,:root[data-theme="light"] .profile-hero{
+  background:linear-gradient(155deg,#fff,#FFF6EC);
+  border-color:rgba(255,131,29,.20);
+  box-shadow:0 12px 28px rgba(120,70,20,.11),inset 0 1px 0 #fff;
+}
+.hero-card::after{background:radial-gradient(circle,rgba(255,131,29,.13),transparent 68%)}
+/* One tile form in every section: same tint, border, shadow */
+.tile-color,.exam-tile,.subject-tile,.memo-tile,.play-tile{
+  background:linear-gradient(150deg,color-mix(in srgb,var(--tile,#FF831D) 17%,#12172F),color-mix(in srgb,var(--tile,#FF831D) 7%,#0E1226));
+  color:var(--text);
+  border:1px solid color-mix(in srgb,var(--tile,#FF831D) 32%,transparent);
+  box-shadow:0 12px 28px rgba(2,4,18,.36),inset 0 1px 0 rgba(255,255,255,.06);
+  position:relative;overflow:hidden;
+}
+:root[data-theme="light"] .tile-color{
+  background:linear-gradient(150deg,color-mix(in srgb,var(--tile,#FF831D) 16%,#fff),color-mix(in srgb,var(--tile,#FF831D) 6%,#fff));
+}
+/* No section-specific decorations: no exam top bar, no subject spine */
+.exam-tile::before,.subject-tile::before{display:none}
+.subject-tile-wide{min-height:132px}
+/* One icon box: 52px, radius 16, same gradient + soft shadow */
+.tile-color .icon-tile,.exam-tile .icon-tile,.subject-tile .icon-tile,
+.memo-tile .icon-tile,.play-tile .icon-tile,.profile-collection .icon-tile{
+  width:52px;height:52px;border-radius:16px;flex-shrink:0;border:none;color:#fff;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--tile,#FF831D) 82%,#fff 6%),color-mix(in srgb,var(--tile,#FF831D) 88%,#000 8%));
+  box-shadow:0 5px 12px color-mix(in srgb,var(--tile,#FF831D) 18%,transparent),inset 0 1px 0 rgba(255,255,255,.14);
+}
+.profile-collection .icon-tile{--tile:#FF831D}
+.icon-tile{border-radius:14px}
+/* One watermark everywhere; letter watermarks gone */
+.space-watermark,.play-tile .space-watermark{right:-14px;bottom:-18px;opacity:.09}
+.letter-watermark,.memo-hero-letters{display:none}
+/* Grid tiles identical size/padding in Home, Memorizing, everywhere */
+.space-grid-tile{min-height:132px;padding:15px;gap:14px}
+/* One section heading: same orange chip, size, line */
+.section-head{font-size:18px;margin:2px 2px 10px}
+.section-head-icon,.exam-head-icon,.subject-head-icon,.play-head-icon{
+  width:32px;height:32px;border-radius:10px;
+  background:rgba(255,131,29,.15);color:#FFA25E;
+}
+/* Memorizing page = common theme (only centre nav button stands out) */
+.memo-hero{padding:14px;gap:11px}
+.memo-hero-icon{
+  width:52px;height:52px;border-radius:16px;color:#fff;
+  background:linear-gradient(150deg,#FFA25E,#FF831D 58%,#F96D0D);
+  box-shadow:0 5px 12px rgba(255,131,29,.20),inset 0 1px 0 rgba(255,255,255,.20);
+}
+.memo-back{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:var(--text)}
+:root[data-theme="light"] .memo-back{background:rgba(20,22,31,.05);box-shadow:inset 0 0 0 1px rgba(20,22,31,.08)}
+.memo-page .memo-tile{border-color:color-mix(in srgb,var(--tile,#FF831D) 32%,transparent)}
+.memo-page .field{border-color:var(--card-border)}
+/* Profile/Settings inner surfaces = common surface */
+.profile-stat{background:var(--surface2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);border-radius:16px}
+:root[data-theme="light"] .profile-stat{box-shadow:inset 0 0 0 1px rgba(20,22,31,.06)}
+/* Header and bottom nav: same glass, border, shadow */
+.header-bar,.bottom-nav-bar{
+  background:linear-gradient(180deg,rgba(24,29,56,.97),rgba(14,17,36,.98));
+  border:1px solid rgba(255,131,29,.20);
+  box-shadow:0 12px 30px rgba(2,4,18,.40),inset 0 1px 0 rgba(255,255,255,.07);
+}
+.bottom-nav-bar{border-left:none;border-right:none;border-bottom:none}
+:root[data-theme="light"] .header-bar,:root[data-theme="light"] .bottom-nav-bar{
+  background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(255,246,236,.98));
+  border-color:rgba(255,131,29,.35);
+  box-shadow:0 12px 28px rgba(120,70,20,.13),inset 0 1px 0 #fff;
+}
+/* One spacing rhythm in every section */
+main .space-y-4>:not([hidden])~:not([hidden]),
+main .space-y-5>:not([hidden])~:not([hidden]),
+main .space-y-6>:not([hidden])~:not([hidden]){margin-top:.875rem}
+main .gap-2\.5,main .gap-3{gap:.75rem}
+main{padding-bottom:calc(7.5rem + env(safe-area-inset-bottom,0px))}

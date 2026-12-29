@@ -54,24 +54,32 @@
          on slow connections the root div would otherwise sit blank (dark,
          no feedback) for tens of seconds. React replaces this on mount. -->
     <style>
-      .ict-splash {
-        position: fixed; inset: 0; display: flex; flex-direction: column;
-        align-items: center; justify-content: center; gap: 14px;
-        background: radial-gradient(520px 360px at 15% -5%, rgba(255,131,29,.18), transparent 62%), #0B0E17; color: #ffffff; text-align: center; padding: 24px;
-        font-family: "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
-      }
-      .ict-splash-mark { border-radius: 22%; }
-      .ict-splash-name { font-family: "Hind Siliguri", system-ui, sans-serif; font-size: 26px; font-weight: 600; margin: 0; }
-      .ict-splash-tagline { font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #93c5fd; margin: -6px 0 0; }
-      .ict-splash-spin {
-        width: 34px; height: 34px; border-radius: 50%;
-        border: 3px solid #3A3358; border-top-color: #FF831D;
-        animation: ict-splash-rotate 0.9s linear infinite;
-      }
-      .ict-splash-note { font-size: 15px; color: #9BA2B5; margin: 0; max-width: 300px; line-height: 1.6; }
-      @keyframes ict-splash-rotate { to { transform: rotate(360deg); } }
-      @media (prefers-reduced-motion: reduce) { .ict-splash-spin { animation: none; } }
+      html,body{margin:0;background:#0B0E17}
+      .ict-splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;color:#fff;
+        background:radial-gradient(520px 380px at 15% -5%,rgba(255,131,29,.22),transparent 62%),radial-gradient(480px 360px at 95% 10%,rgba(155,124,245,.16),transparent 60%),radial-gradient(520px 420px at 50% 112%,rgba(40,201,154,.10),transparent 62%),#0B0E17;
+        font-family:"Hind Siliguri",system-ui,-apple-system,"Segoe UI",sans-serif}
+      .ict-splash-ring{position:relative;width:104px;height:104px;display:grid;place-items:center}
+      .ict-splash-ring::before{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid rgba(255,131,29,.18);border-top-color:#FF831D;animation:ict-spin .9s linear infinite}
+      .ict-splash-ring::after{content:"";position:absolute;inset:9px;border-radius:50%;border:2px dashed rgba(255,162,94,.35);animation:ict-spin-rev 7s linear infinite}
+      .ict-splash-mark{border-radius:24%;animation:ict-pop .55s cubic-bezier(.22,.9,.3,1) both,ict-breathe 2.2s ease-in-out .6s infinite;box-shadow:0 14px 34px rgba(255,131,29,.28)}
+      .ict-splash-name{font-size:32px;font-weight:700;margin:2px 0 0;letter-spacing:.01em;animation:ict-rise .5s ease .08s both}
+      .ict-splash-name b{color:#FF831D;font-weight:700}
+      .ict-splash-tagline{font-size:13px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#FFA25E;margin:0;animation:ict-rise .5s ease .16s both}
+      .ict-splash-bar{width:168px;height:6px;border-radius:99px;background:rgba(255,255,255,.10);overflow:hidden;margin-top:10px}
+      .ict-splash-bar i{display:block;height:100%;width:42%;border-radius:99px;background:linear-gradient(90deg,#FFA25E,#FF831D);animation:ict-bar 1.15s ease-in-out infinite}
+      .ict-splash-note{font-size:14px;color:#9BA2B5;margin:0}
+      .ict-splash-dots i{display:inline-block;width:5px;height:5px;margin-left:3px;border-radius:50%;background:#FFA25E;animation:ict-dot 1.2s ease-in-out infinite}
+      .ict-splash-dots i:nth-child(2){animation-delay:.18s}.ict-splash-dots i:nth-child(3){animation-delay:.36s}
+      @keyframes ict-spin{to{transform:rotate(360deg)}}
+      @keyframes ict-spin-rev{to{transform:rotate(-360deg)}}
+      @keyframes ict-pop{from{opacity:0;transform:scale(.72)}60%{transform:scale(1.06)}to{opacity:1;transform:scale(1)}}
+      @keyframes ict-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+      @keyframes ict-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+      @keyframes ict-bar{0%{transform:translateX(-110%)}55%{transform:translateX(150%)}100%{transform:translateX(290%)}}
+      @keyframes ict-dot{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+      @media (prefers-reduced-motion:reduce){.ict-splash *{animation:none!important}}
     </style>
+    <link rel="preload" as="image" href="/icons/icon-192.png" fetchpriority="high" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <script src="/src/main.tsx" type="module"></script>
@@ -79,11 +87,11 @@
   <body>
     <div id="root">
       <div class="ict-splash" role="status" aria-label="MCQix – HSC Prep App লোড হচ্ছে">
-        <img class="ict-splash-mark" src="/icons/icon-192.png" width="72" height="72" alt="" />
-        <p class="ict-splash-name">MCQix – HSC Prep App</p>
-        <p class="ict-splash-tagline">Learn &amp; Practice</p>
-        <div class="ict-splash-spin" aria-hidden="true"></div>
-        <p class="ict-splash-note">লোড হচ্ছে…</p>
+        <span class="ict-splash-ring"><img class="ict-splash-mark" src="/icons/icon-192.png" width="72" height="72" alt="" fetchpriority="high" /></span>
+        <p class="ict-splash-name">MCQ<b>ix</b></p>
+        <p class="ict-splash-tagline">HSC Prep App</p>
+        <div class="ict-splash-bar" aria-hidden="true"><i></i></div>
+        <p class="ict-splash-note">লোড হচ্ছে<span class="ict-splash-dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
       </div>
     </div>
     <noscript>
