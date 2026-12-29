@@ -640,3 +640,42 @@ progress{accent-color:var(--accent)}
 :root[data-theme="light"] .opacity-70{opacity:.88}
 :root[data-theme="light"] .opacity-60{opacity:.82}
 :root[data-theme="light"] .opacity-50{opacity:.75}
+
+/* ---------- v4.2.0 compact card layout (new UI size, not just colour) ----------
+   Boss complaint on v4.1.1: only colours changed, cards stayed huge
+   with empty space. Now every section uses the new-UI compact size:
+   tiles are 76px rows (icon left, label right — set in markup),
+   card padding/spacing tightened app-wide, radius 16, bottom nav
+   never overlaps page end. Features/data untouched. */
+:root{--radius:16px}
+.card{border-radius:16px}
+.hero-card{border-radius:18px}
+.tile-color{border-radius:16px}
+.icon-tile{border-radius:11px}
+/* Tile icon boxes shrink with the compact tiles */
+.tile-color .icon-tile{width:36px;height:36px;flex-shrink:0}
+.tile-color .icon-tile svg{width:20px;height:20px}
+/* Page bottom always clears the floating bottom nav + safe area */
+main{padding-bottom:calc(7.5rem + env(safe-area-inset-bottom,0px))}
+/* Tighter vertical rhythm in every section */
+main .space-y-4>:not([hidden])~:not([hidden]){margin-top:.75rem}
+main .space-y-3>:not([hidden])~:not([hidden]){margin-top:.625rem}
+main .space-y-2\.5>:not([hidden])~:not([hidden]){margin-top:.5rem}
+main .gap-3{gap:.625rem}
+main .gap-2\.5{gap:.5rem}
+/* Card inner padding compact (dialogs/empty states keep breathing room) */
+.card.p-3\.5{padding:.75rem}
+.card.p-4{padding:.875rem}
+.hero-card.p-3\.5{padding:.75rem}
+/* Section headings sit closer to their cards */
+main h2{margin-bottom:.5rem}
+/* Exam setup tiles compact, labels still never clip */
+.exam-preset-tile{height:52px}
+.exam-type-tile{height:48px}
+/* Countdown date tile smaller to match compact hero */
+.date-tile{width:44px;min-height:50px;border-radius:11px}
+.date-tile-day{font-size:18px}
+/* Stat/collection rows and list rows: no tall empty cards */
+main .card .icon-tile.h-11{width:40px;height:40px}
+main .space-y-5>:not([hidden])~:not([hidden]){margin-top:.875rem}
+main .space-y-6>:not([hidden])~:not([hidden]){margin-top:1rem}

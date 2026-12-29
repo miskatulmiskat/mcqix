@@ -839,22 +839,22 @@ function MemorizingHome({ progress, qb, back, open }: {
  <div className="grid grid-cols-2 gap-2.5">
  {modes.slice(0, 2).map(({ label, sub, Icon, tile, onClick }) => (
  <button key={label} type="button" onClick={onClick} aria-label={`${label} — ${sub}`}
- style={{ "--tile": tile } as CSSProperties} className="tile-color card-press flex h-[104px] flex-col items-start justify-between rounded-[18px] p-3 text-left">
+ style={{ "--tile": tile } as CSSProperties} className="tile-color card-press flex h-[76px] items-center gap-2.5 rounded-[16px] p-3 text-left">
  <span aria-hidden className="icon-tile h-10 w-10">
  <Icon size={22} />
  </span>
- <span className="block text-[15px] font-extrabold leading-snug">{label}</span>
+ <span className="min-w-0"><span className="block truncate text-[14px] font-extrabold leading-snug">{label}</span><span className="block truncate text-[11px] font-semibold text-white/85">{sub}</span></span>
  </button>
  ))}
  </div>
  <div className="grid grid-cols-2 gap-2.5">
  {modes.slice(2).map(({ label, sub, Icon, tile, onClick }) => (
  <button key={label} type="button" onClick={onClick} aria-label={`${label} — ${sub}`}
- style={{ "--tile": tile } as CSSProperties} className="tile-color card-press flex h-[104px] flex-col items-start justify-between rounded-[18px] p-3 text-left">
+ style={{ "--tile": tile } as CSSProperties} className="tile-color card-press flex h-[76px] items-center gap-2.5 rounded-[16px] p-3 text-left">
  <span aria-hidden className="icon-tile h-10 w-10">
  <Icon size={22} />
  </span>
- <span className="block text-[15px] font-extrabold leading-snug">{label}</span>
+ <span className="min-w-0"><span className="block truncate text-[14px] font-extrabold leading-snug">{label}</span><span className="block truncate text-[11px] font-semibold text-white/85">{sub}</span></span>
  </button>
  ))}
  </div>

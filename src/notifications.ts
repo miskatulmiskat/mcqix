@@ -16,11 +16,11 @@ export type AppNotification = {
 
 export const FALLBACK_NOTIFICATIONS: AppNotification[] = [
   {
-    id: "update-v4-1-1-2026-12-29",
+    id: "update-v4-2-0-2026-12-29",
     title: "নতুন অ্যাপ আপডেট এসেছে, আপডেট করুন",
     body: "নতুন অ্যাপ আপডেট এসেছে, আপডেট করুন।",
     action: "update",
-    date: "2026-12-26",
+    date: "2026-12-29",
   },
 ];
 

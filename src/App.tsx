@@ -72,7 +72,7 @@ const paperLabel = (paper: number) => (paper === 1 ? "1ম পত্র" : paper
 // "ict-kaj-*" names so saved progress/settings survive the rename).
 const APP_NAME = "MCQix – HSC Prep App";
 const APP_TAGLINE = "Learn & Practice";
-const APP_VERSION = "v4.1.1";
+const APP_VERSION = "v4.2.0";
 
 /* Never a black blank screen: any view crash shows retry/home. */
 class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: string; onHome: () => void }, { failed: boolean }> {
@@ -269,6 +269,8 @@ function loadSettings(): Settings {
     const raw = localStorage.getItem(SETTINGS_KEY);
     const merged = raw ? { ...fallback, ...(JSON.parse(raw) as Partial<Settings>) } : fallback;
     if (merged.examName === "HSC ICT পরীক্ষা") merged.examName = "HSC পরীক্ষা";
+    // v4.2.0: old wrong default exam date stored on phones -> correct HSC date.
+    if (merged.examDate === "2027-01-05") merged.examDate = "2027-06-06";
     // Countdown rollover: a past exam date rolls to next year.
     if (daysToExam(merged.examDate) === 0) {
       const [y = 2027, m = 1, d = 5] = merged.examDate.split("-").map(Number);
@@ -718,7 +720,7 @@ export function App() {
       </header>
       )}
 
-      <main className="mx-auto max-w-3xl px-3.5 pb-[6.75rem] pt-2.5">
+      <main className="mx-auto max-w-3xl px-3.5 pb-[7.5rem] pt-2">
         <UpdateBanner />
         <div key={view.name === "tab" ? tab : view.name} className={navDir === "back" ? "view-enter-back" : "view-enter"}>
         <ViewErrorBoundary resetKey={view.name === "tab" ? tab : view.name} onHome={() => go("home")}>
@@ -880,7 +882,7 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
   return (
     <div className="stagger space-y-2.5 pt-1">
       {/* Exam countdown — tap to customize */}
-      <section className="hero-card overflow-hidden p-3.5">
+      <section className="hero-card overflow-hidden p-3">
         <button type="button" onClick={() => { setExamNameDraft(settings.examName); setExamDateDraft(settings.examDate); setEditingExam((e) => !e); }}
           aria-expanded={editingExam} aria-label="পরীক্ষার কাউন্টডাউন বদলাও"
           className="block w-full text-left">
@@ -922,7 +924,7 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
       {/* 1) Daily challenge first */}
       <button type="button"
         onClick={() => open({ name: "exam", title: "আজকের চ্যালেঞ্জ", scopeLabel: "সব বিষয় মিশিয়ে", minutes: 10, fetchArgs: { scope: "daily", count: 10 } })}
-        style={{ "--tile": "#FFB020" } as CSSProperties} className="tile-color card-press flex h-[60px] w-full items-center gap-2.5 rounded-[18px] px-3 text-left">
+        style={{ "--tile": "#FFB020" } as CSSProperties} className="tile-color card-press flex h-[56px] w-full items-center gap-2.5 rounded-[16px] px-3 text-left">
         <span aria-hidden className="icon-tile grid h-9 w-9 shrink-0 place-items-center">
           <Zap size={19} />
         </span>
@@ -936,7 +938,7 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
           <button type="button"
             onClick={() => openExamTab("mock")}
             aria-label="Mock Test"
-            style={{ "--tile": "#FF831D" } as CSSProperties} className="tile-color card-press flex h-[104px] flex-col items-start justify-between rounded-[18px] p-3 text-left">
+            style={{ "--tile": "#FF831D" } as CSSProperties} className="tile-color card-press flex h-[76px] items-center gap-2.5 rounded-[16px] p-3 text-left">
             <span className="icon-tile h-10 w-10 shrink-0">
               <Target size={22} aria-hidden />
             </span>
@@ -946,7 +948,7 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
           <button type="button"
             onClick={() => openExamTab("quick")}
             aria-label="Quick Test"
-            style={{ "--tile": "#FFB020" } as CSSProperties} className="tile-color card-press flex h-[104px] flex-col items-start justify-between rounded-[18px] p-3 text-left">
+            style={{ "--tile": "#FFB020" } as CSSProperties} className="tile-color card-press flex h-[76px] items-center gap-2.5 rounded-[16px] p-3 text-left">
             <span className="icon-tile h-10 w-10 shrink-0">
               <Zap size={22} aria-hidden />
             </span>
@@ -956,14 +958,14 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
           <button type="button"
             onClick={() => open({ name: "pick", action: "important" })}
             aria-label="বারবার আসা প্রশ্ন — বিষয় বাছো"
-            style={{ "--tile": "#9B7CF5" } as CSSProperties} className="tile-color card-press flex h-[104px] flex-col items-start justify-between rounded-[18px] p-3 text-left">
+            style={{ "--tile": "#9B7CF5" } as CSSProperties} className="tile-color card-press flex h-[76px] items-center gap-2.5 rounded-[16px] p-3 text-left">
             <span className="icon-tile h-10 w-10 shrink-0"><Flame size={22} aria-hidden /></span>
             <span className="block text-[15px] font-extrabold leading-snug">বারবার আসা প্রশ্ন</span>
             
           </button>
           <button type="button" onClick={() => open({ name: "book" })}
             aria-label="দাগানো বই"
-            style={{ "--tile": "#4B9AFF" } as CSSProperties} className="tile-color card-press flex h-[104px] flex-col items-start justify-between rounded-[18px] p-3 text-left">
+            style={{ "--tile": "#4B9AFF" } as CSSProperties} className="tile-color card-press flex h-[76px] items-center gap-2.5 rounded-[16px] p-3 text-left">
             <span className="icon-tile h-10 w-10 shrink-0"><BookOpen size={22} aria-hidden /></span>
             <span className="block text-[15px] font-extrabold leading-snug">দাগানো বই</span>
           </button>
@@ -1049,9 +1051,9 @@ function SubjectHubView({ subjectId, back, open }: {
             </span>
             {isStrong && <span className="rounded-full bg-[#28C99A]/20 px-2 py-0.5 text-xs font-bold text-[#28C99A]">ভালো হচ্ছে</span>}
           </span>
-          <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full"
+          <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full"
             style={{ background: `conic-gradient(${color} ${progressPct * 3.6}deg, var(--surface2) 0deg)` }}>
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--surface)] text-[11px] font-extrabold" style={{ color }}>
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-[var(--surface)] text-[11px] font-extrabold" style={{ color }}>
               {bn(progressPct)}%
             </span>
           </span>
@@ -1097,8 +1099,8 @@ function SubjectHubView({ subjectId, back, open }: {
                 : open({ name: "sbank", subject: subjectId, mode })}
               aria-label={`${sub.name} ${label}`}
               style={{ "--tile": color } as CSSProperties}
-              className="tile-color card-press rounded-[18px] p-3.5 text-left">
-              <span className="icon-tile mb-2 h-10 w-10"><Icon size={20} aria-hidden /></span>
+              className="tile-color card-press rounded-[16px] p-2.5 text-left">
+              <span className="icon-tile mb-1.5 h-8 w-8"><Icon size={20} aria-hidden /></span>
               <span className="block whitespace-nowrap text-[13px] font-bold leading-snug tracking-tight min-[430px]:text-[15px]">{label}</span>
               <span className="block break-keep text-xs leading-snug text-[var(--dim)]">{sub2}</span>
             </button>
@@ -1439,7 +1441,7 @@ function PickView({ action, back, open }: {
           return (
             <button key={sub.id} type="button" disabled={soon} onClick={() => choose(sub.id)}
               aria-label={soon ? `${sub.fullName} দাগানো বই — শীঘ্রই আসছে` : `${sub.fullName} — ${title}`}
-              className={`card card-press flex h-[64px] items-center gap-3 px-3 text-left ${soon ? "opacity-50" : ""}`}>
+              className={`card card-press flex h-[58px] items-center gap-2.5 px-3 text-left ${soon ? "opacity-50" : ""}`}>
               <span className="icon-tile h-10 w-10 shrink-0">
                 <sub.icon size={22} className="text-[#FFA25E]" aria-hidden />
               </span>
@@ -1469,7 +1471,7 @@ function SubjectCards({ open }: { open: (v: View) => void }) {
               onClick={() => open({ name: "subject", subject: sub.id })}
               aria-label={`${sub.fullName}${st ? ` — ${bn(st.mcq)}টি MCQ${st.cq ? `, ${bn(st.cq)}টি CQ` : ""}` : ""}`}
               style={{ "--tile": sub.color } as CSSProperties}
-              className={`tile-color card-press flex h-[104px] rounded-[18px] flex-col items-start justify-between p-3 text-left ${si === SUBJECTS.length - 1 ? "col-span-2" : ""}`}>
+              className={`tile-color card-press flex h-[76px] items-center gap-2.5 rounded-[16px] p-3 text-left ${si === SUBJECTS.length - 1 ? "col-span-2" : ""}`}>
               <span className="icon-tile h-10 w-10 shrink-0">
                 <sub.icon size={22} aria-hidden />
               </span>
@@ -3458,7 +3460,7 @@ function PlaygroundView({ open }: { open: (v: View) => void }) {
                 <button key={t.tool} type="button" onClick={() => open({ name: "tool", tool: t.tool })}
                   aria-label={`${t.title} খোলো`}
                   style={{ "--tile": t.color } as CSSProperties}
-                  className="tile-color card-press flex h-[64px] w-full items-center gap-3 rounded-[18px] px-3 text-left">
+                  className="tile-color card-press flex h-[58px] w-full items-center gap-2.5 rounded-[16px] px-3 text-left">
                   <span className="icon-tile h-10 w-10 shrink-0">
                     <t.icon size={22} aria-hidden />
                   </span>
@@ -4999,7 +5001,7 @@ function ProfileView({ open, settings, updateSettings }: {
           },
         ].map((row) => (
           <button key={row.label} type="button" onClick={row.onClick}
-            className={`card card-press flex h-[104px] flex-col items-start justify-between p-3 text-left`}
+            className={`card card-press flex h-[76px] items-center gap-2.5 p-3 text-left`}
 >
             <span className="icon-tile h-10 w-10 shrink-0">
               <row.icon size={22} className="text-[#FFA25E]" aria-hidden />
