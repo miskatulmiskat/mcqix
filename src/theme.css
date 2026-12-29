@@ -1066,3 +1066,170 @@ h1,h2,.font-display{font-weight:750}
 .field{background:var(--surface);border:1px solid var(--card-border);border-radius:14px;box-shadow:none}
 ::-webkit-scrollbar-thumb{background:#3A4266}
 @media (hover:hover){.card-press:hover{border-color:rgba(240,125,26,.38);transform:none;box-shadow:var(--card-shadow)}}
+
+/* ---------- v4.6.0 demo premium (boss, 2026-12-29) ----------
+   Like the approved Space demo: light clean page, white cards,
+   soft shadow; dark mode keeps the SAME identity (same forms,
+   radius, spacing, orange accent) on a deep canvas. Exam icons
+   premium, header logo+name left with own byline, Playground
+   quick access (saved/wrong/repeated/book), every small thing
+   premium, personal branding quiet and clear. Not colourful:
+   muted tints only, no yellow, glow barely there. */
+:root{
+  --bg:#0D101B; --surface:#171B2A; --surface2:#20263C;
+  --text:#F2F3F7; --dim:#9AA1B5; --border:#262D47;
+  --accent:#F07D1A; --accent2:#F09A4E; --amber:#E8934A;
+  --mint:#2FA37C; --coral:#C46A7A; --violet:#8B7BB8; --sky:#5E7FB8;
+  --card-border:rgba(255,255,255,.08);
+  --card-shadow:0 8px 24px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.05);
+  --ambient:radial-gradient(560px 360px at 50% -8%,rgba(240,125,26,.08),transparent 62%);
+  --radius:20px; --glass-bg:#171B2A;
+}
+:root[data-theme="light"]{
+  --bg:#F6F7FB; --surface:#FFFFFF; --surface2:#EFF1F7;
+  --text:#171A26; --dim:#697086; --border:#E7EAF2;
+  --accent:#F07D1A; --accent2:#D96A08; --amber:#C97A34;
+  --mint:#178A5C; --coral:#C44A68; --violet:#7A6AA8; --sky:#4A6FA5;
+  --card-border:#E7EAF2;
+  --card-shadow:0 8px 24px rgba(23,26,52,.07),0 1px 3px rgba(23,26,52,.05);
+  --ambient:radial-gradient(560px 360px at 50% -8%,rgba(240,125,26,.09),transparent 62%);
+  --glass-bg:#FFFFFF;
+}
+body{letter-spacing:.001em}
+.card,.hero-card,.memo-hero,.profile-hero,.tile-color,.exam-tile,
+.subject-tile,.memo-tile,.play-tile,.profile-collection,.field{
+  background:var(--surface);color:var(--text);
+  border:1px solid var(--card-border);border-radius:20px;
+  box-shadow:var(--card-shadow);
+}
+.hero-card::after{display:none}
+.tile-color{
+  background:linear-gradient(155deg,color-mix(in srgb,var(--tile,#F07D1A) 6%,var(--surface)),var(--surface) 64%);
+  border-color:color-mix(in srgb,var(--tile,#F07D1A) 20%,var(--card-border));
+}
+/* Premium icon boxes: solid muted gradient, white glyph, fine ring */
+.tile-color .icon-tile,.exam-tile .icon-tile,.subject-tile .icon-tile,
+.memo-tile .icon-tile,.play-tile .icon-tile,.profile-collection .icon-tile,
+.memo-hero-icon,.icon-tile{
+  width:48px;height:48px;border-radius:15px;flex-shrink:0;border:none;color:#fff;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--tile,#F07D1A) 86%,#fff 14%),color-mix(in srgb,var(--tile,#F07D1A) 92%,#000 8%));
+  box-shadow:0 6px 14px color-mix(in srgb,var(--tile,#F07D1A) 26%,transparent),
+    inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.18);
+}
+.icon-tile{--tile:#F07D1A}
+.profile-collection .icon-tile{--tile:#F07D1A}
+.memo-hero-icon{--tile:#F07D1A}
+/* Exam icons a step more premium */
+.exam-tile .icon-tile{width:54px;height:54px;border-radius:17px}
+.exam-mode-icon{
+  display:grid;place-items:center;width:48px;height:48px;flex-shrink:0;border-radius:15px;color:#fff;
+  background:linear-gradient(150deg,#F09A4E,#F07D1A 58%,#E96A0D);
+  box-shadow:0 6px 14px rgba(240,125,26,.28),inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.18);
+}
+.exam-mode-card:not(.exam-mode-active) .exam-mode-icon{
+  background:linear-gradient(150deg,color-mix(in srgb,#F07D1A 16%,var(--surface)),color-mix(in srgb,#F07D1A 9%,var(--surface)));
+  color:var(--accent2);box-shadow:inset 0 0 0 1px rgba(240,125,26,.28);
+}
+.exam-mode-active{background:linear-gradient(140deg,#F98A2E,#F07D1A);border-color:transparent;color:#fff;
+  box-shadow:0 10px 22px rgba(240,125,26,.26),inset 0 1px 0 rgba(255,255,255,.30)}
+.exam-mode-active .exam-mode-icon{background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.30)}
+.space-grid-tile{min-height:118px;padding:15px;gap:12px}
+.space-watermark{opacity:.05}
+/* Header: logo + MCQix left, own byline, soft premium chips */
+.app-header{background:linear-gradient(180deg,var(--bg) 78%,transparent);padding:6px 10px 8px}
+.header-bar{
+  min-height:62px;padding:7px 10px 7px 8px;border-radius:22px;
+  background:var(--surface);border:1px solid var(--card-border);box-shadow:var(--card-shadow);
+}
+.header-logo{width:46px;height:46px;border-radius:15px;background:#17110D;
+  box-shadow:inset 0 0 0 1px rgba(240,125,26,.38),0 5px 12px rgba(240,125,26,.20)}
+.header-byline{color:var(--dim)}
+.header-chip{background:rgba(240,125,26,.12);box-shadow:inset 0 0 0 1px rgba(240,125,26,.26);color:var(--accent2)}
+.header-btn{background:var(--surface2);box-shadow:inset 0 0 0 1px var(--card-border);color:var(--text)}
+/* Bottom nav: same identity, active pill, raised Memorizing */
+.bottom-nav-bar{background:var(--surface);border-top:1px solid var(--card-border);
+  box-shadow:0 -10px 28px rgba(23,26,52,.10)}
+:root:not([data-theme="light"]) .bottom-nav-bar{box-shadow:0 -10px 28px rgba(0,0,0,.40)}
+nav button[aria-current="page"]:not(.nav-memo){background:rgba(240,125,26,.13)!important;color:var(--accent2)!important}
+.nav-memo-btn{background:linear-gradient(150deg,#F09A4E,#F07D1A 58%,#E96A0D);
+  box-shadow:0 8px 18px rgba(240,125,26,.32),inset 0 1px 0 rgba(255,255,255,.35)}
+/* Section heads, fields, stats, dialogs: one premium form */
+.section-head{font-size:17px;font-weight:750}
+.section-head-icon,.exam-head-icon,.subject-head-icon,.play-head-icon{
+  width:32px;height:32px;border-radius:10px;background:rgba(240,125,26,.12);color:var(--accent2)}
+.section-head-line{background:linear-gradient(90deg,var(--border),transparent)}
+.field{border-radius:16px;box-shadow:none}
+.field:focus-within,input.field:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(240,125,26,.16)}
+.profile-stat{background:var(--surface2);box-shadow:inset 0 0 0 1px var(--card-border);border-radius:15px}
+.skeleton{border-radius:18px;background:linear-gradient(100deg,var(--surface) 40%,var(--surface2) 52%,var(--surface) 64%);
+  background-size:220% 100%;border:1px solid var(--card-border)}
+[role="dialog"]>div{border-radius:22px;box-shadow:0 24px 56px rgba(23,26,52,.22)}
+.btn-glow,.btn-glow-teal{box-shadow:0 6px 16px rgba(240,125,26,.24)}
+.date-tile{background:linear-gradient(150deg,#F09A4E,#F07D1A);box-shadow:0 6px 14px rgba(240,125,26,.24)}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--accent) 55%,var(--surface2))}
+/* Playground quick access */
+.play-quick .icon-tile{width:46px;height:46px;border-radius:14px}
+/* Personal branding footer */
+.brand-footer{display:flex;align-items:center;justify-content:center;gap:8px;padding:2px 0 0;
+  font-size:13px;color:var(--dim);text-align:center}
+.brand-footer b{color:var(--text);font-weight:750}
+/* Light mode: pale dark-theme text/overlays become readable */
+:root[data-theme="light"] .card .text-white,
+:root[data-theme="light"] .hero-card .text-white,
+:root[data-theme="light"] .profile-hero .text-white{color:var(--text)}
+:root[data-theme="light"] .bg-\[\#F07D1A\].text-white,
+:root[data-theme="light"] .bg-\[\#D65A7A\].text-white,
+:root[data-theme="light"] .bg-\[\#2FA37C\].text-white,
+:root[data-theme="light"] .exam-mode-active .text-white,
+:root[data-theme="light"] .exam-mode-active .text-white\/85{color:#fff}
+:root[data-theme="light"] .card .text-\[\#9BA2B5\],
+:root[data-theme="light"] .hero-card .text-\[\#9BA2B5\],
+:root[data-theme="light"] .card .text-\[\#C9CEDE\],
+:root[data-theme="light"] .card .text-\[\#dfe4ff\],
+:root[data-theme="light"] .card .text-\[\#c9d8e8\],
+:root[data-theme="light"] .card .text-\[\#a9c6c0\],
+:root[data-theme="light"] .hero-card .text-\[\#c9d8e8\],
+:root[data-theme="light"] .hero-card .text-\[\#a9c6c0\]{color:var(--dim)}
+:root[data-theme="light"] .bg-white\/5,:root[data-theme="light"] .bg-white\/10,
+:root[data-theme="light"] .bg-white\/\[0\.05\],:root[data-theme="light"] .bg-white\/\[0\.06\],
+:root[data-theme="light"] .bg-white\/\[0\.07\]{background:var(--surface2)}
+:root[data-theme="light"] .border-white\/10,:root[data-theme="light"] .border-white\/15,
+:root[data-theme="light"] .ring-white\/10,:root[data-theme="light"] .ring-white\/15,
+:root[data-theme="light"] .ring-white\/25{border-color:var(--border)}
+:root[data-theme="light"] input,:root[data-theme="light"] textarea,:root[data-theme="light"] select{color:var(--text)}
+:root[data-theme="light"] .text-\[\#F09A4E\]{color:var(--accent2)}
+:root[data-theme="light"] .text-\[\#E8934A\]{color:var(--amber)}
+@media (hover:hover){.card-press:hover{border-color:rgba(240,125,26,.42);transform:translateY(-1px);
+  box-shadow:0 12px 28px rgba(23,26,52,.10)}}
+@media (prefers-reduced-motion:reduce){.card-press:hover{transform:none}}
+
+/* v4.6.0 size alignment: every card/icon/text measured to one scale.
+   Icon boxes: grid 48 (exam 54), rows 44, small 36, heads 32.
+   Labels 15-16/1.3, sub 12/1.35, heads 17, header 62, nav 11. */
+.icon-tile.h-11{width:44px;height:44px;border-radius:14px}
+.icon-tile.h-10{width:42px;height:42px;border-radius:13px}
+.icon-tile.h-9{width:38px;height:38px;border-radius:12px}
+.icon-tile.h-8{width:34px;height:34px;border-radius:11px}
+.tile-color .icon-tile.h-8{width:34px;height:34px}
+.tile-color .icon-tile.grid{width:52px;height:52px;border-radius:16px}
+.space-grid-tile{min-height:118px}
+.subject-tile-wide{min-height:118px}
+.play-tile{min-height:72px}
+.play-quick{min-height:96px}
+.profile-collection{min-height:76px}
+.exam-mode-card{min-height:74px}
+.card,.tile-color,.hero-card{line-height:1.45}
+main .grid{gap:.75rem}
+main .space-y-3>:not([hidden])~:not([hidden]),
+main .space-y-3\.5>:not([hidden])~:not([hidden]),
+main .space-y-4>:not([hidden])~:not([hidden]){margin-top:.75rem}
+.section-head{margin:4px 2px 10px;min-height:32px}
+.header-bar{min-height:62px}
+.header-bar .header-chip,.header-bar .header-btn{height:40px}
+.header-bar .header-btn{width:40px}
+.bottom-nav-bar{min-height:64px;align-items:end}
+nav button{font-size:11px;line-height:1.25}
+nav button svg{width:22px;height:22px}
+.nav-memo-btn{width:54px;height:54px}
+input,select,textarea{font-size:15px}
+button{line-height:1.35}

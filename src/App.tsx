@@ -73,7 +73,7 @@ const paperLabel = (paper: number) => (paper === 1 ? "1ম পত্র" : paper
 // "ict-kaj-*" names so saved progress/settings survive the rename).
 const APP_NAME = "MCQix – HSC Prep App";
 const APP_TAGLINE = "Learn & Practice";
-const APP_VERSION = "v4.5.0";
+const APP_VERSION = "v4.6.0";
 
 /* Never a black blank screen: any view crash shows retry/home. */
 class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: string; onHome: () => void }, { failed: boolean }> {
@@ -270,7 +270,7 @@ function loadSettings(): Settings {
   const fallback: Settings = {
     name: "", reminderEnabled: true, reminderTime: "20:00", lastNotified: "", dismissedDate: "",
     examName: "HSC পরীক্ষা", examDate: "2027-06-06", batch: "2027", classLevel: "দ্বাদশ",
-    theme: "dark", photo: "", welcomeSeen: false, email: "", bio: "", googleName: "", authChoice: "",
+    theme: "light", photo: "", welcomeSeen: false, email: "", bio: "", googleName: "", authChoice: "",
   };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
@@ -278,6 +278,13 @@ function loadSettings(): Settings {
     if (merged.examName === "HSC ICT পরীক্ষা") merged.examName = "HSC পরীক্ষা";
     // v4.2.0: old wrong default exam date stored on phones -> correct HSC date.
     if (merged.examDate === "2027-01-05") merged.examDate = "2027-06-06";
+    // v4.6.0: demo premium light identity becomes the app look once.
+    // Dark mode stays one tap away in Settings and is never forced again.
+    if (!localStorage.getItem("ict-kaj-theme-v460")) {
+      merged.theme = "light";
+      localStorage.setItem("ict-kaj-theme-v460", "1");
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(merged));
+    }
     // Countdown rollover: a past exam date rolls to next year.
     if (daysToExam(merged.examDate) === 0) {
       const [y = 2027, m = 1, d = 5] = merged.examDate.split("-").map(Number);
@@ -634,7 +641,7 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
     document.querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", settings.theme === "light" ? "#F4F5FA" : "#0B0E17");
+      ?.setAttribute("content", settings.theme === "light" ? "#F6F7FB" : "#0D101B");
     document.querySelector('meta[name="color-scheme"]')
       ?.setAttribute("content", settings.theme);
   }, [settings.theme]);
@@ -697,8 +704,11 @@ export function App() {
             {(view.name === "tab" || view.name === "exam-setup" || view.name === "vocab") && (
       <header className="app-header sticky top-0 z-20 pt-safe">
         <div className="header-bar mx-auto flex max-w-3xl items-center gap-2.5">
-          <span className="header-logo grid shrink-0 place-items-center"><LogoMark size={32} /></span>
-          <p className="font-display truncate text-[21px] font-extrabold leading-none tracking-tight text-[var(--text)]">MCQ<span className="text-[#F07D1A]">ix</span></p>
+          <span className="header-logo grid shrink-0 place-items-center"><LogoMark size={34} /></span>
+          <span className="min-w-0 leading-none">
+            <span className="font-display block truncate text-[21px] font-extrabold leading-none tracking-tight text-[var(--text)]">MCQ<span className="text-[#F07D1A]">ix</span></span>
+            <span className="header-byline mt-1 block truncate text-[10px] font-bold uppercase tracking-[0.14em]">HSC Prep · Miskatul Miskat</span>
+          </span>
           <div className="ml-auto flex items-center gap-2">
             {!online && (
               <span className="flex items-center gap-1 rounded-full bg-[#E8934A]/15 px-2.5 py-1.5 text-xs font-bold text-[#E8934A]">
@@ -713,14 +723,14 @@ export function App() {
             <button type="button"
               onClick={() => open({ name: "notifications" })}
               aria-label={notif.unread > 0 ? `নোটিফিকেশন, ${bn(notif.unread)}টি নতুন` : "নোটিফিকেশন"}
-              className="header-btn relative grid h-10 w-10 place-items-center rounded-full text-white">
+              className="header-btn relative grid h-10 w-10 place-items-center rounded-full">
               <Bell size={20} aria-hidden />
               {notif.unread > 0 && (
                 <span aria-hidden className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#D65A7A] px-1 text-[11px] font-extrabold text-white">{bn(notif.unread)}</span>
               )}
             </button>
             <button type="button" onClick={() => open({ name: "settings" })} aria-label="সেটিংস"
-              className="header-btn grid h-10 w-10 place-items-center rounded-full text-white">
+              className="header-btn grid h-10 w-10 place-items-center rounded-full">
               <SettingsIcon size={20} aria-hidden />
             </button>
           </div>
@@ -2065,9 +2075,10 @@ function ExamView({ mode, setMode, open, solo = false, back }: {
               <button key={c.m} type="button" role="tab" aria-selected={active}
                 onClick={() => setMode(c.m)}
                 aria-label={`${c.title} — ${c.sub}`}
-                className={`exam-mode-card card-press flex items-center rounded-[18px] border px-3.5 py-3 text-left transition-all ${active ? "exam-mode-active" : "card text-[var(--dim)]"}`}>
+                className={`exam-mode-card card-press flex items-center gap-3 rounded-[18px] border px-3.5 py-3 text-left transition-all ${active ? "exam-mode-active" : "card text-[var(--dim)]"}`}>
+                <span className="exam-mode-icon" aria-hidden><c.icon size={23} strokeWidth={2.2} /></span>
                 <span className="min-w-0">
-                  <span className="flex items-center gap-2 text-[16px] font-extrabold leading-tight"><c.icon size={19} aria-hidden /> {c.title}{active && <Check size={15} strokeWidth={3} aria-hidden />}</span>
+                  <span className="flex items-center gap-2 text-[16px] font-extrabold leading-tight">{c.title}{active && <Check size={15} strokeWidth={3} aria-hidden />}</span>
                   <span className={`mt-1 block text-[12px] font-semibold ${active ? "text-white/85" : "text-[var(--dim)]"}`}>{c.sub}</span>
                 </span>
               </button>
@@ -3399,6 +3410,18 @@ function LogicGate() {
 
 /* ---------------- Playground ---------------- */
 function PlaygroundView({ open }: { open: (v: View) => void }) {
+  const home = useHome();
+  const d = home.data;
+  const quick = [
+    { label: "সেভ করা প্রশ্ন", sub: d ? `${bn(d.bookmarkCount)}টি বুকমার্ক` : "বুকমার্ক করা প্রশ্ন", icon: Bookmark, color: "#F07D1A",
+      act: () => open({ name: "set", title: "সেভ করা প্রশ্ন", kind: "bookmarks" }) },
+    { label: "ভুলের খাতা", sub: d ? `${bn(d.allWrongCount ?? d.wrongCount)}টি ভুল` : "ভুল প্রশ্ন আবার দেখো", icon: RotateCcw, color: "#C46A7A",
+      act: () => open({ name: "set", title: "ভুলের খাতা", kind: "wrong" }) },
+    { label: "বারবার আসা প্রশ্ন", sub: "গুরুত্বপূর্ণ প্রশ্ন", icon: Repeat2, color: "#8B7BB8",
+      act: () => open({ name: "pick", action: "important" }) },
+    { label: "দাগানো বই", sub: "বই পড়ে শেখো", icon: BookOpen, color: "#2FA37C",
+      act: () => open({ name: "book" }) },
+  ] as const;
   const groups: { chapter: number; tools: { tool: Tool; title: string; icon: typeof Code2; color: string; bg: string }[] }[] = [
     {
       chapter: 2,
@@ -3439,6 +3462,23 @@ function PlaygroundView({ open }: { open: (v: View) => void }) {
   return (
     <div className="stagger space-y-3">
       <h1 className="section-head"><span className="section-head-icon play-head-icon"><FlaskConical size={17} aria-hidden /></span>Playground<span className="section-head-line" aria-hidden /></h1>
+      <section aria-label="দ্রুত অ্যাক্সেস">
+        <div className="grid grid-cols-2 gap-2.5">
+          {quick.map((q) => (
+            <button key={q.label} type="button" onClick={q.act} aria-label={q.label}
+              style={{ "--tile": q.color } as CSSProperties}
+              className="tile-color play-quick card-press relative flex min-h-[92px] flex-col items-start justify-between gap-2.5 p-3.5 text-left">
+              <q.icon aria-hidden className="space-watermark" size={72} strokeWidth={1.4} />
+              <span className="icon-tile shrink-0"><q.icon size={23} aria-hidden /></span>
+              <span className="relative z-[1] min-w-0">
+                <span className="block text-[15px] font-extrabold leading-snug">{q.label}</span>
+                <span className="mt-0.5 block text-[12px] font-semibold text-[var(--dim)]">{q.sub}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+      <h2 className="section-head"><span className="section-head-icon play-head-icon"><Code2 size={17} aria-hidden /></span>ICT হাতে-কলমে<span className="section-head-line" aria-hidden /></h2>
       {groups.map((g) => {
         const ch = CHAPTERS[g.chapter - 1];
         return (
@@ -5157,6 +5197,11 @@ function ProfileView({ open, settings, updateSettings }: {
           <ChevronRight className="shrink-0 text-[var(--dim)]" aria-hidden />
         </button>
       </section>
+
+      <p className="brand-footer" aria-label="MCQix তৈরি করেছেন Miskatul Miskat">
+        <LogoMark size={22} />
+        <span><b>MCQix</b> · তৈরি করেছেন <b>Miskatul Miskat</b></span>
+      </p>
 
       {/* Install our other apps — on Profile, below About Developer */}
       <section aria-label="Install our other apps" className="space-y-3">
