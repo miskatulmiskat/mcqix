@@ -73,7 +73,7 @@ const paperLabel = (paper: number) => (paper === 1 ? "1ম পত্র" : paper
 // "ict-kaj-*" names so saved progress/settings survive the rename).
 const APP_NAME = "MCQix – HSC Prep App";
 const APP_TAGLINE = "Learn & Practice";
-const APP_VERSION = "v4.8.0";
+const APP_VERSION = "v4.9.0";
 
 /* Never a black blank screen: any view crash shows retry/home. */
 class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: string; onHome: () => void }, { failed: boolean }> {
@@ -99,7 +99,7 @@ class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: strin
   }
 }
 
-// MCQix final logo (v2.9.0): orange M-tick — the tick forms the middle
+// MCQix logo: blue M-tick (v4.9.0, boss: orange logo out) — the tick forms the middle
 // of the M. Colour same-to-same, no filter, modest size everywhere.
 function LogoMark({ size = 40 }: { size?: number }) {
   return (
@@ -270,7 +270,7 @@ function loadSettings(): Settings {
   const fallback: Settings = {
     name: "", reminderEnabled: true, reminderTime: "20:00", lastNotified: "", dismissedDate: "",
     examName: "HSC পরীক্ষা", examDate: "2027-06-06", batch: "2027", classLevel: "দ্বাদশ",
-    theme: "light", photo: "", welcomeSeen: false, email: "", bio: "", googleName: "", authChoice: "",
+    theme: "dark", photo: "", welcomeSeen: false, email: "", bio: "", googleName: "", authChoice: "",
   };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
@@ -278,10 +278,12 @@ function loadSettings(): Settings {
     if (merged.examName === "HSC ICT পরীক্ষা") merged.examName = "HSC পরীক্ষা";
     // v4.2.0: old wrong default exam date stored on phones -> correct HSC date.
     if (merged.examDate === "2027-01-05") merged.examDate = "2027-06-06";
-    // v4.6.0: demo premium light identity becomes the app look once.
-    // Dark mode stays one tap away in Settings and is never forced again.
-    if (!localStorage.getItem("ict-kaj-theme-v460")) {
-      merged.theme = "light";
+    // v4.9.0: dark blue premium becomes the app look once (boss:
+    // white cards blended together). Light stays one tap away in
+    // Settings and is never forced again after this.
+    if (!localStorage.getItem("ict-kaj-theme-v490")) {
+      merged.theme = "dark";
+      localStorage.setItem("ict-kaj-theme-v490", "1");
       localStorage.setItem("ict-kaj-theme-v460", "1");
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(merged));
     }
@@ -641,7 +643,7 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
     document.querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", settings.theme === "light" ? "#F6F7FB" : "#0D101B");
+      ?.setAttribute("content", settings.theme === "light" ? "#F6F8FC" : "#070D1A");
     document.querySelector('meta[name="color-scheme"]')
       ?.setAttribute("content", settings.theme);
   }, [settings.theme]);
@@ -904,7 +906,8 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
   return (
     <div className="stagger space-y-3.5 pt-1">
       {/* Exam countdown — tap to customize */}
-      <section className="hero-card countdown-card overflow-hidden p-4">
+      <section className="hero-card countdown-card wm-card overflow-hidden p-4">
+        <CalendarDays aria-hidden className="space-watermark countdown-watermark" size={110} strokeWidth={1.2} />
         <button type="button" onClick={() => { setExamNameDraft(settings.examName); setExamDateDraft(settings.examDate); setEditingExam((e) => !e); }}
           aria-expanded={editingExam} aria-label="পরীক্ষার কাউন্টডাউন বদলাও"
           className="block w-full text-left">
@@ -946,7 +949,8 @@ function HomeView({ open, settings, updateSettings, openExamTab }: {
       {/* 1) Daily challenge first */}
       <button type="button"
         onClick={() => open({ name: "exam", title: "আজকের চ্যালেঞ্জ", scopeLabel: "সব বিষয় মিশিয়ে", minutes: 10, fetchArgs: { scope: "daily", count: 10 } })}
-        style={{ "--tile": "#2563EB" } as CSSProperties} className="tile-color card-press flex w-full items-center gap-3.5 rounded-[22px] p-4 text-left">
+        style={{ "--tile": "#2563EB" } as CSSProperties} className="tile-color wm-card card-press relative flex w-full items-center gap-3.5 rounded-[22px] p-4 text-left">
+        <Trophy aria-hidden className="space-watermark" size={92} strokeWidth={1.3} />
         <span aria-hidden className="icon-tile grid h-[58px] w-[58px] shrink-0 place-items-center">
           <Trophy size={28} />
         </span>
@@ -2051,8 +2055,8 @@ function ExamView({ mode, setMode, open, solo = false, back }: {
   open: (v: View) => void; solo?: boolean; back?: () => void;
 }) {
   const cards = [
-    { m: "mock" as const, title: "Mock Test", sub: "সময় ধরে", icon: Target },
-    { m: "quick" as const, title: "Quick Test", sub: "সাথে সাথে উত্তর", icon: Zap },
+    { m: "mock" as const, title: "Mock Test", sub: "সময় ধরে", icon: Target, color: "#2563EB" },
+    { m: "quick" as const, title: "Quick Test", sub: "সাথে সাথে উত্তর", icon: Zap, color: "#0EA5E9" },
   ];
   return (
     <div className="flex min-h-[calc(100dvh-12rem)] flex-col gap-2.5">
@@ -2078,8 +2082,10 @@ function ExamView({ mode, setMode, open, solo = false, back }: {
               <button key={c.m} type="button" role="tab" aria-selected={active}
                 onClick={() => setMode(c.m)}
                 aria-label={`${c.title} — ${c.sub}`}
-                className={`exam-mode-card card-press flex items-center gap-3 rounded-[18px] border px-3.5 py-3 text-left transition-all ${active ? "exam-mode-active" : "card text-[var(--dim)]"}`}>
-                <span className="exam-mode-icon" aria-hidden><c.icon size={23} strokeWidth={2.2} /></span>
+                style={{ "--tile": c.color } as CSSProperties}
+                className={`exam-mode-card wm-card card-press relative flex items-center gap-3 overflow-hidden rounded-[18px] border px-3.5 py-3 text-left transition-all ${active ? "exam-mode-active" : "card text-[var(--dim)]"}`}>
+                <c.icon aria-hidden className="space-watermark" size={84} strokeWidth={1.3} />
+                <span className="exam-mode-icon relative z-[1]" aria-hidden><c.icon size={23} strokeWidth={2.2} /></span>
                 <span className="min-w-0">
                   <span className="flex items-center gap-2 text-[16px] font-extrabold leading-tight">{c.title}{active && <Check size={15} strokeWidth={3} aria-hidden />}</span>
                   <span className={`mt-1 block text-[12px] font-semibold ${active ? "text-white/85" : "text-[var(--dim)]"}`}>{c.sub}</span>
@@ -3453,28 +3459,23 @@ function PlaygroundView({ open }: { open: (v: View) => void }) {
   return (
     <div className="stagger space-y-3">
       <h1 className="section-head page-title"><span className="section-head-icon play-head-icon"><FlaskConical size={17} aria-hidden /></span>Playground<span className="section-head-line" aria-hidden /></h1>
-      {groups.map((g) => {
-        const ch = CHAPTERS[g.chapter - 1];
-        return (
-          <section key={g.chapter} aria-label={`অধ্যায় ${bn(g.chapter)} ${ch?.name ?? ""}`}>
-            <div className="grid gap-3">
-              {g.tools.map((t) => (
-                <button key={t.tool} type="button" onClick={() => open({ name: "tool", tool: t.tool })}
-                  aria-label={`${t.title} খোলো`}
-                  style={{ "--tile": t.color } as CSSProperties}
-                  className="tile-color play-tile card-press relative flex w-full items-center gap-3 rounded-[18px] px-3.5 py-3 text-left">
-                  <t.icon aria-hidden className="space-watermark" size={72} strokeWidth={1.4} />
-                  <span className="icon-tile shrink-0">
-                    <t.icon size={24} aria-hidden />
-                  </span>
-                  <span className="relative z-[1] flex min-w-0 flex-1 items-center gap-2"><span className="min-w-0 truncate text-[15px] font-bold leading-snug">{t.title}</span><span className="chapter-badge shrink-0">অধ্যায় {bn(g.chapter)}</span></span>
-                  <ChevronRight size={18} className="shrink-0 text-white/85" aria-hidden />
-                </button>
-              ))}
-            </div>
-          </section>
-        );
-      })}
+      <div className="grid grid-cols-2 gap-3">
+        {groups.flatMap((g) => g.tools.map((t) => ({ ...t, chapter: g.chapter }))).map((t, i, all) => (
+          <button key={t.tool} type="button" onClick={() => open({ name: "tool", tool: t.tool })}
+            aria-label={`${t.title} খোলো, অধ্যায় ${bn(t.chapter)}`}
+            style={{ "--tile": t.color } as CSSProperties}
+            className={`tile-color play-tile space-grid-tile wm-card card-press relative text-left ${i === all.length - 1 ? "col-span-2 play-tile-wide" : ""}`}>
+            <t.icon aria-hidden className="space-watermark" size={96} strokeWidth={1.3} />
+            <span className="icon-tile shrink-0">
+              <t.icon size={27} aria-hidden />
+            </span>
+            <span className="relative z-[1] block">
+              <span className="block text-[15px] font-extrabold leading-snug">{t.title}</span>
+              <span className="chapter-badge mt-2 inline-block">অধ্যায় {bn(t.chapter)}</span>
+            </span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -5109,8 +5110,10 @@ function ProfileView({ open, settings, updateSettings }: {
           },
         ].map((row) => (
           <button key={row.label} type="button" onClick={row.onClick}
-            className="card profile-collection card-press flex h-[76px] items-center gap-2.5 p-3 text-left"
+            style={{ "--tile": row.color } as CSSProperties}
+            className="card profile-collection wm-card card-press relative flex h-[76px] items-center gap-2.5 overflow-hidden p-3 text-left"
 >
+            <row.icon aria-hidden className="space-watermark" size={76} strokeWidth={1.3} />
             <span className="icon-tile h-10 w-10 shrink-0">
               <row.icon size={22} className="text-[#3B82F6]" aria-hidden />
             </span>

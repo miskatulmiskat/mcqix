@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual" />
     <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#F6F7FB" />
+    <meta name="theme-color" content="#070D1A" />
     <meta name="description" content="MCQix – HSC Prep App — Learn &amp; Practice. HSC প্রস্তুতি অ্যাপ: 5 বিষয়, 6,728টি MCQ ও 2,141টি CQ মডেল উত্তরসহ, Memorizing, Mock/Quick Test আর দাগানো বই। অফলাইনেও প্র্যাকটিস করা যায়।" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -54,20 +54,20 @@
          on slow connections the root div would otherwise sit blank (dark,
          no feedback) for tens of seconds. React replaces this on mount. -->
     <style>
-      html,body{margin:0;background:#F6F7FB}
-      .ict-splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;color:#171A26;
-        background:radial-gradient(520px 380px at 15% -5%,rgba(37,99,235,.12),transparent 62%),#F6F7FB;
+      html,body{margin:0;background:#070D1A}
+      .ict-splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;color:#F2F6FD;
+        background:radial-gradient(520px 380px at 15% -5%,rgba(37,99,235,.14),transparent 62%),#070D1A;
         font-family:"Hind Siliguri",system-ui,-apple-system,"Segoe UI",sans-serif}
       .ict-splash-ring{position:relative;width:104px;height:104px;display:grid;place-items:center}
       .ict-splash-ring::before{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid rgba(37,99,235,.18);border-top-color:#2563EB;animation:ict-spin .9s linear infinite}
-      .ict-splash-ring::after{content:"";position:absolute;inset:9px;border-radius:50%;border:2px dashed rgba(255,162,94,.35);animation:ict-spin-rev 7s linear infinite}
-      .ict-splash-mark{border-radius:24%;animation:ict-pop .55s cubic-bezier(.22,.9,.3,1) both,ict-breathe 2.2s ease-in-out .6s infinite;box-shadow:0 14px 34px rgba(37,99,235,.28)}
+      .ict-splash-ring::after{content:"";position:absolute;inset:9px;border-radius:50%;border:2px dashed rgba(96,165,250,.35);animation:ict-spin-rev 7s linear infinite}
+      .ict-splash-mark{border-radius:24%;animation:ict-pop .55s cubic-bezier(.22,.9,.3,1) both,ict-breathe 2.2s ease-in-out .6s infinite;box-shadow:0 10px 24px rgba(37,99,235,.22)}
       .ict-splash-name{font-size:32px;font-weight:700;margin:2px 0 0;letter-spacing:.01em;animation:ict-rise .5s ease .08s both}
       .ict-splash-name b{color:#2563EB;font-weight:700}
       .ict-splash-tagline{font-size:13px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#3B82F6;margin:0;animation:ict-rise .5s ease .16s both}
-      .ict-splash-bar{width:168px;height:6px;border-radius:99px;background:rgba(23,26,38,.10);overflow:hidden;margin-top:10px}
+      .ict-splash-bar{width:168px;height:6px;border-radius:99px;background:rgba(147,197,253,.16);overflow:hidden;margin-top:10px}
       .ict-splash-bar i{display:block;height:100%;width:42%;border-radius:99px;background:linear-gradient(90deg,#3B82F6,#2563EB);animation:ict-bar 1.15s ease-in-out infinite}
-      .ict-splash-note{font-size:14px;color:#697086;margin:0}
+      .ict-splash-note{font-size:14px;color:#9FB0CC;margin:0}
       .ict-splash-dots i{display:inline-block;width:5px;height:5px;margin-left:3px;border-radius:50%;background:#3B82F6;animation:ict-dot 1.2s ease-in-out infinite}
       .ict-splash-dots i:nth-child(2){animation-delay:.18s}.ict-splash-dots i:nth-child(3){animation-delay:.36s}
       @keyframes ict-spin{to{transform:rotate(360deg)}}

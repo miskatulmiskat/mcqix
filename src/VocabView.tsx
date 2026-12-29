@@ -739,7 +739,7 @@ function MemorizingHome({ progress, qb, back, open }: {
  <div className="min-w-0 flex-1">
  <h2 className="truncate text-[22px] font-extrabold leading-tight">Memorizing</h2>
  <p className="truncate text-[13px] font-semibold text-[var(--dim)]">
- Unit Based {bn(ALL_VOCAB_WORDS.length)}টি শব্দ · Question Bank {bn(QB_RECORDS.length)}টি
+ Unit Based {bn(ALL_VOCAB_WORDS.length)}টি শব্দ
  </p>
  </div>
  {dueCount > 0 && (
@@ -827,7 +827,8 @@ function MemorizingHome({ progress, qb, back, open }: {
  }
  open({ name: "flash", title: `আজকের রিভিশন · ${s === "bangla" ? "বাংলা" : "English"}`, cards, kind: "daily" });
  })}
- style={{ "--tile": "#2563EB" } as CSSProperties} className="tile-color card-press relative flex w-full items-center gap-3 rounded-[18px] p-3.5 pb-6 text-left">
+ style={{ "--tile": "#2563EB" } as CSSProperties} className="tile-color wm-card card-press relative flex w-full items-center gap-3 overflow-hidden rounded-[18px] p-3.5 pb-6 text-left">
+ <CalendarCheck aria-hidden className="space-watermark" size={92} strokeWidth={1.3} />
  <span aria-hidden className="icon-tile h-11 w-11 shrink-0">
  <CalendarCheck size={24} />
  </span>
@@ -879,7 +880,8 @@ function MemorizingHome({ progress, qb, back, open }: {
  {/* Recurring words — its own BIG section. */}
  <button type="button" aria-label="বারবার আসা শব্দ দেখো"
  onClick={() => ask("বারবার আসা শব্দ", (s) => open(s === "bangla" ? { name: "parivashik" } : { name: "recurring" }))}
- style={{ "--tile": "#8B7BB8" } as CSSProperties} className="tile-color card-press relative flex w-full items-center gap-3 rounded-[18px] p-3.5 text-left">
+ style={{ "--tile": "#8B7BB8" } as CSSProperties} className="tile-color wm-card card-press relative flex w-full items-center gap-3 overflow-hidden rounded-[18px] p-3.5 text-left">
+ <Flame aria-hidden className="space-watermark" size={92} strokeWidth={1.3} />
  <span aria-hidden className="icon-tile h-11 w-11 shrink-0">
  <Flame size={24} />
  </span>
@@ -895,7 +897,8 @@ function MemorizingHome({ progress, qb, back, open }: {
  <div className="space-y-3">
  {decks.map(({ key, title, Icon, sub, stat, pct, onClick }) => (
  <button key={key} type="button" onClick={onClick} aria-label={`${title} — ${sub}`}
- style={{ "--tile": "#5E7FB8" } as CSSProperties} className="tile-color card-press relative flex w-full items-center gap-3 rounded-[18px] p-3.5 pb-6 text-left">
+ style={{ "--tile": "#5E7FB8" } as CSSProperties} className="tile-color wm-card card-press relative flex w-full items-center gap-3 overflow-hidden rounded-[18px] p-3.5 pb-6 text-left">
+ <Icon aria-hidden className="space-watermark" size={92} strokeWidth={1.3} />
  <span aria-hidden className="icon-tile h-11 w-11 shrink-0">
  <Icon size={24} />
  </span>

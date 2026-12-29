@@ -1464,3 +1464,156 @@ main{padding-bottom:calc(7.75rem + env(safe-area-inset-bottom,0px))}
 .countdown-card .text-white\/75{color:rgba(255,255,255,.78)!important}
 .countdown-card .text-white\/70{color:rgba(255,255,255,.72)!important}
 .bg-\[\#2563EB\] .text-white\/85,.bg-\[\#2563EB\].text-white{color:#fff!important}
+
+/* ---------- v4.9.0 dark blue premium (boss, 2026-12-29) ----------
+   Direct deploy, no demo. Dark theme so blue cards stand apart
+   (white blended together), glow low. Header only on Home:
+   streak left, blue logo+MCQix centre, bell+profile right, no
+   white box, no orange logo. Other pages: premium page title.
+   Watermark on every card, beautiful and light. Exam nice colour
+   combination, start button never under nav. Memorizing like
+   every other page. Playground grid cards + small chapter badge.
+   Profile card small, name clear. No extra text, sizes aligned. */
+:root{
+  --bg:#070D1A; --surface:#121E36; --surface2:#1A2947;
+  --text:#F2F6FD; --dim:#9FB0CC; --border:#24365C;
+  --accent:#2563EB; --accent2:#60A5FA; --amber:#3B82F6; --on-accent:#FFFFFF;
+  --mint:#34C79A; --coral:#E08AA0; --violet:#A99BC4; --sky:#7DB4FF;
+  --card-border:rgba(96,165,250,.20);
+  --card-shadow:0 8px 22px rgba(1,4,14,.42),inset 0 1px 0 rgba(147,197,253,.07);
+  --ambient:radial-gradient(560px 360px at 50% -8%,rgba(37,99,235,.10),transparent 62%);
+  --glass-bg:#0C1628; --radius:20px;
+}
+:root[data-theme="light"]{
+  --bg:#EEF3FB; --surface:#FFFFFF; --surface2:#E4EDFA;
+  --text:#0E1B33; --dim:#526582; --border:#CBDDF2;
+  --accent:#2563EB; --accent2:#1D4ED8;
+  --card-border:rgba(37,99,235,.20);
+  --card-shadow:0 8px 22px rgba(15,31,61,.10),0 1px 3px rgba(15,31,61,.05);
+  --glass-bg:#FFFFFF;
+}
+body{background:var(--bg);color:var(--text)}
+/* Cards clearly apart from the canvas, one form everywhere */
+.card,.hero-card,.memo-hero,.profile-hero,.tile-color,.exam-tile,
+.subject-tile,.memo-tile,.play-tile,.profile-collection,.field{
+  background:linear-gradient(155deg,color-mix(in srgb,var(--surface) 92%,#1D4ED8 8%),var(--surface) 64%);
+  color:var(--text);border:1px solid var(--card-border);
+  border-radius:20px;box-shadow:var(--card-shadow)}
+:root[data-theme="light"] .card,:root[data-theme="light"] .hero-card,
+:root[data-theme="light"] .tile-color,:root[data-theme="light"] .field{
+  background:linear-gradient(155deg,#FFFFFF,#EFF6FF)}
+.tile-color{
+  background:linear-gradient(155deg,color-mix(in srgb,var(--tile,#2563EB) 13%,var(--surface)),var(--surface) 66%);
+  border-color:color-mix(in srgb,var(--tile,#2563EB) 34%,transparent)}
+/* Watermark on every card: beautiful, light, never over text */
+.wm-card{position:relative;overflow:hidden}
+.space-watermark{position:absolute;right:-16px;bottom:-20px;z-index:0;
+  color:var(--tile,#3B82F6);opacity:.10;pointer-events:none}
+.subject-tile .space-watermark,.exam-tile .space-watermark,
+.memo-tile .space-watermark,.play-tile .space-watermark{opacity:.11}
+.countdown-watermark{color:#93C5FD;opacity:.14;right:-18px;bottom:-26px}
+.tile-color>*:not(.space-watermark),.wm-card>*:not(.space-watermark){position:relative;z-index:1}
+/* Icons: blue-family tint box, clear glyph, low glow */
+.tile-color .icon-tile,.exam-tile .icon-tile,.subject-tile .icon-tile,
+.memo-tile .icon-tile,.play-tile .icon-tile,.profile-collection .icon-tile,
+.memo-hero-icon,.icon-tile,.exam-mode-icon{
+  width:48px;height:48px;border-radius:15px;flex-shrink:0;border:none;
+  background:color-mix(in srgb,var(--tile,#2563EB) 20%,var(--surface));
+  color:color-mix(in srgb,var(--tile,#2563EB) 62%,#FFFFFF 38%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tile,#2563EB) 34%,transparent)}
+:root[data-theme="light"] .tile-color .icon-tile,
+:root[data-theme="light"] .icon-tile,:root[data-theme="light"] .exam-mode-icon{
+  background:color-mix(in srgb,var(--tile,#2563EB) 14%,#fff);
+  color:color-mix(in srgb,var(--tile,#2563EB) 82%,#000 18%)}
+.icon-tile{--tile:#2563EB}
+.profile-collection .icon-tile{--tile:#2563EB}
+.memo-hero-icon{--tile:#2563EB;width:44px;height:44px;border-radius:14px}
+/* Header only on Home, no white box */
+.app-header{background:linear-gradient(180deg,var(--bg) 86%,transparent);padding:8px 14px 6px}
+.header-bar{min-height:48px;padding:2px;background:transparent;border:none;box-shadow:none;border-radius:0}
+.header-chip{background:rgba(37,99,235,.14);box-shadow:inset 0 0 0 1px rgba(96,165,250,.30);color:var(--accent2)}
+.header-btn{background:var(--surface);box-shadow:inset 0 0 0 1px var(--card-border);color:var(--text)}
+.header-profile{box-shadow:inset 0 0 0 1px rgba(96,165,250,.38)}
+.header-bar .header-chip,.header-bar .header-btn{height:38px}
+.header-bar .header-btn{width:38px}
+/* Premium page title on other pages */
+.page-title{font-size:20px;font-weight:800;margin:6px 2px 12px;min-height:36px}
+.page-title .section-head-icon,.section-head-icon,.exam-head-icon,
+.subject-head-icon,.play-head-icon{
+  width:36px;height:36px;border-radius:12px;
+  background:rgba(37,99,235,.16);color:var(--accent2);
+  box-shadow:inset 0 0 0 1px rgba(96,165,250,.26)}
+.section-head{font-size:17px;font-weight:800;margin:4px 2px 10px;min-height:32px}
+.section-head .section-head-icon{width:32px;height:32px;border-radius:10px}
+.section-head-line{background:linear-gradient(90deg,var(--border),transparent)}
+/* Countdown navy, white, full number */
+.countdown-card{background:linear-gradient(140deg,#16305E,#0F2145 62%,#0A1834)!important;
+  color:#fff;border:1px solid rgba(147,197,253,.28);border-radius:22px;
+  box-shadow:0 10px 24px rgba(3,8,24,.45)}
+.countdown-card,.countdown-card .text-white,.countdown-card .countdown-days{color:#fff!important}
+.countdown-card .text-white\/75{color:rgba(255,255,255,.80)!important}
+.countdown-card .text-white\/70{color:rgba(255,255,255,.74)!important}
+.countdown-icon{background:rgba(96,165,250,.20);color:#BFDBFE;
+  box-shadow:inset 0 0 0 1px rgba(147,197,253,.34)}
+.countdown-days{white-space:nowrap;overflow:visible;min-width:max-content}
+/* Exam colour combination: Mock blue, Quick sky, selected gradient */
+.exam-mode-card{min-height:74px}
+.exam-mode-active{
+  background:linear-gradient(140deg,color-mix(in srgb,var(--tile,#2563EB) 82%,#fff 18%),var(--tile,#2563EB) 62%,color-mix(in srgb,var(--tile,#2563EB) 78%,#000 22%))!important;
+  border-color:transparent!important;color:#fff!important;
+  box-shadow:0 8px 18px color-mix(in srgb,var(--tile,#2563EB) 30%,transparent)}
+.exam-mode-active .space-watermark{color:#fff;opacity:.16}
+.exam-mode-active .exam-mode-icon{background:rgba(255,255,255,.24);color:#fff;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.34)}
+.exam-mode-active .text-white\/85{color:rgba(255,255,255,.88)!important}
+.exam-preset-tile,.exam-type-tile{border-radius:16px}
+.exam-start-btn{margin-bottom:calc(1rem + env(safe-area-inset-bottom,0px));
+  box-shadow:0 6px 14px rgba(37,99,235,.24)}
+main{padding-bottom:calc(7.75rem + env(safe-area-inset-bottom,0px))}
+/* Grid tiles one size everywhere */
+.space-grid-tile,.subject-tile-wide{min-height:118px;padding:15px;gap:12px}
+.play-tile{min-height:118px}
+.play-tile-wide{min-height:118px}
+.chapter-badge{font-size:11px;font-weight:750;line-height:1;padding:5px 8px;border-radius:999px;
+  background:color-mix(in srgb,var(--tile,#2563EB) 16%,transparent);color:var(--accent2);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tile,#2563EB) 30%,transparent);white-space:nowrap}
+:root[data-theme="light"] .chapter-badge{color:#1D4ED8}
+/* Memorizing like every other page */
+.memo-hero.page-title-row{background:transparent;border:none;box-shadow:none;padding:2px 2px 4px;border-radius:0}
+.memo-hero.page-title-row h2{font-size:20px}
+.memo-due-pill{background:rgba(37,99,235,.16);color:var(--accent2);
+  box-shadow:inset 0 0 0 1px rgba(96,165,250,.32)}
+.memo-back{background:var(--surface);box-shadow:inset 0 0 0 1px var(--card-border);color:var(--text)}
+/* Profile small card, name clear */
+.profile-compact{padding:12px!important}
+.profile-compact .profile-name{color:var(--text);font-size:17px}
+.profile-compact img{width:48px!important;height:48px!important}
+.profile-stat{background:var(--surface2);box-shadow:inset 0 0 0 1px var(--card-border);border-radius:14px}
+.profile-collection{min-height:72px}
+/* Bottom nav dark blue, low glow, Memorizing centre distinct */
+.bottom-nav-bar{background:var(--glass-bg);border-top:1px solid var(--card-border);
+  box-shadow:0 -10px 26px rgba(1,4,14,.42);min-height:64px}
+:root[data-theme="light"] .bottom-nav-bar{box-shadow:0 -10px 24px rgba(15,31,61,.10)}
+nav button[aria-current="page"]:not(.nav-memo){background:rgba(37,99,235,.18)!important;color:var(--accent2)!important}
+.nav-memo{color:var(--dim)} .nav-memo-active{color:var(--accent2)}
+.nav-memo-btn{background:linear-gradient(150deg,#3B82F6,#2563EB 60%,#1D4ED8);
+  box-shadow:0 6px 14px rgba(37,99,235,.28),inset 0 1px 0 rgba(255,255,255,.30);border-color:var(--bg)}
+.nav-memo-active .nav-memo-btn{box-shadow:0 6px 14px rgba(37,99,235,.30),0 0 0 3px rgba(37,99,235,.20)}
+/* Buttons / fields / misc, low glow */
+.bg-\[\#2563EB\]{background-color:#2563EB}
+.btn-glow,.btn-glow-teal{box-shadow:0 5px 12px rgba(37,99,235,.22)}
+.field{background:var(--surface);border:1px solid var(--card-border);border-radius:16px;box-shadow:none}
+.field:focus-within,input.field:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.20)}
+.burning-flame{filter:none}
+.date-tile{background:linear-gradient(150deg,#3B82F6,#2563EB);box-shadow:none}
+.loading-ring{background:#0A1834;box-shadow:inset 0 0 0 1px rgba(96,165,250,.34)}
+.loading-bar{background:rgba(147,197,253,.16)}
+.dev-border{background:#2563EB;animation:none}
+::-webkit-scrollbar-thumb{background:#2A4470}
+::selection{background:rgba(37,99,235,.34);color:#fff}
+@media (hover:hover){.card-press:hover{border-color:rgba(96,165,250,.44);transform:translateY(-1px)}}
+/* v4.9.0 phone-check fixes: Mock one line, profile avatar true 48 */
+.exam-mode-card .exam-mode-icon{width:44px;height:44px;border-radius:14px}
+.exam-mode-card>span:last-child>span:first-child{white-space:nowrap;font-size:15px}
+.profile-compact .dev-border{padding:2px}
+.profile-compact .dev-border>span,.profile-compact .dev-border>img{width:48px!important;height:48px!important}
