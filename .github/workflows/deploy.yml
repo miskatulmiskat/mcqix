@@ -38,7 +38,7 @@ jobs:
           done
           cat /tmp/mcqix.zip.part00 /tmp/mcqix.zip.part01 /tmp/mcqix.zip.part02 > /tmp/mcqix.zip
           ls -lh /tmp/mcqix.zip*
-          if ! echo "ade3530d3244e33ab4fff7a6d69c0fbb373243ebde3ac35d617ed9e735eba08a  /tmp/mcqix.zip" | sha256sum -c -; then
+          if ! echo "c05e880399dba1e39f05066c846e3fbca6b6435ee1ea61ffd24b154677f438bb  /tmp/mcqix.zip" | sha256sum -c -; then
             echo "SHA mismatch - parts not all updated yet, not touching main"
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
@@ -54,15 +54,15 @@ jobs:
           fi
           echo "Source root: $SRC"
           ls -la "$SRC"
-          grep -q '"version": "4.1.0"' "$SRC/public/notifications.json"
-          grep -q 'update-v4-1-0-2026-12-29' "$SRC/public/notifications.json"
+          grep -q '"version": "4.1.1"' "$SRC/public/notifications.json"
+          grep -q 'update-v4-1-1-2026-12-29' "$SRC/public/notifications.json"
           rm -rf "$SRC/.github" "$SRC/docs"
           cp -a "$SRC"/. ./
           rm -f mcqix.zip mcqix.zip.part00 mcqix.zip.part01 mcqix.zip.part02
           test -f .github/workflows/build-apk.yml
           test -f .github/workflows/build-apk-v173.yml
           test -d docs
-          grep -q '"version": "4.1.0"' public/notifications.json
+          grep -q '"version": "4.1.1"' public/notifications.json
           cat public/version.json
           echo "ready=true" >> "$GITHUB_OUTPUT"
       - name: Commit and push to main
@@ -78,5 +78,5 @@ jobs:
             echo "No changes to deploy"
             exit 0
           fi
-          git commit -m "Deploy MCQix v4.1.0"
+          git commit -m "Deploy MCQix v4.1.1"
           git push origin HEAD:main
