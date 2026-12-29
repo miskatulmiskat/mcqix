@@ -24,7 +24,7 @@ export function ListHeaderActions({ previewAll, onTogglePreview, onPractice, onF
  <button type="button" onClick={onTogglePreview} aria-pressed={previewAll}
  aria-label={previewAll ? "সব Preview বন্ধ করো" : "সব Preview দেখাও"}
  className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 text-xs font-bold ${
- previewAll ? "bg-[#3B82F6]/20 text-[#3B82F6]" : "card card-press"}`}>
+ previewAll ? "bg-[#D95D0B]/20 text-[#D95D0B]" : "card card-press"}`}>
  {previewAll ? <EyeOff size={13} aria-hidden /> : <Eye size={13} aria-hidden />}
  {previewAll ? "Preview বন্ধ" : "সব Preview"}
  </button>
@@ -32,13 +32,13 @@ export function ListHeaderActions({ previewAll, onTogglePreview, onPractice, onF
  <button type="button" onClick={onFlash}
  aria-label="Flashcard শুরু করো"
  className="card card-press flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 text-xs font-bold">
- <Layers size={13} className="text-[#3B82F6]" aria-hidden /> Flashcard
+ <Layers size={13} className="text-[#D95D0B]" aria-hidden /> Flashcard
  </button>
  )}
  {!practiceDisabled && (
  <button type="button" onClick={onPractice}
  aria-label="Practice শুরু করো"
- className="btn-glow flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#2563EB] px-3 py-2 text-xs font-extrabold text-white">
+ className="btn-glow flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#EA6A12] px-3 py-2 text-xs font-extrabold text-white">
  <Zap size={13} aria-hidden /> Practice
  </button>
  )}
@@ -65,7 +65,7 @@ function SaveBtn({ word }: { word: string }) {
  window.dispatchEvent(new CustomEvent("vocab-progress-changed"));
  }}
  className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${
- saved ? "bg-[#60A5FA]/20 text-[#60A5FA]" : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
+ saved ? "bg-[#E8A04C]/20 text-[#E8A04C]" : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
  {saved ? <BookmarkCheck size={14} aria-hidden /> : <Bookmark size={14} aria-hidden />}
  {saved ? "সেভ করা আছে" : "সেভ করো"}
  </button>
@@ -113,7 +113,7 @@ export function BoardShortcut({ records, className = "" }: {
  e.preventDefault(); e.stopPropagation(); setOpen((o) => !o);
  }
  }}
- style={{ minHeight: 0 }} className="display-num shrink-0 cursor-pointer rounded-md border border-[#3B82F6]/40 bg-[#3B82F6]/12 px-1.5 py-px text-[10px] font-extrabold leading-tight tracking-wide text-[#3B82F6]">
+ style={{ minHeight: 0 }} className="display-num shrink-0 cursor-pointer rounded-md border border-[#D95D0B]/40 bg-[#D95D0B]/12 px-1.5 py-px text-[10px] font-extrabold leading-tight tracking-wide text-[#D95D0B]">
  {uniq.length > 1 ? `${boardCode(first)} ×${bn(uniq.length)}` : boardCode(first)}
  </span>
  {open && (
@@ -166,14 +166,14 @@ export function ShortcutPreview({ m, records, onExplain }: {
  <span className="font-semibold"> — {glossMeaning(r.answer)}</span>
  )}
  {r.doubtful && (
- <span className="ml-2 rounded-full bg-[#60A5FA]/20 px-2 py-0.5 text-[11px] font-bold text-[#60A5FA]">সন্দেহজনক</span>
+ <span className="ml-2 rounded-full bg-[#E8A04C]/20 px-2 py-0.5 text-[11px] font-bold text-[#E8A04C]">সন্দেহজনক</span>
  )}
  </p>
  ))}
  {!answers.every((r) => r.id >= 2000) && (syn.length > 0 || ant.length > 0) && (
  <div className="mt-2 grid grid-cols-2 gap-2">
  <div className="rounded-xl bg-[var(--surface)] px-2.5 py-2">
- <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#3B82F6]">Synonym</p>
+ <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#D95D0B]">Synonym</p>
  <p className="mt-0.5 break-words text-sm font-bold leading-snug">{syn.join(", ") || "—"}</p>
  </div>
  <div className="rounded-xl bg-[var(--surface)] px-2.5 py-2">
@@ -185,7 +185,7 @@ export function ShortcutPreview({ m, records, onExplain }: {
  <div className="mt-2 flex justify-end">
  <button type="button" onClick={onExplain}
  aria-label={`${m.word} শব্দের পুরো ব্যাখ্যা দেখো`}
- className="flex items-center gap-0.5 rounded-full bg-[#2563EB] px-3.5 py-1.5 text-xs font-extrabold text-white">
+ className="flex items-center gap-0.5 rounded-full bg-[#EA6A12] px-3.5 py-1.5 text-xs font-extrabold text-white">
  ব্যাখ্যা <ChevronDown size={13} aria-hidden />
  </button>
  </div>
@@ -201,7 +201,7 @@ export function OccTags({ records }: { records: QBRecord[] }) {
  <span key={r.id}
  className={`rounded-full px-2 py-1 text-[11px] font-bold leading-tight ${
  r.doubtful
- ? "border border-[#60A5FA]/50 bg-[#60A5FA]/10 text-[#60A5FA]"
+ ? "border border-[#E8A04C]/50 bg-[#E8A04C]/10 text-[#E8A04C]"
  : "bg-[var(--surface2)] text-[var(--dim)]"}`}>
  {boardCode(r)} · {ASKED_BN[r.asked]} → {r.answer}{r.doubtful ? " · সন্দেহজনক" : ""}
  </span>
@@ -225,7 +225,7 @@ export function MergedWordDetail({ m, records, hideHead = false, hideTags = fals
  window.speechSynthesis.speak(u);
  } catch { /* ignore */ }
  }}
- className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface2)] text-[#3B82F6]">
+ className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface2)] text-[#D95D0B]">
  <Volume2 size={17} aria-hidden />
  </button>
  );

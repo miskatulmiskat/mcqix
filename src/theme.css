@@ -1617,3 +1617,199 @@ nav button[aria-current="page"]:not(.nav-memo){background:rgba(37,99,235,.18)!im
 .exam-mode-card>span:last-child>span:first-child{white-space:nowrap;font-size:15px}
 .profile-compact .dev-border{padding:2px}
 .profile-compact .dev-border>span,.profile-compact .dev-border>img{width:48px!important;height:48px!important}
+
+/* ---------- v4.10.0 FINAL theme (boss approved, 2026-12-29) ----------
+   Researched professional editorial: warm paper #FAF7F1, ink
+   #1D1B16, ONE orange accent, amber only streak, green correct,
+   coral wrong — no other colours. Cards a little smaller, space
+   a little less. Header only on Home; other pages premium title.
+   Countdown ink card, full number. Watermark on Mock/Quick/
+   বারবার/দাগানো + subjects + every grid card, light. */
+:root{
+  --bg:#171410; --surface:#221E18; --surface2:#2C261E;
+  --text:#F5EFE4; --dim:#B8A98F; --border:#3A3226;
+  --accent:#F07D1E; --accent2:#F2A65A; --amber:#F5A623; --on-accent:#FFFFFF;
+  --mint:#34C79A; --coral:#F0806A; --violet:#C4A582; --sky:#F0B27A;
+  --card-border:#3A3226;
+  --card-shadow:0 6px 18px rgba(0,0,0,.34);
+  --ambient:none; --glass-bg:#221E18; --radius:18px;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#FAF7F1; --surface:#FFFDF9; --surface2:#F3EDE2;
+  --text:#1D1B16; --dim:#6E6252; --border:#E7DCC8;
+  --accent:#EA6A12; --accent2:#C65308; --amber:#D97706; --on-accent:#FFFFFF;
+  --mint:#178A5C; --coral:#D64533; --violet:#A87C50; --sky:#C97B3D;
+  --card-border:#E7DCC8;
+  --card-shadow:0 4px 14px rgba(60,45,20,.06),0 1px 3px rgba(60,45,20,.04);
+  --ambient:none; --glass-bg:#FFFDF9;
+  color-scheme:light;
+}
+body{background:var(--bg);color:var(--text)}
+body::before{display:none}
+::selection{background:rgba(234,106,18,.28);color:var(--text)}
+/* One card form everywhere, a little smaller */
+.card,.hero-card,.memo-hero,.profile-hero,.tile-color,.exam-tile,
+.subject-tile,.memo-tile,.play-tile,.profile-collection,.field{
+  background:var(--surface);color:var(--text);
+  border:1px solid var(--card-border);border-radius:18px;box-shadow:var(--card-shadow)}
+.tile-color{--tile:#EA6A12!important;
+  background:linear-gradient(155deg,color-mix(in srgb,#EA6A12 5%,var(--surface)),var(--surface) 64%);
+  border-color:color-mix(in srgb,#EA6A12 20%,var(--card-border))}
+.card.p-4,.hero-card.p-4{padding:.875rem}
+.card.p-3\.5,.hero-card.p-3\.5{padding:.75rem}
+/* Smaller cards, less space */
+.space-grid-tile,.subject-tile-wide,.play-tile,.play-tile-wide{
+  min-height:102px;padding:13px;gap:8px}
+main .grid{gap:.625rem}
+main .space-y-3>:not([hidden])~:not([hidden]),
+main .space-y-3\.5>:not([hidden])~:not([hidden]),
+main .space-y-4>:not([hidden])~:not([hidden]),
+main .space-y-5>:not([hidden])~:not([hidden]){margin-top:.625rem}
+.section-head{font-size:16px;margin:2px 2px 8px;min-height:30px}
+.section-head .section-head-icon{width:30px;height:30px;border-radius:9px}
+.page-title{font-size:19px;margin:4px 2px 10px;min-height:34px}
+.page-title .section-head-icon{width:34px;height:34px;border-radius:11px}
+.profile-collection{min-height:64px}
+.exam-mode-card{min-height:66px}
+.exam-preset-tile{height:50px}.exam-type-tile{height:46px}
+main{padding-bottom:calc(7.25rem + env(safe-area-inset-bottom,0px))}
+/* Icons: one orange, cream tint box, clear glyph, no glow */
+.tile-color .icon-tile,.exam-tile .icon-tile,.subject-tile .icon-tile,
+.memo-tile .icon-tile,.play-tile .icon-tile,.profile-collection .icon-tile,
+.memo-hero-icon,.icon-tile,.exam-mode-icon{
+  --tile:#EA6A12!important;width:42px;height:42px;border-radius:13px;flex-shrink:0;border:none;
+  background:color-mix(in srgb,#EA6A12 13%,var(--surface));
+  color:var(--accent2);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,#EA6A12 24%,transparent)}
+.icon-tile svg{width:23px;height:23px}
+.icon-tile.h-11{width:40px;height:40px}.icon-tile.h-10{width:38px;height:38px}
+.icon-tile.h-9{width:34px;height:34px}.icon-tile.h-8{width:32px;height:32px}
+.tile-color .icon-tile.grid{width:42px;height:42px}
+.exam-mode-card .exam-mode-icon{width:42px;height:42px;border-radius:13px}
+.section-head-icon,.exam-head-icon,.subject-head-icon,.play-head-icon,
+.page-title .section-head-icon{
+  background:color-mix(in srgb,#EA6A12 13%,var(--surface));color:var(--accent2);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,#EA6A12 22%,transparent)}
+.section-head-line{background:linear-gradient(90deg,var(--border),transparent)}
+/* Watermark light, never over text */
+.wm-card{position:relative;overflow:hidden}
+.space-watermark{position:absolute;right:-12px;bottom:-16px;width:84px;height:84px;
+  z-index:0;color:#EA6A12;opacity:.07;pointer-events:none}
+.subject-tile .space-watermark,.exam-tile .space-watermark,
+.memo-tile .space-watermark,.play-tile .space-watermark{opacity:.08}
+.tile-color>*:not(.space-watermark),.wm-card>*:not(.space-watermark){position:relative;z-index:1}
+/* Header only on Home, simple */
+.app-header{background:linear-gradient(180deg,var(--bg) 86%,transparent);padding:8px 14px 4px}
+.header-bar{min-height:46px;padding:2px;background:transparent;border:none;box-shadow:none;border-radius:0}
+.header-chip{background:color-mix(in srgb,#D97706 14%,var(--surface));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,#D97706 30%,transparent);color:var(--amber)}
+.header-btn{background:var(--surface);box-shadow:inset 0 0 0 1px var(--card-border);color:var(--text)}
+.header-profile{box-shadow:inset 0 0 0 1px color-mix(in srgb,#EA6A12 32%,transparent)}
+.header-bar .header-chip,.header-bar .header-btn{height:36px}
+.header-bar .header-btn{width:36px}
+/* Countdown: ink card, white text, ১৫৯ full */
+.countdown-card{background:linear-gradient(140deg,#26221B,#1D1B16 64%)!important;
+  color:#fff;border:1px solid #3A3226;border-radius:20px;
+  box-shadow:0 10px 24px rgba(29,27,22,.22);padding:14px!important}
+.countdown-card,.countdown-card .text-white,.countdown-card .countdown-days{color:#fff!important}
+.countdown-card .text-white\/75{color:rgba(255,255,255,.78)!important}
+.countdown-card .text-white\/70{color:rgba(255,255,255,.72)!important}
+.countdown-icon{width:48px!important;height:48px!important;border-radius:14px;
+  background:rgba(245,166,35,.16);color:#F5A623;
+  box-shadow:inset 0 0 0 1px rgba(245,166,35,.34)}
+.countdown-days{font-size:34px;white-space:nowrap;overflow:visible;min-width:max-content}
+.countdown-watermark{color:#F5A623;opacity:.12;width:96px;height:96px;right:-14px;bottom:-22px}
+.countdown-card form{background:rgba(255,255,255,.07)}
+.countdown-card input{color:#fff;border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.07)}
+/* Exam: selected orange, start never under nav */
+.exam-mode-active{
+  background:linear-gradient(140deg,#F58A3C,#EA6A12 62%,#C65308)!important;
+  border-color:transparent!important;color:#fff!important;
+  box-shadow:0 6px 16px rgba(234,106,18,.24)}
+.exam-mode-active .space-watermark{color:#fff;opacity:.15}
+.exam-mode-active .exam-mode-icon{background:rgba(255,255,255,.24);color:#fff;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.34)}
+.exam-mode-active .text-white\/85{color:rgba(255,255,255,.9)!important}
+.exam-start-btn{margin-bottom:calc(.75rem + env(safe-area-inset-bottom,0px));
+  box-shadow:0 5px 14px rgba(234,106,18,.24)}
+/* Playground chapter badge small */
+.chapter-badge{font-size:11px;font-weight:750;line-height:1;padding:5px 8px;border-radius:999px;
+  background:color-mix(in srgb,#EA6A12 12%,var(--surface));color:var(--accent2);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,#EA6A12 24%,transparent);white-space:nowrap}
+/* Memorizing like every other page */
+.memo-hero.page-title-row{background:transparent;border:none;box-shadow:none;padding:2px 2px 2px;border-radius:0}
+.memo-hero.page-title-row h2{font-size:19px}
+.memo-due-pill{background:color-mix(in srgb,#EA6A12 12%,var(--surface));color:var(--accent2);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,#EA6A12 26%,transparent)}
+.memo-back{background:var(--surface);box-shadow:inset 0 0 0 1px var(--card-border);color:var(--text)}
+/* Profile small card, name ink clear */
+.profile-compact{padding:12px!important}
+.profile-compact .profile-name{color:var(--text);font-size:17px}
+.profile-compact img{width:48px!important;height:48px!important}
+.profile-compact .dev-border{padding:2px;background:#EA6A12;animation:none}
+.profile-compact .dev-border>span,.profile-compact .dev-border>img{width:48px!important;height:48px!important}
+.profile-stat{background:var(--surface2);box-shadow:inset 0 0 0 1px var(--card-border);border-radius:14px}
+/* Bottom nav warm, Memorizing centre orange */
+.bottom-nav-bar{background:var(--glass-bg);border-top:1px solid var(--card-border);
+  box-shadow:0 -8px 22px rgba(60,45,20,.08);min-height:60px}
+nav button[aria-current="page"]:not(.nav-memo){
+  background:color-mix(in srgb,#EA6A12 13%,var(--surface))!important;color:var(--accent2)!important}
+.nav-memo{color:var(--dim)} .nav-memo-active{color:var(--accent2)}
+.nav-memo-btn{width:50px;height:50px;
+  background:linear-gradient(150deg,#F58A3C,#EA6A12 60%,#C65308);
+  box-shadow:0 6px 14px rgba(234,106,18,.28),inset 0 1px 0 rgba(255,255,255,.32);border-color:var(--bg)}
+.nav-memo-active .nav-memo-btn{box-shadow:0 6px 14px rgba(234,106,18,.30),0 0 0 3px rgba(234,106,18,.20)}
+/* Buttons, fields, semantic colours */
+.bg-\[\#EA6A12\]{background-color:#EA6A12}
+.bg-\[\#E8A04C\]{background-color:#D97706}
+.bg-\[\#D65A7A\]{background-color:#D64533}
+.btn-glow,.btn-glow-teal{box-shadow:0 5px 14px rgba(234,106,18,.22)}
+.field{background:var(--surface);border:1px solid var(--card-border);border-radius:15px;box-shadow:none}
+.field:focus-within,input.field:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(234,106,18,.18)}
+input,select,textarea{accent-color:var(--accent);caret-color:var(--accent)}
+.burning-flame{filter:none}
+.date-tile{background:linear-gradient(150deg,#F58A3C,#EA6A12);box-shadow:none}
+.loading-ring{background:var(--surface2);box-shadow:inset 0 0 0 1px color-mix(in srgb,#EA6A12 30%,transparent)}
+.loading-ring::before{border-color:rgba(234,106,18,.18);border-top-color:#EA6A12}
+.loading-bar{background:var(--surface2)}
+.loading-bar i{background:linear-gradient(90deg,#F58A3C,#EA6A12)}
+.dev-border{background:#EA6A12;animation:none}
+::-webkit-scrollbar-thumb{background:#D8C9AE}
+.skeleton{background:linear-gradient(100deg,var(--surface) 40%,var(--surface2) 52%,var(--surface) 64%);
+  background-size:220% 100%;border:1px solid var(--card-border);border-radius:16px}
+[role="dialog"]>div{border-radius:20px;box-shadow:0 24px 56px rgba(29,27,22,.22)}
+/* Light: readable ink everywhere, no white-on-white */
+:root[data-theme="light"] .card .text-white,
+:root[data-theme="light"] .hero-card .text-white{color:var(--text)}
+:root[data-theme="light"] .countdown-card .text-white,
+:root[data-theme="light"] .bg-\[\#EA6A12\] .text-white,
+:root[data-theme="light"] .bg-\[\#EA6A12\].text-white,
+:root[data-theme="light"] .bg-\[\#D97706\].text-white,
+:root[data-theme="light"] .bg-\[\#E8A04C\].text-white,
+:root[data-theme="light"] .exam-mode-active .text-white,
+:root[data-theme="light"] .exam-mode-active .text-white\/85,
+:root[data-theme="light"] .bg-\[\#D65A7A\] .text-white,
+:root[data-theme="light"] .bg-\[\#D65A7A\].text-white,
+:root[data-theme="light"] .bg-\[\#2FA37C\] .text-white,
+:root[data-theme="light"] .bg-\[\#2FA37C\].text-white,
+:root[data-theme="light"] .bg-\[\#059669\].text-white{color:#fff}
+:root[data-theme="light"] .text-\[\#E8A04C\]{color:#B45309}
+:root[data-theme="light"] .text-\[\#2FA37C\]{color:#147A52}
+:root[data-theme="light"] .text-\[\#D65A7A\],
+:root[data-theme="light"] .text-\[\#D98AA0\]{color:#C93A24}
+:root[data-theme="light"] .bg-white\/5,:root[data-theme="light"] .bg-white\/10,
+:root[data-theme="light"] .bg-white\/\[0\.05\],:root[data-theme="light"] .bg-white\/\[0\.06\],
+:root[data-theme="light"] .bg-white\/\[0\.07\]{background:var(--surface2)}
+:root[data-theme="light"] input,:root[data-theme="light"] textarea,
+:root[data-theme="light"] select{color:var(--text)}
+:root[data-theme="light"] select{color-scheme:light}
+select{color-scheme:dark}
+@media (hover:hover){.card-press:hover{border-color:rgba(234,106,18,.40);transform:translateY(-1px);
+  box-shadow:0 8px 20px rgba(60,45,20,.09)}}
+/* v4.10.0 phone-check fixes */
+:root[data-theme="light"] .chapter-badge{color:#C65308}
+:root[data-theme="light"] .bg-\[\#EA6A12\] .text-white\/85,
+:root[data-theme="light"] .bg-\[\#EA6A12\] .text-white\/75,
+:root[data-theme="light"] .bg-\[\#EA6A12\] .text-white\/70{color:rgba(255,255,255,.92)}
+.profile-compact>div:first-child{align-items:flex-start}
